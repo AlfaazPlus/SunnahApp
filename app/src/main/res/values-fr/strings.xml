@@ -47,7 +47,7 @@
     <string name="search_for">Rechercher…</string>
     <string name="search_hint">Rechercher…</string>
     <string name="search_match">Correspondance</string>
-    <string name="search_match_any_words">N\'importe quels mots</string>
+    <string name="search_match_any_words">Au moins un mot</string>
     <string name="search_match_any_words_desc">Trouver des résultats contenant un ou plusieurs mots de recherche.</string>
     <string name="search_match_all_words">Tous les mots</string>
     <string name="search_match_all_words_desc">Trouver des résultats contenant chaque mot de recherche.</string>
@@ -69,11 +69,13 @@
     <string name="app_settings">Paramètres de l\'app</string>
     <string name="reader_settings">Paramètres du lecteur</string>
     <string name="other_settings">Autres</string>
+    <string name="advanced_settings">Paramètres avancés</string>
 
     <string name="home">Accueil</string>
     <string name="history">Historique</string>
     <string name="library">Bibliothèque</string>
     <string name="theme_default">Par défaut</string>
+    <string name="theme_amoled">AMOLED</string>
     <string name="theme_blue">Bleu</string>
     <string name="theme_red">Rouge</string>
     <string name="theme_purple">Violet</string>
@@ -169,6 +171,24 @@
     <string name="scholar_rank_3rd_century">IIIe siècle de l\'Hégire</string>
     <string name="scholar_rank_4th_century">IVe siècle de l\'Hégire</string>
     <string name="scholar_rank_5th_century">Ve siècle de l\'Hégire</string>
+    <string name="scholar_kunya">Kunya : %1$s</string>
+    <string name="scholar_interests">Centres d\'intérêt</string>
+    <string name="scholar_lifespan_places">Vie et lieux</string>
+    <string name="scholar_academic_lineage">Lignée académique</string>
+    <string name="scholar_family">Famille</string>
+    <string name="scholar_biography">Biographie</string>
+    <string name="scholar_teachers">Maîtres</string>
+    <string name="scholar_students">Élèves</string>
+    <string name="scholar_birth">Naissance</string>
+    <string name="scholar_death">Décès</string>
+    <string name="scholar_death_cause">Cause du décès</string>
+    <string name="scholar_places_of_stay">Lieux de séjour</string>
+    <string name="scholar_parents">Parents</string>
+    <string name="scholar_siblings">Frères et sœurs</string>
+    <string name="scholar_spouses">Conjoints</string>
+    <string name="scholar_children">Enfants</string>
+    <string name="read_more">Lire la suite</string>
+    <string name="show_less">Afficher moins</string>
 
     <string name="copy_hadith_number">Copier le n° du hadith</string>
 
@@ -280,13 +300,13 @@
 
     <string name="download_collection_first">Pour utiliser cette fonction, téléchargez d\'abord au moins une collection de hadiths.</string>
 
-    <string name="setting_up">Configuration… %1$d%%. Cela prend quelques secondes.</string>
+    <string name="setting_up">Préparation de votre bibliothèque de hadiths</string>
     <string name="downloadingTranslationProgress">Téléchargement de la traduction… %1$d%%</string>
-    <string name="setupDontClose">Veuillez ne pas fermer l\'application.</string>
+    <string name="setupDontClose">Cette opération n\'a lieu qu\'une seule fois.</string>
     <string name="onboardDescLanguage">Personnalisez l\'application dans votre langue. Vous pourrez la modifier plus tard dans les paramètres.</string>
     <string name="onboardDescTheme">Choisissez l\'apparence de l\'application. Vous pourrez la modifier plus tard dans les paramètres.</string>
     <string name="onboardDescTranslation">Choisissez la langue de traduction des hadiths. Elle sera téléchargée après la configuration.</string>
-    <string name="onboardTranslationWillDownload">Sera téléchargé après la configuration</string>
+    <string name="onboardTranslationWillDownload">Sera téléchargée après la configuration</string>
     <string name="noInternetConnection">Pas de connexion Internet</string>
 
     <string name="selectABook">Sélectionnez d\'abord un livre.</string>

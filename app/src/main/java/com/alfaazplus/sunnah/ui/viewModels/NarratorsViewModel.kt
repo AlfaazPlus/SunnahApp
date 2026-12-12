@@ -24,21 +24,22 @@ class NarratorsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _hadithId = MutableStateFlow<String?>(null)
 
-    val narrators: StateFlow<List<Scholar>> = _hadithId
+    val narrators: StateFlow<List<Scholar>?> = _hadithId
         .flatMapLatest { hadithId ->
             if (hadithId != null) {
                 flow {
+                    emit(null)
                     emit(repo.getNarratorsOfHadith(hadithId))
                 }
             } else {
-                flow { emit(emptyList()) }
+                flow { emit(null) }
             }
         }
         .flowOn(Dispatchers.IO)
         .stateIn(
             viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = emptyList(),
+            initialValue = null,
         )
 
     fun setHadithId(hadithId: String) {

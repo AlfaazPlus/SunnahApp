@@ -174,37 +174,42 @@ class SearchRepository(
     }
 
     private suspend fun buildIndexForLang(langCode: String, fingerprint: String) {
-        val rows = hadithRepo.getSearchIndexSourceRows(langCode)
-        val maxConcurrency = Runtime
-            .getRuntime()
-            .availableProcessors()
-            .coerceIn(1, 4)
-        val semaphore = Semaphore(maxConcurrency)
+        dao.removeLang(langCode)
 
-        val content = withContext(Dispatchers.Default) {
-            rows
-                .chunked(500)
-                .map { chunk ->
-                    async {
-                        semaphore.withPermit {
-                            chunk.mapNotNull { row ->
-                                val text = row.blocksJson.toPlainSearchText()
-                                if (text.isBlank()) null
-                                else SearchContentEntity(
-                                    hadithId = row.hadithId,
-                                    collectionId = row.collectionId,
-                                    langCode = row.langCode,
-                                    text = text,
-                                )
-                            }
-                        }
-                    }
+        val batchSize = 500
+        var offset = 0
+
+        while (true) {
+            val rows = hadithRepo.getSearchIndexSourceRows(langCode, batchSize, offset)
+            if (rows.isEmpty()) break
+
+            val content = withContext(Dispatchers.Default) {
+                rows.mapNotNull { row ->
+                    val text = row.blocksJson.toPlainSearchText()
+                    if (text.isBlank()) null
+                    else SearchContentEntity(
+                        hadithId = row.hadithId,
+                        collectionId = row.collectionId,
+                        langCode = row.langCode,
+                        text = text,
+                    )
                 }
-                .awaitAll()
-                .flatten()
+            }
+
+            if (content.isNotEmpty()) {
+                dao.insertContent(content)
+            }
+
+            if (rows.size < batchSize) break
+            offset += batchSize
         }
 
-        dao.replaceLang(langCode, content, fingerprint)
+        dao.upsertMeta(
+            com.alfaazplus.sunnah.db.entities.search.SearchIndexMetaEntity(
+                SearchIndexDao.metaKey(langCode),
+                fingerprint,
+            )
+        )
     }
 
     private fun HadithSearchRow.toSearchResult(

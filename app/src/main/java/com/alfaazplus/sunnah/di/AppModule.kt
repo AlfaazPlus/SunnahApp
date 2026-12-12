@@ -1,7 +1,11 @@
 package com.alfaazplus.sunnah.di
 
 import android.app.Application
+import android.database.sqlite.SQLiteException
 import androidx.room3.Room
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
@@ -45,6 +49,7 @@ object AppModule {
         return Room
             .databaseBuilder(app, ScholarsDatabase::class.java, "scholars_db")
             .createFromAsset("scholars_info.db")
+            .setDriver(RecoveringAssetSQLiteDriver(app, "scholars_db", "scholars_info.db"))
             .fallbackToDestructiveMigration(true)
             .build()
     }
@@ -93,5 +98,27 @@ object AppModule {
     @Singleton
     fun provideSearchRepository(searchDb: SearchIndexDatabase, hadithRepo: HadithRepository): SearchRepository {
         return SearchRepository( searchDb, hadithRepo)
+    }
+}
+
+private class RecoveringAssetSQLiteDriver(
+    private val app: Application,
+    private val dbName: String,
+    private val assetPath: String,
+    private val delegate: SQLiteDriver = BundledSQLiteDriver(),
+) : SQLiteDriver {
+    override fun open(fileName: String): SQLiteConnection {
+        return try {
+            delegate.open(fileName)
+        } catch (_: SQLiteException) {
+            app.deleteDatabase(dbName)
+            app.assets.open(assetPath).use { input ->
+                app.getDatabasePath(dbName)
+                    .apply { parentFile?.mkdirs() }
+                    .outputStream()
+                    .use { output -> input.copyTo(output) }
+            }
+            delegate.open(fileName)
+        }
     }
 }

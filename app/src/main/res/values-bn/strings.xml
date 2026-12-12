@@ -67,17 +67,19 @@
     <string name="menu">মেনু</string>
     <string name="settings">সেটিংস</string>
     <string name="app_settings">অ্যাপ সেটিংস</string>
-    <string name="reader_settings">পাঠক সেটিংস</string>
+    <string name="reader_settings">রিডার সেটিংস</string>
     <string name="other_settings">অন্যান্য</string>
+    <string name="advanced_settings">উন্নত সেটিংস</string>
 
     <string name="home">হোম</string>
     <string name="history">ইতিহাস</string>
     <string name="library">লাইব্রেরি</string>
     <string name="theme_default">ডিফল্ট</string>
+    <string name="theme_amoled">অ্যামোলেড</string>
     <string name="theme_blue">নীল</string>
     <string name="theme_red">লাল</string>
     <string name="theme_purple">বেগুনি</string>
-    <string name="theme_violet">বেগুনি ঝাপসা</string>
+    <string name="theme_violet">ভাইওলেট</string>
     <string name="theme_yellow">হলুদ</string>
     <string name="theme_mono">মোনো</string>
     <string name="app_langauge">অ্যাপের ভাষা</string>
@@ -169,6 +171,24 @@
     <string name="scholar_rank_3rd_century">৩য় শতাব্দী হিজরি</string>
     <string name="scholar_rank_4th_century">৪র্থ শতাব্দী হিজরি</string>
     <string name="scholar_rank_5th_century">৫ম শতাব্দী হিজরি</string>
+    <string name="scholar_kunya">কুনিয়াত: %1$s</string>
+    <string name="scholar_interests">আগ্রহের বিষয়</string>
+    <string name="scholar_lifespan_places">জীবনকাল ও স্থান</string>
+    <string name="scholar_academic_lineage">ইলমি পরম্পরা</string>
+    <string name="scholar_family">পরিবার</string>
+    <string name="scholar_biography">জীবনী</string>
+    <string name="scholar_teachers">শিক্ষকবৃন্দ</string>
+    <string name="scholar_students">ছাত্রবৃন্দ</string>
+    <string name="scholar_birth">জন্ম</string>
+    <string name="scholar_death">মৃত্যু</string>
+    <string name="scholar_death_cause">মৃত্যুর কারণ</string>
+    <string name="scholar_places_of_stay">বাসস্থানসমূহ</string>
+    <string name="scholar_parents">পিতা-মাতা</string>
+    <string name="scholar_siblings">ভাই-বোন</string>
+    <string name="scholar_spouses">স্ত্রী/স্বামী</string>
+    <string name="scholar_children">সন্তান</string>
+    <string name="read_more">আরও পড়ুন</string>
+    <string name="show_less">কম দেখান</string>
 
     <string name="copy_hadith_number">হাদীস নং কপি</string>
 
@@ -219,7 +239,7 @@
     <string name="optional_note">ঐচ্ছিক নোট</string>
     <string name="no_note">কোনো নোট নেই</string>
 
-    <string name="open_in_reader">পাঠকে খুলুন</string>
+    <string name="open_in_reader">রিডারে খুলুন</string>
 
     <string name="quick_reference_n_hadiths">%1$dটি হাদীস</string>
 
@@ -253,10 +273,10 @@
     <string name="last_crash_log">শেষ ক্র্যাশ লগ</string>
 
     <string name="app_logs">অ্যাপ লগ</string>
-    <string name="app_logs_desc">ক্র্যাশ লগ, দমানো লগ</string>
+    <string name="app_logs_desc">ক্র্যাশ লগ, লুকানো লগ</string>
 
     <string name="crash_logs">ক্র্যাশ লগ</string>
-    <string name="suppressed_logs">দমানো লগ</string>
+    <string name="suppressed_logs">লুকানো লগ</string>
 
     <string name="log_removed">লগ মুছে ফেলা হয়েছে</string>
 
@@ -272,7 +292,7 @@
 
     <string name="daily_reminder">দৈনিক স্মরণ</string>
 
-    <string name="daily_reminder_desc">প্রতিদিন হাদীসের স্মরণ পাবেন।</string>
+    <string name="daily_reminder_desc">প্রতিদিন হাদীস পড়ার রিমাইন্ডার পাবেন।</string>
 
     <string name="notification_permission">নোটিফিকেশন অনুমতি</string>
 
@@ -280,10 +300,10 @@
 
     <string name="download_collection_first">এই সুবিধা ব্যবহার করতে আগে অন্তত একটি হাদীস সংগ্রহ ডাউনলোড করুন।</string>
 
-    <string name="setting_up">সেটআপ হচ্ছে… %1$d%%। কয়েক সেকেন্ড লাগবে।</string>
+    <string name="setting_up">আপনার হাদিস লাইব্রেরি প্রস্তুত করা হচ্ছে</string>
     <string name="downloadingTranslationProgress">অনুবাদ ডাউনলোড হচ্ছে… %1$d%%</string>
-    <string name="setupDontClose">অ্যাপ বন্ধ করবেন না।</string>
-    <string name="onboardDescLanguage">আপনার ভাষায় অ্যাপটি ব্যক্তিগতকরণ করুন। পরে সেটিংস থেকে পরিবর্তন করতে পারবেন।</string>
+    <string name="setupDontClose">এটি শুধুমাত্র একবারই হয়।</string>
+    <string name="onboardDescLanguage">আপনার ভাষায় অ্যাপটি সাজিয়ে নিন। পরে সেটিংস থেকে পরিবর্তন করতে পারবেন।</string>
     <string name="onboardDescTheme">অ্যাপ কেমন দেখাবে তা বেছে নিন। পরে সেটিংস থেকে পরিবর্তন করতে পারবেন।</string>
     <string name="onboardDescTranslation">হাদীস অনুবাদের ভাষা বেছে নিন। সেটআপের পর এটি ডাউনলোড হবে।</string>
     <string name="onboardTranslationWillDownload">সেটআপের পর ডাউনলোড হবে</string>

@@ -20,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.BuildConfig
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.components.ListItem
+import com.alfaazplus.sunnah.ui.components.common.ListItem
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.helpers.NavigationHelper
 import com.alfaazplus.sunnah.ui.utils.extension.copyToClipboard

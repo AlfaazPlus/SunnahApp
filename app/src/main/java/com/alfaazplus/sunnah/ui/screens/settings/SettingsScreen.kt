@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.api.DownloadSourceUtils
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.SwitchItem
@@ -26,7 +25,6 @@ import com.alfaazplus.sunnah.ui.components.settings.DailyReminderSheet
 import com.alfaazplus.sunnah.ui.components.settings.HadithTextOptionsSheet
 import com.alfaazplus.sunnah.ui.components.settings.LayoutOptionSheet
 import com.alfaazplus.sunnah.ui.components.settings.ListItemCategoryLabel
-import com.alfaazplus.sunnah.ui.components.settings.ResourceDownloadSrcSheet
 import com.alfaazplus.sunnah.ui.components.settings.SettingsItem
 import com.alfaazplus.sunnah.ui.components.settings.TextSizeSheet
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
@@ -54,7 +52,6 @@ fun SettingsScreen(
     var showLayoutOptionSheet by remember { mutableStateOf(false) }
     var showTextSizesSheet by remember { mutableStateOf(false) }
     var showHadithTextOptionsSheet by remember { mutableStateOf(false) }
-    var showResourceDownloadSrcSheet by remember { mutableStateOf(false) }
 
     val availableLocales = availableAppLocales()
 
@@ -138,19 +135,10 @@ fun SettingsScreen(
                 ListItemCategoryLabel(title = stringResource(R.string.other_settings))
 
                 SettingsItem(
-                    title = R.string.resource_download_source,
-                    icon = R.drawable.ic_download,
-                    subtitleStr = DownloadSourceUtils.observeCurrentSourceName(),
+                    title = R.string.advanced_settings,
+                    icon = R.drawable.ic_settings,
                 ) {
-                    showResourceDownloadSrcSheet = true
-                }
-
-                SettingsItem(
-                    title = R.string.app_logs,
-                    icon = R.drawable.bug,
-                    subtitle = R.string.app_logs_desc,
-                ) {
-                    navController.navigate(Routes.APP_LOGS)
+                    navController.navigate(Routes.SETTINGS_ADVANCED)
                 }
             }
 
@@ -171,10 +159,6 @@ fun SettingsScreen(
 
             HadithTextOptionsSheet(isOpen = showHadithTextOptionsSheet) {
                 showHadithTextOptionsSheet = false
-            }
-
-            ResourceDownloadSrcSheet(isOpen = showResourceDownloadSrcSheet) {
-                showResourceDownloadSrcSheet = false
             }
         }
     }

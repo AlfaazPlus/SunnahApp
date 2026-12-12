@@ -1,8 +1,8 @@
 package com.alfaazplus.sunnah.db.databases
 
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
-import androidx.room3.TypeConverters
 import com.alfaazplus.sunnah.db.converters.UserDbConverters
 import com.alfaazplus.sunnah.db.dao.UserDataDao
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
@@ -19,7 +19,7 @@ import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
     ],
     version = 1,
 )
-@TypeConverters(UserDbConverters::class)
+@ColumnTypeConverters(UserDbConverters::class)
 abstract class UserDatabase : RoomDatabase() {
     abstract val dao: UserDataDao
 }

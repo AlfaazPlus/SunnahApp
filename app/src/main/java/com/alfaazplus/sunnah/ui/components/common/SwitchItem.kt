@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.alfaazplus.sunnah.ui.components.settings.SettingsItemContent
+
 
 @Composable
 fun SwitchItem(
@@ -18,26 +21,53 @@ fun SwitchItem(
     title: Int,
     subtitle: Int? = null,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    enabled: Boolean = true,
+    shape: Shape = MaterialTheme.shapes.small,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SwitchItem(
+        modifier,
+        title = stringResource(title),
+        subtitle = subtitle?.let { stringResource(it) },
+        checked = checked,
+        enabled = enabled,
+        shape = shape,
+        onCheckedChange = onCheckedChange,
+    )
+}
+
+@Composable
+fun SwitchItem(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    enabled: Boolean = true,
+    shape: Shape = MaterialTheme.shapes.small,
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .clickable { onCheckedChange(!checked) }
+            .clip(shape)
+            .clickable(enabled = enabled) {
+                if (enabled) onCheckedChange(!checked)
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        SettingsItemContent(
-            title = title,
-            subtitle = subtitle,
-            modifier = Modifier.weight(1f)
+        ListItemContent(
+            titleStr = title,
+            subtitleStr = subtitle,
+            modifier = Modifier.weight(1f),
         )
+
         Switch(
             modifier = Modifier
                 .padding(start = 16.dp)
                 .height(24.dp),
             checked = checked,
             onCheckedChange = onCheckedChange,
+            enabled = enabled,
         )
     }
 }

@@ -61,6 +61,8 @@ class TranslationDownloadWorker @AssistedInject constructor(
         return try {
             downloadAndStore(translationId)
             Result.success()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.saveError(e, "TranslationDownloadWorker")
             Result.failure(workDataOf("error" to (e.message ?: "Download failed")))
@@ -84,8 +86,7 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 }
             }
 
-            val bundle = CorpusBundle.parseFrom(decodePayload(tmpFile))
-            val payload = bundle.toImportPayloadOrNull() ?: error("")
+            val (contentVersion, payload) = parseCorpusBundle(tmpFile)
 
             database.withWriteTransaction {
                 database.importDao.deleteTranslationData(translationId)
@@ -93,7 +94,7 @@ class TranslationDownloadWorker @AssistedInject constructor(
             }
 
             TranslationManager.saveResourceVersion(
-                context = ctx, id = translationId, version = bundle.contentVersion
+                context = ctx, id = translationId, version = contentVersion
             )
 
             SearchIndexScheduler.enqueueLang(applicationContext, translationId)
@@ -104,29 +105,20 @@ class TranslationDownloadWorker @AssistedInject constructor(
         }
     }
 
-    private suspend fun decodePayload(source: File): ByteArray = withContext(Dispatchers.IO) {
-        if (!source.exists()) throw IOException("Source file does not exist")
+    private suspend fun parseCorpusBundle(source: File): Pair<Int, com.alfaazplus.sunnah.helpers.CorpusImportPayload> =
+        withContext(Dispatchers.IO) {
+            if (!source.exists()) throw IOException("Source file does not exist")
 
-        val inputFactory: () -> InputStream = if (source.isGzip()) {
-            {
-                GZIPInputStream(
-                    source
-                        .inputStream()
-                        .buffered()
-                )
+            val stream: InputStream = if (source.isGzip()) {
+                GZIPInputStream(source.inputStream().buffered())
+            } else {
+                source.inputStream().buffered()
             }
-        } else {
-            {
-                source
-                    .inputStream()
-                    .buffered()
-            }
-        }
 
-        inputFactory().use { stream ->
-            stream.readBytes()
+            val bundle = stream.use { CorpusBundle.parseFrom(it) }
+            val payload = bundle.toImportPayloadOrNull() ?: error("")
+            bundle.contentVersion to payload
         }
-    }
 
     private fun createForegroundInfo(
         translationId: String,

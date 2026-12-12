@@ -69,11 +69,13 @@
     <string name="app_settings">ایپ ترتیبات</string>
     <string name="reader_settings">ریڈر ترتیبات</string>
     <string name="other_settings">دیگر</string>
+    <string name="advanced_settings">ایڈوانسڈ سیٹنگز</string>
 
     <string name="home">ہوم</string>
     <string name="history">تاریخچہ</string>
     <string name="library">لائبریری</string>
     <string name="theme_default">ڈیفالٹ</string>
+    <string name="theme_amoled">ایمولیڈ</string>
     <string name="theme_blue">نیلا</string>
     <string name="theme_red">سرخ</string>
     <string name="theme_purple">جامنی</string>
@@ -174,6 +176,24 @@
     <string name="scholar_rank_3rd_century">تیسری صدی ہجری</string>
     <string name="scholar_rank_4th_century">چوتھی صدی ہجری</string>
     <string name="scholar_rank_5th_century">پانچویں صدی ہجری</string>
+    <string name="scholar_kunya">کنیت: %1$s</string>
+    <string name="scholar_interests">دلچسپیاں</string>
+    <string name="scholar_lifespan_places">حیات اور مقامات</string>
+    <string name="scholar_academic_lineage">علمی سلسلہ</string>
+    <string name="scholar_family">خاندان</string>
+    <string name="scholar_biography">سوانح</string>
+    <string name="scholar_teachers">اساتذہ</string>
+    <string name="scholar_students">تلامذہ</string>
+    <string name="scholar_birth">پیدائش</string>
+    <string name="scholar_death">وفات</string>
+    <string name="scholar_death_cause">وفات کی وجہ</string>
+    <string name="scholar_places_of_stay">قیام کے مقامات</string>
+    <string name="scholar_parents">والدین</string>
+    <string name="scholar_siblings">بہن بھائی</string>
+    <string name="scholar_spouses">ازواج</string>
+    <string name="scholar_children">اولاد</string>
+    <string name="read_more">مزید پڑھیں</string>
+    <string name="show_less">کم دکھائیں</string>
 
     <string name="copy_hadith_number">حدیث نمبر کاپی کریں</string>
 
@@ -262,10 +282,10 @@
     <string name="last_crash_log">آخری کریش لاگ</string>
 
     <string name="app_logs">ایپ لاگز</string>
-    <string name="app_logs_desc">کریش لاگز، دبائے گئے لاگز</string>
+    <string name="app_logs_desc">کریش لاگز، نظر انداز کردہ لاگز</string>
 
     <string name="crash_logs">کریش لاگز</string>
-    <string name="suppressed_logs">دبائے گئے لاگز</string>
+    <string name="suppressed_logs">نظر انداز کردہ لاگز</string>
 
     <string name="log_removed">لاگ حذف کر دیا گیا</string>
 
@@ -292,10 +312,10 @@
     <string name="download_collection_first">اس فیچر کے استعمال کے لیے پہلے کم از کم ایک حدیث کلیکشن
         ڈاؤن لوڈ کریں۔</string>
 
-    <string name="setting_up">سیٹ اپ ہو رہا ہے… %1$d%%۔ اس میں چند سیکنڈ لگ سکتے ہیں۔</string>
+    <string name="setting_up">آپ کی حدیث لائبریری تیار کی جا رہی ہے</string>
     <string name="downloadingTranslationProgress">ترجمہ ڈاؤن لوڈ ہو رہا ہے… %1$d%%</string>
-    <string name="setupDontClose">براہ کرم ایپ بند نہ کریں۔</string>
-    <string name="onboardDescLanguage">ایپ کو اپنی زبان میں ذاتی بنائیں۔ بعد میں سیٹنگز سے تبدیل کر سکتے ہیں۔</string>
+    <string name="setupDontClose">یہ صرف ایک بار ہوتا ہے۔</string>
+    <string name="onboardDescLanguage">ایپ کو اپنی زبان میں استعمال کریں۔ بعد میں سیٹنگز سے تبدیل کر سکتے ہیں۔</string>
     <string name="onboardDescTheme">ایپ کی ظاہری شکل منتخب کریں۔ بعد میں سیٹنگز سے تبدیل کر سکتے ہیں۔</string>
     <string name="onboardDescTranslation">حدیث ترجمے کی زبان منتخب کریں۔ سیٹ اپ کے بعد یہ ڈاؤن لوڈ ہوگا۔</string>
     <string name="onboardTranslationWillDownload">سیٹ اپ کے بعد ڈاؤن لوڈ ہوگا</string>

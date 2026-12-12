@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     id("com.google.dagger.hilt.android")
@@ -13,12 +12,16 @@ plugins {
 
 android {
     namespace = "com.alfaazplus.sunnah"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.alfaazplus.sunnah"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 21
         versionName = "1.0.0"
 
@@ -49,6 +52,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
 
+            optimization {
+                enable = true
+            }
+
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -58,13 +65,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.4.3"
-    }
-
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/INDEX.LIST",
+                "/META-INF/DEPENDENCIES",
+                "DebugProbesKt.bin"
+            )
         }
     }
 
@@ -72,15 +80,16 @@ android {
         viewBinding = true
         compose = true
         buildConfig = true
+        resValues = true
     }
 
     buildToolsVersion = "36.0.0"
 
     sourceSets.named("main") {
-        java.srcDir(
+        java.directories.add(
             layout.buildDirectory
                 .dir("generated/java/generateDebugProto/java")
-                .get().asFile
+                .get().asFile.absolutePath
         )
     }
 }
@@ -141,6 +150,7 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+    ksp(libs.kotlin.metadata.jvm)
     ksp(libs.androidx.hilt.compiler)
 
     // Room

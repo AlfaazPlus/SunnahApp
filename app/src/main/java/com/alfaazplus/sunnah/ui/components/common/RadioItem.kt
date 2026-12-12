@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.alfaazplus.sunnah.ui.components.settings.SettingsItemContent
+
 
 @Composable
 fun RadioItem(
@@ -21,28 +21,30 @@ fun RadioItem(
     subtitle: Int? = null,
     subtitleStr: String? = null,
     selected: Boolean,
+    enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Row(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
-            .clickable { onClick() }
+            .clickable(enabled = enabled) { onClick() }
             .padding(contentPadding),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        SettingsItemContent(
+        ListItemContent(
             title = title,
-            titleStr= titleStr,
+            titleStr = titleStr,
             subtitle = subtitle,
             subtitleStr = subtitleStr,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         RadioButton(
             modifier = Modifier
                 .padding(start = 16.dp)
                 .size(24.dp),
             selected = selected,
+            enabled = enabled,
             onClick = onClick,
         )
     }

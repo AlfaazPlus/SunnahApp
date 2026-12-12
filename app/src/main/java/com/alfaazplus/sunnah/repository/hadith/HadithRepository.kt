@@ -188,8 +188,8 @@ class HadithRepository(
         return dao.getSearchIndexLangCodes()
     }
 
-    suspend fun getSearchIndexSourceRows(langCode: String): List<SearchIndexSourceRow> {
-        return dao.getSearchIndexSourceRows(langCode)
+    suspend fun getSearchIndexSourceRows(langCode: String, limit: Int, offset: Int): List<SearchIndexSourceRow> {
+        return dao.getSearchIndexSourceRows(langCode, limit, offset)
     }
 
     suspend fun getSearchIndexFingerprint(langCode: String): String {

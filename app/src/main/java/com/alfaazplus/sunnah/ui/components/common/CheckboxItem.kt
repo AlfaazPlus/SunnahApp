@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.alfaazplus.sunnah.ui.components.settings.SettingsItemContent
 
 @Composable
 fun CheckboxItem(
@@ -37,8 +36,9 @@ fun CheckboxItem(
             checked = checked,
             onCheckedChange = onCheckedChange,
         )
-        SettingsItemContent(
-            titleStr = title, subtitleStr = subtitle, modifier = Modifier
+        ListItemContent(
+            titleStr = title, subtitleStr = subtitle,
+            modifier = Modifier
                 .weight(1f)
                 .alpha(if (enabled) 1f else 0.6f),
         )

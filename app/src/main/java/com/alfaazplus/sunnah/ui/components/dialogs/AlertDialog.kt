@@ -1,6 +1,5 @@
 package com.alfaazplus.sunnah.ui.components.dialogs
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,10 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.alfaazplus.sunnah.ui.utils.extension.rememberWindowDpSize
 import com.alfaazplus.sunnah.ui.utils.extension.verticalFadingEdge
 
 enum class AlertDialogActionStyle {
@@ -49,7 +48,7 @@ data class AlertDialogAction(
 internal fun AlertDialogAction.toTextButtonColors(): ButtonColors {
     val scheme = colorScheme
 
-    val (container, content) = when (style) {
+    val [container, content] = when (style) {
         AlertDialogActionStyle.Default -> scheme.surfaceVariant to scheme.onSurfaceVariant
         AlertDialogActionStyle.Primary -> scheme.primary to scheme.onPrimary
         AlertDialogActionStyle.Danger -> scheme.errorContainer to scheme.onErrorContainer
@@ -63,14 +62,40 @@ internal fun AlertDialogAction.toTextButtonColors(): ButtonColors {
     )
 }
 
-@SuppressLint("ConfigurationScreenWidthHeight")
+@Composable
+fun MessageDialog(
+    title: String,
+    message: String?,
+    confirmText: String,
+    onClose: () -> Unit,
+) {
+    AlertDialog(
+        isOpen = true,
+        onClose = onClose,
+        title = title,
+        actions = listOf(
+            AlertDialogAction(
+                text = confirmText,
+                style = AlertDialogActionStyle.Primary,
+            ),
+        ),
+    ) {
+        if (!message.isNullOrBlank()) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
 @Composable
 fun AlertDialog(
     isOpen: Boolean,
     onClose: () -> Unit,
     title: String,
     properties: DialogProperties = DialogProperties(
-        windowTitle = title, dismissOnBackPress = true, dismissOnClickOutside = true, usePlatformDefaultWidth = false
+        dismissOnBackPress = true, dismissOnClickOutside = true, usePlatformDefaultWidth = false
     ),
     actions: List<AlertDialogAction> = emptyList(),
     content: @Composable () -> Unit = {},
@@ -78,12 +103,12 @@ fun AlertDialog(
     val scrollState = rememberScrollState()
     if (!isOpen) return
 
-    val configuration = LocalConfiguration.current
-    val maxDialogWidth = remember(configuration.screenWidthDp) {
-        minOf(610.dp, configuration.screenWidthDp.dp * 0.9f)
+    val windowSize = rememberWindowDpSize()
+    val maxDialogWidth = remember(windowSize.width) {
+        minOf(610.dp, windowSize.width * 0.9f)
     }
-    val maxDialogHeight = remember(configuration.screenHeightDp) {
-        minOf(560.dp, configuration.screenHeightDp.dp * 0.9f)
+    val maxDialogHeight = remember(windowSize.height) {
+        minOf(560.dp, windowSize.height * 0.9f)
     }
 
     Dialog(
@@ -115,14 +140,13 @@ fun AlertDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
-                        .verticalFadingEdge(scrollState, color = colorScheme.surface)
+                        .verticalFadingEdge(scrollState)
                 ) {
                     Column(
                         modifier = Modifier
                             .verticalScroll(scrollState)
                             .padding(
-                                horizontal = 20.dp,
-                                vertical = 16.dp,
+                                horizontal = 20.dp, vertical = 16.dp
                             )
                             .fillMaxWidth(),
                     ) {

@@ -29,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.v2.CollectionType
 import com.alfaazplus.sunnah.db.relations.CollectionWithTranslation
@@ -122,9 +121,9 @@ private fun RowScope.HadithCollectionItem(
 ) {
     Surface(
         modifier = Modifier.weight(1f),
-        color = colorScheme.surfaceContainerLow,
+        color = colorScheme.surfaceContainer.alpha(0.9f),
         shape = shapes.medium,
-        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.15f)),
+        border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.1f)),
         onClick = onClick,
     ) {
         Column(

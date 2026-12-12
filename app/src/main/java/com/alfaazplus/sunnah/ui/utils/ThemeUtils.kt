@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.theme.colors.BaseColors
+import com.alfaazplus.sunnah.ui.theme.colors.ThemeAmoledColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeBlueColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeDefaultColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeMonoColors
@@ -37,6 +38,7 @@ object ThemeUtils {
     private val KEY_THEME_DYNAMIC_COLOR = PrefKey(booleanPreferencesKey("theme_dynamic_color"), DEFAULT_DYNAMIC_COLOR)
 
     const val THEME_COLOR_DEFAULT = "default"
+    const val THEME_COLOR_AMOLED = "amoled"
     const val THEME_COLOR_BLUE = "blue"
     const val THEME_COLOR_RED = "red"
     const val THEME_COLOR_PURPLE = "purple"
@@ -150,6 +152,7 @@ object ThemeUtils {
         }
 
         val preferredColor: BaseColors = when (themeColor) {
+            THEME_COLOR_AMOLED -> ThemeAmoledColors()
             THEME_COLOR_BLUE -> ThemeBlueColors()
             THEME_COLOR_RED -> ThemeRedColors()
             THEME_COLOR_PURPLE -> ThemePurpleColors()

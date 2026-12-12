@@ -10,10 +10,12 @@
 
 package com.alfaazplus.sunnah.ui.utils.keys
 
+import android.net.Uri
+
 data class SingleArgRoute(private val route: String, private val argName: String) {
     operator fun invoke() = "$route/{$argName}"
 
-    fun arg(arg: Any) = "$route/$arg"
+    fun arg(arg: Any) = "$route/${Uri.encode(arg.toString())}"
 }
 
 data class MultiArgRoute(private val route: String, private val argNames: List<String>) {
@@ -22,7 +24,7 @@ data class MultiArgRoute(private val route: String, private val argNames: List<S
     fun args(vararg args: Any) = "$route?${
         argNames
             .zip(args)
-            .joinToString("&") { "${it.first}=${it.second}" }
+            .joinToString("&") { "${it.first}=${Uri.encode(it.second.toString())}" }
     }"
 }
 
@@ -33,6 +35,7 @@ object Routes {
     const val SEARCH = "search"
     val SETTINGS = SingleArgRoute("settings", Keys.SHOW_READER_SETTINGS_ONLY)
     const val SETTINGS_THEME = "settings_theme"
+    const val SETTINGS_ADVANCED = "settings_advanced"
     const val SETTINGS_LANGUAGE = "settings_language"
     const val SETTINGS_TRANSLATIONS = "settings_translations"
 

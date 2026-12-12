@@ -1,26 +1,26 @@
 package com.alfaazplus.sunnah.db.converters
 
-import androidx.room3.TypeConverter
+import androidx.room3.ColumnTypeConverter
 import com.alfaazplus.sunnah.db.entities.v2.CollectionType
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeType
 import com.alfaazplus.sunnah.db.entities.v2.HadithReferenceType
 
 class HadithDbConverters {
-    @TypeConverter
+    @ColumnTypeConverter
     fun valueToGrade(value: String): HadithGradeType = HadithGradeType.fromValue(value)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun valueFromGrade(grade: HadithGradeType): String = grade.type
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun valueToReferenceType(value: String): HadithReferenceType = HadithReferenceType.fromValue(value)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun valueFromReferenceType(type: HadithReferenceType): String = type.type
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun valueToCollectionType(value: String): CollectionType = CollectionType.fromType(value)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun valueFromCollectionType(type: CollectionType): String = type.type
 }

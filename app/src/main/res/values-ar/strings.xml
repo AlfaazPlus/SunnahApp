@@ -61,7 +61,7 @@
     <string name="clear_search">مسح البحث</string>
     <string name="noResults">لم يُعثر على نتائج</string>
     <string name="searchTips">ابحث عن الأحاديث أو الكتب أو العلماء</string>
-    <string name="searchIndexingInProgress">جارٍ تجهيز بحث الأحاديث. قد تكون النتائج غير مكتملة حتى ينتهي الفهرسة.</string>
+    <string name="searchIndexingInProgress">جارٍ تجهيز بحث الأحاديث. قد تكون النتائج غير مكتملة حتى تنتهي الفهرسة.</string>
 
     <string name="app_version">إصدار التطبيق</string>
     <string name="menu">القائمة</string>
@@ -69,11 +69,13 @@
     <string name="app_settings">إعدادات التطبيق</string>
     <string name="reader_settings">إعدادات القارئ</string>
     <string name="other_settings">أخرى</string>
+    <string name="advanced_settings">إعدادات متقدمة</string>
 
     <string name="home">الرئيسية</string>
     <string name="history">السجل</string>
     <string name="library">المكتبة</string>
     <string name="theme_default">افتراضي</string>
+    <string name="theme_amoled">أموليد</string>
     <string name="theme_blue">أزرق</string>
     <string name="theme_red">أحمر</string>
     <string name="theme_purple">بنفسجي</string>
@@ -169,6 +171,24 @@
     <string name="scholar_rank_3rd_century">القرن الثالث الهجري</string>
     <string name="scholar_rank_4th_century">القرن الرابع الهجري</string>
     <string name="scholar_rank_5th_century">القرن الخامس الهجري</string>
+    <string name="scholar_kunya">الكنية: %1$s</string>
+    <string name="scholar_interests">الاهتمامات</string>
+    <string name="scholar_lifespan_places">الحياة والأماكن</string>
+    <string name="scholar_academic_lineage">السلسلة العلمية</string>
+    <string name="scholar_family">العائلة</string>
+    <string name="scholar_biography">السيرة</string>
+    <string name="scholar_teachers">الشيوخ</string>
+    <string name="scholar_students">التلاميذ</string>
+    <string name="scholar_birth">الميلاد</string>
+    <string name="scholar_death">الوفاة</string>
+    <string name="scholar_death_cause">سبب الوفاة</string>
+    <string name="scholar_places_of_stay">أماكن الإقامة</string>
+    <string name="scholar_parents">الوالدان</string>
+    <string name="scholar_siblings">الإخوة</string>
+    <string name="scholar_spouses">الأزواج</string>
+    <string name="scholar_children">الأبناء</string>
+    <string name="read_more">اقرأ المزيد</string>
+    <string name="show_less">عرض أقل</string>
 
     <string name="copy_hadith_number">نسخ رقم الحديث</string>
 
@@ -253,10 +273,10 @@
     <string name="last_crash_log">آخر سجل تعطّل</string>
 
     <string name="app_logs">سجلات التطبيق</string>
-    <string name="app_logs_desc">سجلات التعطّل والسجلات المكبوتة</string>
+    <string name="app_logs_desc">سجلات التعطّل والسجلات المكتومة</string>
 
     <string name="crash_logs">سجلات التعطّل</string>
-    <string name="suppressed_logs">سجلات مكبوتة</string>
+    <string name="suppressed_logs">سجلات مكتومة</string>
 
     <string name="log_removed">تم حذف السجل</string>
 
@@ -280,9 +300,9 @@
 
     <string name="download_collection_first">لاستخدام هذه الميزة، يرجى تنزيل مجموعة أحاديث واحدة على الأقل أولاً.</string>
 
-    <string name="setting_up">جارٍ الإعداد… %1$d%%. سيستغرق بضع ثوانٍ.</string>
+    <string name="setting_up">جارٍ تجهيز مكتبة الحديث</string>
     <string name="downloadingTranslationProgress">جارٍ تنزيل الترجمة… %1$d%%</string>
-    <string name="setupDontClose">يرجى عدم إغلاق التطبيق.</string>
+    <string name="setupDontClose">يحدث هذا مرة واحدة فقط.</string>
     <string name="onboardDescLanguage">خصّص التطبيق بلغتك. يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
     <string name="onboardDescTheme">اختر مظهر التطبيق. يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
     <string name="onboardDescTranslation">اختر لغة ترجمة الأحاديث. سيتم تنزيلها بعد الإعداد.</string>
@@ -404,6 +424,6 @@
     <string name="msgUpdateAvailable4Dialog">تحديث متاح!
 \nيرجى تحديث التطبيق.</string>
     <string name="msgUpdateAvailable2Continue">مطلوب التحديث!
-\nيرجى تحديث التطبيق للإستمرار.</string>
+\nيرجى تحديث التطبيق للاستمرار.</string>
 
 </resources>

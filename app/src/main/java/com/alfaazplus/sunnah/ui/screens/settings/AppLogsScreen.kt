@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -58,15 +58,16 @@ import com.alfaazplus.sunnah.ui.models.AppLogModel
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.browseLink
 import com.alfaazplus.sunnah.ui.utils.extension.copyToClipboard
-import com.alfaazplus.sunnah.ui.utils.readFileText
 import com.alfaazplus.sunnah.ui.utils.formatted
 import com.alfaazplus.sunnah.ui.utils.message.MessageUtils
+import com.alfaazplus.sunnah.ui.utils.readFileText
 import com.alfaazplus.sunnah.ui.utils.toDate
 import kotlinx.coroutines.launch
 
 @Composable
 private fun AppLogItem(log: AppLogModel, isCrash: Boolean, handleDelete: (AppLogModel) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     Box(
         modifier = Modifier
@@ -76,8 +77,8 @@ private fun AppLogItem(log: AppLogModel, isCrash: Boolean, handleDelete: (AppLog
                 shape = shapes.medium,
                 spotColor = Color.Black.alpha(0.3f),
             )
-            .background(MaterialTheme.colorScheme.surface, shapes.medium)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.alpha(0.5f), shapes.medium)
+            .background(colorScheme.surface, shapes.medium)
+            .border(1.dp, colorScheme.outlineVariant.alpha(0.5f), shapes.medium)
     ) {
         Column {
             Text(
@@ -87,7 +88,7 @@ private fun AppLogItem(log: AppLogModel, isCrash: Boolean, handleDelete: (AppLog
             )
 
             HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.alpha(0.5f),
+                color = colorScheme.outlineVariant.alpha(0.5f),
                 thickness = 1.dp,
             )
 
@@ -100,7 +101,7 @@ private fun AppLogItem(log: AppLogModel, isCrash: Boolean, handleDelete: (AppLog
             )
 
             HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.alpha(0.5f),
+                color = colorScheme.outlineVariant.alpha(0.5f),
                 thickness = 1.dp,
             )
 
@@ -130,7 +131,7 @@ private fun AppLogItem(log: AppLogModel, isCrash: Boolean, handleDelete: (AppLog
                             context.copyToClipboard(log.log)
                             MessageUtils.showClipboardMessage(
                                 context,
-                                context.getString(R.string.copied_to_clipboard),
+                                resources.getString(R.string.copied_to_clipboard),
                             )
                         },
                         small = true,
@@ -352,9 +353,9 @@ fun AppLogsScreen() {
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            TabRow(
+            PrimaryTabRow(
                 selectedTabIndex = pagerState.currentPage,
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = colorScheme.surfaceContainer,
             ) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
@@ -365,8 +366,8 @@ fun AppLogsScreen() {
                                 pagerState.animateScrollToPage(index)
                             }
                         },
-                        selectedContentColor = MaterialTheme.colorScheme.primary,
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        selectedContentColor = colorScheme.primary,
+                        unselectedContentColor = colorScheme.onSurface,
                     )
                 }
             }

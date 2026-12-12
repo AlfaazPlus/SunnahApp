@@ -4,15 +4,25 @@ import androidx.compose.runtime.Composable
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
 
 enum class ResourceDownloadProxy(val value: String) {
+    AUTO("auto"),
     ALFAAZ_PLUS("alfaazplus"),
     GITHUB("github"),
-    JSDELIVR("jsdelivr");
+    JSDELIVR("jsdelivr"),
+    ;
+
+    val isConcrete: Boolean
+        get() = this != AUTO
 
     companion object {
-        val DEFAULT = ALFAAZ_PLUS
+        val DEFAULT = AUTO
+        val concreteEntries: List<ResourceDownloadProxy> = listOf(ALFAAZ_PLUS, GITHUB, JSDELIVR)
 
         fun fromValue(value: String): ResourceDownloadProxy {
-            return ResourceDownloadProxy.entries.firstOrNull { it.value == value } ?: ALFAAZ_PLUS
+            return entries.firstOrNull { it.value == value } ?: DEFAULT
+        }
+
+        fun fromConcreteValue(value: String): ResourceDownloadProxy? {
+            return concreteEntries.firstOrNull { it.value == value }
         }
     }
 }
@@ -20,36 +30,79 @@ enum class ResourceDownloadProxy(val value: String) {
 object DownloadSourceUtils {
     @Composable
     fun observeCurrentSourceName(): String {
-        return getDownloadSourceName(AppPreferences.observeResourceDownloadProxy())
+        val primary = AppPreferences.observeResourceDownloadProxy()
+        val active = AppPreferences.observeActiveResourceDownloadProxy()
+        return getDownloadSourceSummary(primary = primary, active = active)
     }
 
     fun getDownloadSourceName(src: ResourceDownloadProxy): String {
         return when (src) {
+            ResourceDownloadProxy.AUTO -> "Auto (Fastest)"
             ResourceDownloadProxy.ALFAAZ_PLUS -> "gh-proxy.alfaazplus.com"
             ResourceDownloadProxy.GITHUB -> "raw.githubusercontent.com"
             ResourceDownloadProxy.JSDELIVR -> "cdn.jsdelivr.net"
         }
     }
 
-    fun getDownloadSourceRoot(): String {
-        return when (AppPreferences.getResourceDownloadProxy()) {
+    fun getDownloadSourceDisplayName(src: ResourceDownloadProxy): String {
+        return when (src) {
+            ResourceDownloadProxy.AUTO -> "Auto (Fastest)"
+            ResourceDownloadProxy.ALFAAZ_PLUS -> "AlfaazPlus"
+            ResourceDownloadProxy.GITHUB -> "GitHub Raw"
+            ResourceDownloadProxy.JSDELIVR -> "JsDelivr"
+        }
+    }
+
+    fun getDownloadSourceSummary(
+        primary: ResourceDownloadProxy,
+        active: ResourceDownloadProxy?,
+    ): String {
+        return when {
+            primary == ResourceDownloadProxy.AUTO && active != null ->
+                "Auto • ${getDownloadSourceName(active)}"
+            primary == ResourceDownloadProxy.AUTO ->
+                getDownloadSourceName(primary)
+            active != null && active != primary ->
+                "${getDownloadSourceName(primary)} → ${getDownloadSourceName(active)}"
+            else ->
+                getDownloadSourceName(primary)
+        }
+    }
+
+    fun getEffectiveConcreteProxy(): ResourceDownloadProxy {
+        return AppPreferences.getActiveResourceDownloadProxy()
+            ?: AppPreferences.getResourceDownloadProxy().takeIf { it.isConcrete }
+            ?: ResourceDownloadProxy.ALFAAZ_PLUS
+    }
+
+    fun getDownloadSourceRoot(src: ResourceDownloadProxy): String {
+        return when (src) {
+            ResourceDownloadProxy.AUTO -> getDownloadSourceRoot(getEffectiveConcreteProxy())
             ResourceDownloadProxy.ALFAAZ_PLUS -> ApiConfig.GH_PROXY_ROOT
             ResourceDownloadProxy.GITHUB -> ApiConfig.GH_RAW_ROOT
             ResourceDownloadProxy.JSDELIVR -> ApiConfig.JS_DELIVR_ROOT
         }
     }
 
-    fun getDownloadSourceBaseUrl(): String {
-        return when (AppPreferences.getResourceDownloadProxy()) {
+    fun getDownloadSourceBaseUrl(src: ResourceDownloadProxy): String {
+        return when (src) {
+            ResourceDownloadProxy.AUTO -> getDownloadSourceBaseUrl(getEffectiveConcreteProxy())
             ResourceDownloadProxy.ALFAAZ_PLUS -> ApiConfig.GH_PROXY_BASE_URL
             ResourceDownloadProxy.GITHUB -> ApiConfig.GH_RAW_BASE_URL
             ResourceDownloadProxy.JSDELIVR -> ApiConfig.JS_DELIVR_BASE_URL
         }
     }
 
+    fun getDownloadSourceRoot(): String {
+        return getDownloadSourceRoot(getEffectiveConcreteProxy())
+    }
+
+    fun getDownloadSourceBaseUrl(): String {
+        return getDownloadSourceBaseUrl(getEffectiveConcreteProxy())
+    }
+
     suspend fun setDownloadSource(downloadSrc: ResourceDownloadProxy) {
-        AppPreferences.setResourceDownloadProxy(downloadSrc)
-        resetDownloadSourceBaseUrl()
+        SmartProxySwitcher.selectPrimary(downloadSrc)
     }
 
     @JvmStatic

@@ -11,7 +11,9 @@ import com.alfaazplus.sunnah.ui.utils.shared_preference.PrefKey
 object AppPreferences {
     private val KEY_ASSET_HADITHS_IMPORTED_VERSION = PrefKey(intPreferencesKey("asset_hadiths_imported_version"), 0)
     private val KEY_USER_DATA_MIGRATED = PrefKey(booleanPreferencesKey("user_data_v2_migrated"), false)
-    private val KEY_DOWNLOAD_PROXY = PrefKey(stringPreferencesKey("resource_download_proxy"), ResourceDownloadProxy.DEFAULT.name)
+    private val KEY_DOWNLOAD_PROXY = PrefKey(stringPreferencesKey("resource_download_proxy"), ResourceDownloadProxy.DEFAULT.value)
+    private val KEY_ACTIVE_DOWNLOAD_PROXY = PrefKey(stringPreferencesKey("active_resource_download_proxy"), "")
+    private val KEY_PROXY_FALLBACK_REASON = PrefKey(stringPreferencesKey("proxy_fallback_reason"), "")
 
     suspend fun getAssetHadithsImportedVersion(): Int {
         return DataStoreManager.readFirst(KEY_ASSET_HADITHS_IMPORTED_VERSION)
@@ -44,5 +46,41 @@ object AppPreferences {
         return DataStoreManager
             .observe(KEY_DOWNLOAD_PROXY)
             .let { ResourceDownloadProxy.fromValue(it) }
+    }
+
+    fun getActiveResourceDownloadProxy(): ResourceDownloadProxy? {
+        return DataStoreManager
+            .read(KEY_ACTIVE_DOWNLOAD_PROXY)
+            .takeIf { it.isNotBlank() }
+            ?.let { ResourceDownloadProxy.fromConcreteValue(it) }
+    }
+
+    suspend fun setActiveResourceDownloadProxy(src: ResourceDownloadProxy?) {
+        DataStoreManager.write(KEY_ACTIVE_DOWNLOAD_PROXY, src?.value ?: "")
+    }
+
+    @Composable
+    fun observeActiveResourceDownloadProxy(): ResourceDownloadProxy? {
+        return DataStoreManager
+            .observe(KEY_ACTIVE_DOWNLOAD_PROXY)
+            .takeIf { it.isNotBlank() }
+            ?.let { ResourceDownloadProxy.fromConcreteValue(it) }
+    }
+
+    fun getProxyFallbackReason(): String? {
+        return DataStoreManager
+            .read(KEY_PROXY_FALLBACK_REASON)
+            .takeIf { it.isNotBlank() }
+    }
+
+    suspend fun setProxyFallbackReason(reason: String?) {
+        DataStoreManager.write(KEY_PROXY_FALLBACK_REASON, reason ?: "")
+    }
+
+    @Composable
+    fun observeProxyFallbackReason(): String? {
+        return DataStoreManager
+            .observe(KEY_PROXY_FALLBACK_REASON)
+            .takeIf { it.isNotBlank() }
     }
 }

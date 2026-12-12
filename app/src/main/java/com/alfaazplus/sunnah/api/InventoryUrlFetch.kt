@@ -26,11 +26,11 @@ fun resolveInventoryUrl(url: String): String {
  * - Any other string - treated as a full URL and fetched via [RetrofitInstance.any].
  */
 suspend fun fetchInventoryStreamingResponse(url: String): Response<ResponseBody> {
-    return if (url.startsWith("ghraw://")) {
-        RetrofitInstance.githubLike.getRawContent(
-            url.removePrefix("ghraw://").trimStart('/'),
-        )
-    } else {
-        RetrofitInstance.any.downloadStreaming(url)
+    return SmartProxySwitcher.executeWithFailover(url) { resolvedUrl ->
+        val response = RetrofitInstance.any.downloadStreaming(resolvedUrl)
+        if (!response.isSuccessful) {
+            throw ProxyHttpException(response.code())
+        }
+        response
     }
 }

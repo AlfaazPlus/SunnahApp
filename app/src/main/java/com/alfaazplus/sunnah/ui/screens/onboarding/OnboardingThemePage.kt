@@ -22,6 +22,7 @@ import com.alfaazplus.sunnah.ui.components.common.SwitchItem
 import com.alfaazplus.sunnah.ui.components.settings.ListItemCategoryLabel
 import com.alfaazplus.sunnah.ui.components.settings.SettingsThemeItem
 import com.alfaazplus.sunnah.ui.models.theme.ThemeItem
+import com.alfaazplus.sunnah.ui.theme.colors.ThemeAmoledColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeBlueColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeDefaultColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeMonoColors
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 fun OnboardingThemePage() {
     val themeItems = listOf(
         ThemeItem(ThemeUtils.THEME_COLOR_DEFAULT, R.string.theme_default, ThemeDefaultColors()),
+        ThemeItem(ThemeUtils.THEME_COLOR_AMOLED, R.string.theme_amoled, ThemeAmoledColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_BLUE, R.string.theme_blue, ThemeBlueColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_RED, R.string.theme_red, ThemeRedColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_PURPLE, R.string.theme_purple, ThemePurpleColors()),

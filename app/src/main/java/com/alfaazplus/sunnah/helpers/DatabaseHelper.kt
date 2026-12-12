@@ -53,7 +53,7 @@ object DatabaseHelper {
         withContext(Dispatchers.IO) {
             database.withWriteTransaction {
                 collections.forEachIndexed { index, collectionId ->
-                    val (assetPath, rawBytes) = assets.readCorpusAssetBytes(collectionId) ?: run {
+                    val [assetPath, rawBytes] = assets.readCorpusAssetBytes(collectionId) ?: run {
                         Logger.d("DatabaseHelperV2: no corpus asset under prebuilt-hadiths/$collectionId")
                         onProgress?.invoke(((index + 1) * 100 / totalCollections).coerceIn(0, 100))
                         return@forEachIndexed

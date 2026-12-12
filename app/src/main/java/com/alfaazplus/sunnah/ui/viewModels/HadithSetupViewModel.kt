@@ -1,6 +1,7 @@
 package com.alfaazplus.sunnah.ui.viewModels
 
 import android.content.Context
+import android.database.sqlite.SQLiteFullException
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import com.alfaazplus.sunnah.Logger
@@ -22,10 +23,12 @@ import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import com.alfaazplus.sunnah.ui.utils.shared_preference.SPAppActions
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -83,6 +86,16 @@ class HadithSetupViewModel @Inject constructor(
 
                         AppPreferences.setUserDataV2MigratedVersion(true)
                     }
+                } catch (e: SQLiteFullException) {
+                    Logger.d("HadithSetupViewModel: storage full during setup: ${e.message}")
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context,
+                            "Not enough storage space to set up hadith database.",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    return
                 } finally {
                     _isSettingUp.value = false
                     _setupOverlay.value = null

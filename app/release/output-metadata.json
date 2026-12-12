@@ -11,9 +11,9 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 20,
-      "versionName": "0.1.5",
-      "outputFile": "0.1.5-release.apk"
+      "versionCode": 21,
+      "versionName": "1.0.0",
+      "outputFile": "1.0.0-release.apk"
     }
   ],
   "elementType": "File",
@@ -22,14 +22,14 @@
       "minApi": 28,
       "maxApi": 30,
       "baselineProfiles": [
-        "baselineProfiles/1/0.1.5-release.dm"
+        "baselineProfiles/1/1.0.0-release.dm"
       ]
     },
     {
       "minApi": 31,
       "maxApi": 2147483647,
       "baselineProfiles": [
-        "baselineProfiles/0/0.1.5-release.dm"
+        "baselineProfiles/0/1.0.0-release.dm"
       ]
     }
   ],

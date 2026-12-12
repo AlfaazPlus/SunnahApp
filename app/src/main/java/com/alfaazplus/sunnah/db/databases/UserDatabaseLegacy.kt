@@ -1,16 +1,16 @@
 package com.alfaazplus.sunnah.db.databases
 
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
-import androidx.room3.TypeConverters
+import com.alfaazplus.sunnah.db.converters.UserDbConverters
 import com.alfaazplus.sunnah.db.dao.UserDataDaoLegacy
 import com.alfaazplus.sunnah.db.entities.userdata.ReadHistoryLegacy
 import com.alfaazplus.sunnah.db.entities.userdata.UserBookmarkLegacy
-import com.alfaazplus.sunnah.db.entities.userdata.UserCollectionLegacy
 import com.alfaazplus.sunnah.db.entities.userdata.UserCollectionItemLegacy
-import com.alfaazplus.sunnah.db.converters.UserDbConverters
+import com.alfaazplus.sunnah.db.entities.userdata.UserCollectionLegacy
 
-@Deprecated("v2")
+@Deprecated("")
 @Database(
     entities = [
         UserCollectionLegacy::class,
@@ -20,7 +20,7 @@ import com.alfaazplus.sunnah.db.converters.UserDbConverters
     ],
     version = 1,
 )
-@TypeConverters(UserDbConverters::class)
+@ColumnTypeConverters(UserDbConverters::class)
 abstract class UserDatabaseLegacy : RoomDatabase() {
     abstract val dao: UserDataDaoLegacy
 }

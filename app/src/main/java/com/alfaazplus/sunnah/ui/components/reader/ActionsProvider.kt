@@ -47,7 +47,7 @@ fun ActionsProvider(
     var showNoQuranAppBottomSheet by rememberSaveable { mutableStateOf(false) }
     var activeNumberReferenceHadithId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeHadithMenuId by rememberSaveable { mutableStateOf<String?>(null) }
-    var activeGradeInfo by rememberSaveable { mutableStateOf<HadithGradeText?>(null) }
+    var activeGradeInfo by remember { mutableStateOf<HadithGradeText?>(null) }
     var activeNarratorsChainHadithId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeQuickReference by remember { mutableStateOf<QuickReferenceData?>(null) }
     var addToCollectionRequest by remember { mutableStateOf<String?>(null) }

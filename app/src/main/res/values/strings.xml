@@ -96,12 +96,14 @@
     <string name="app_settings">App Settings</string>
     <string name="reader_settings">Reader Settings</string>
     <string name="other_settings">Other</string>
+    <string name="advanced_settings">Advanced settings</string>
 
 
     <string name="home">Home</string>
     <string name="history">History</string>
     <string name="library">Library</string>
     <string name="theme_default">Default</string>
+    <string name="theme_amoled">Amoled</string>
     <string name="theme_blue">Blue</string>
     <string name="theme_red">Red</string>
     <string name="theme_purple">Purple</string>
@@ -178,6 +180,24 @@
     <string name="scholar_rank_3rd_century">3rd Century AH Scholar</string>
     <string name="scholar_rank_4th_century">4th Century AH Scholar</string>
     <string name="scholar_rank_5th_century">5th Century AH Scholar</string>
+    <string name="scholar_kunya">Kunya: %1$s</string>
+    <string name="scholar_interests">Interests</string>
+    <string name="scholar_lifespan_places">Lifespan &amp; Places</string>
+    <string name="scholar_academic_lineage">Academic Lineage</string>
+    <string name="scholar_family">Family</string>
+    <string name="scholar_biography">Biography</string>
+    <string name="scholar_teachers">Teachers</string>
+    <string name="scholar_students">Students</string>
+    <string name="scholar_birth">Birth</string>
+    <string name="scholar_death">Death</string>
+    <string name="scholar_death_cause">Cause of death</string>
+    <string name="scholar_places_of_stay">Places of stay</string>
+    <string name="scholar_parents">Parents</string>
+    <string name="scholar_siblings">Siblings</string>
+    <string name="scholar_spouses">Spouses</string>
+    <string name="scholar_children">Children</string>
+    <string name="read_more">Read more</string>
+    <string name="show_less">Show less</string>
     <string name="copy_hadith_number">Copy hadith number</string>
     <string name="add_to_bookmarks">Add to Bookmarks</string>
     <string name="added_to_bookmarks">Added to Bookmarks</string>
@@ -242,9 +262,9 @@
     <string name="notification_permission">Notification Permission</string>
     <string name="notification_permission_desc">Please allow notification permission to receive daily Hadith reminders.</string>
     <string name="download_collection_first">To use this feature, please download at least one Hadith collection first.</string>
-    <string name="setting_up">Setting up… %1$d%%. This will take a few seconds.</string>
+    <string name="setting_up">Preparing your hadith library</string>
     <string name="downloadingTranslationProgress">Downloading translation… %1$d%%</string>
-    <string name="setupDontClose">Please don\'t close the app.</string>
+    <string name="setupDontClose">This only happens once.</string>
     <string name="onboardDescLanguage">Personalize the app in your language. You can change this later in Settings.</string>
     <string name="onboardDescTheme">Choose how the app looks. You can change this later in Settings.</string>
     <string name="onboardDescTranslation">Choose your hadith translation language. It will be downloaded after setup.</string>

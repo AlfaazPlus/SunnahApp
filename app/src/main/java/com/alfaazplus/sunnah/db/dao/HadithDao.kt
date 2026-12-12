@@ -140,9 +140,10 @@ interface HadithDao {
         INNER JOIN hadiths AS h ON h.id = hc.hadith_id
         WHERE (:langCode IS NULL OR hc.lang = :langCode)
         ORDER BY hc.lang, h.urn
+        LIMIT :limit OFFSET :offset
         """
     )
-    suspend fun getSearchIndexSourceRows(langCode: String?): List<SearchIndexSourceRow>
+    suspend fun getSearchIndexSourceRows(langCode: String?, limit: Int, offset: Int): List<SearchIndexSourceRow>
 
     @Query(
         """

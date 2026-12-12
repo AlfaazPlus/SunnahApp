@@ -2,6 +2,9 @@ package com.alfaazplus.sunnah.ui
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -32,6 +35,7 @@ import com.alfaazplus.sunnah.ui.screens.ScholarInfoScreen
 import com.alfaazplus.sunnah.ui.screens.SingleUserCollectionScreen
 import com.alfaazplus.sunnah.ui.screens.main.MainScreen
 import com.alfaazplus.sunnah.ui.screens.main.SearchScreen
+import com.alfaazplus.sunnah.ui.screens.settings.AdvancedSettingsScreen
 import com.alfaazplus.sunnah.ui.screens.settings.AppLogsScreen
 import com.alfaazplus.sunnah.ui.screens.settings.SettingsLanguageScreen
 import com.alfaazplus.sunnah.ui.screens.settings.SettingsScreen
@@ -42,17 +46,28 @@ import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import kotlinx.coroutines.flow.StateFlow
 
 val enterTransition = slideInHorizontally(
-    initialOffsetX = { fullWidth -> fullWidth }, animationSpec = tween(durationMillis = 100)
+    initialOffsetX = { fullWidth -> fullWidth },
+    animationSpec = tween(durationMillis = 100),
 )
+
 val exitTransition = slideOutHorizontally(
-    targetOffsetX = { fullWidth -> -fullWidth }, animationSpec = tween(durationMillis = 100)
+    targetOffsetX = { fullWidth -> -fullWidth },
+    animationSpec = tween(durationMillis = 100),
 )
+
 val popEnterTransition = slideInHorizontally(
-    initialOffsetX = { fullWidth -> -fullWidth }, animationSpec = tween(durationMillis = 100)
+    initialOffsetX = { fullWidth -> -fullWidth },
+    animationSpec = tween(durationMillis = 100),
 )
+
 val popExitTransition = slideOutHorizontally(
-    targetOffsetX = { fullWidth -> fullWidth }, animationSpec = tween(durationMillis = 100)
+    targetOffsetX = { fullWidth -> fullWidth },
+    animationSpec = tween(durationMillis = 100),
 )
+
+val predictivePopEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> EnterTransition = { _ -> popEnterTransition }
+
+val predictivePopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition = { _ -> popExitTransition }
 
 fun NavController.safeNavigate(route: String) {
     navigate(route) {
@@ -100,6 +115,8 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.MAIN,
+                predictivePopEnterTransition = predictivePopEnterTransition,
+                predictivePopExitTransition = predictivePopExitTransition,
 //                startDestination = Routes.READER.args("muslim_bintroduction"),
             ) {
                 route(Routes.MAIN) { MainScreen() }
@@ -110,6 +127,7 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                     )
                 ) { rsEntry -> SettingsScreen(rsEntry.arguments?.getBoolean(Keys.SHOW_READER_SETTINGS_ONLY) ?: false) }
                 route(Routes.SETTINGS_THEME) { SettingsThemeScreen() }
+                route(Routes.SETTINGS_ADVANCED) { AdvancedSettingsScreen() }
                 route(Routes.SETTINGS_LANGUAGE) { SettingsLanguageScreen() }
                 route(Routes.SETTINGS_TRANSLATIONS) { SettingsTranslationsScreen() }
                 route(Routes.APP_LOGS) { AppLogsScreen() }
