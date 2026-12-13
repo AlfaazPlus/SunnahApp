@@ -65,19 +65,42 @@ private fun rememberHotdPalette(): HotdPalette {
     val scheme = MaterialTheme.colorScheme
     val primary = scheme.primary
     val base = if (scheme.primaryContainer.luminance() < 0.45f) {
-        lerp(scheme.primaryContainer, primary, 0.45f)
+        lerp(
+            scheme.primaryContainer,
+            primary,
+            0.45f
+        )
     } else {
         primary
     }
 
-    return remember(primary, base) {
+    return remember(
+        primary,
+        base
+    ) {
         HotdPalette(
             gradient = listOf(
-                lerp(base, Color.Black, 0.48f),
-                lerp(base, Color.Black, 0.62f),
+                lerp(
+                    base,
+                    Color.Black,
+                    0.48f
+                ),
+                lerp(
+                    base,
+                    Color.Black,
+                    0.62f
+                ),
             ),
-            titleContainer = lerp(base, Color.Black, 0.32f),
-            mutedSurface = lerp(base, Color.Black, 0.42f),
+            titleContainer = lerp(
+                base,
+                Color.Black,
+                0.32f
+            ),
+            mutedSurface = lerp(
+                base,
+                Color.Black,
+                0.42f
+            ),
             link = primary,
         )
     }
@@ -107,7 +130,11 @@ private fun HotdCard(
     val colors by rememberUpdatedState(MaterialTheme.colorScheme)
     val palette = rememberHotdPalette()
 
-    LaunchedEffect(hadithActions, colors, palette.link) {
+    LaunchedEffect(
+        hadithActions,
+        colors,
+        palette.link
+    ) {
         val hotdColors = colors.forHotdCard(palette.link)
         val uiConfig = ComposeUiConfig(
             context = context,
@@ -130,8 +157,14 @@ private fun HotdCard(
             .background(
                 brush = Brush.linearGradient(
                     colors = palette.gradient,
-                    start = Offset(0f, 0f),
-                    end = Offset(1000f, 1000f),
+                    start = Offset(
+                        0f,
+                        0f
+                    ),
+                    end = Offset(
+                        1000f,
+                        1000f
+                    ),
                 ),
                 shape = MaterialTheme.shapes.medium,
             ),
@@ -139,7 +172,10 @@ private fun HotdCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 6.dp
+                ),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -147,7 +183,10 @@ private fun HotdCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HotdTitle(palette)
-                ReadButton(hadithUi, palette)
+                ReadButton(
+                    hadithUi,
+                    palette
+                )
             }
 
             SelectionContainer {
@@ -207,8 +246,15 @@ private fun HotdFooter(
     val actions = LocalHadithActions.current
     val translationLangCode = ReaderPreferences.observeHadithTranslation()
 
-    val collectionName by produceState("", hadithUi.collectionId, translationLangCode) {
-        value = repo.getCollectionName(hadithUi.collectionId, translationLangCode)
+    val collectionName by produceState(
+        "",
+        hadithUi.collectionId,
+        translationLangCode
+    ) {
+        value = repo.getCollectionName(
+            hadithUi.collectionId,
+            translationLangCode
+        )
     }
 
     val iconTint = Color.LightGray
@@ -309,26 +355,20 @@ private fun ReadButton(
         shape = MaterialTheme.shapes.small,
         onClick = {
             navController.navigate(
-                Routes.READER.args(hadithUi.bookId, hadithUi.hadithId)
+                Routes.READER.args(
+                    hadithUi.bookId,
+                    hadithUi.hadithId
+                )
             )
         },
     ) {
-        Row(
+        Text(
             modifier = Modifier.padding(
                 horizontal = 10.dp,
                 vertical = 6.dp,
             ),
-        ) {
-            Text(
-                text = "Read",
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Icon(
-                modifier = Modifier.size(18.dp),
-                painter = painterResource(id = R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = Color.White,
-            )
-        }
+            text = stringResource(R.string.read_hadith),
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }

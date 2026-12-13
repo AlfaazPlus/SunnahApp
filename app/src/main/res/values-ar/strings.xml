@@ -157,8 +157,6 @@
     <string name="msg_delete_collection">هل تريد حذف هذه المجموعة؟</string>
     <string name="msg_collection_deleted">تم حذف المجموعة بنجاح.</string>
 
-    <string name="desc_hadith_options">خيارات الحديث</string>
-
     <string name="narrators_chain">سلسلة الرواة</string>
     <string name="desc_narrators_chain">عرض سلسلة الرواة</string>
 
@@ -427,4 +425,51 @@
     <string name="msgUpdateAvailable2Continue">مطلوب التحديث!
 \nيرجى تحديث التطبيق للاستمرار.</string>
 
+
+    <!-- Additional reader and interface strings -->
+    <plurals name="item_count">
+        <item quantity="one">عنصر واحد (%1$d)</item>
+        <item quantity="other">%1$d عناصر</item>
+    </plurals>
+    <plurals name="updated_minutes">
+        <item quantity="one">تم التحديث قبل دقيقة واحدة</item>
+        <item quantity="other">تم التحديث قبل %1$d دقائق</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">تم التحديث قبل ساعة واحدة</item>
+        <item quantity="other">تم التحديث قبل %1$d ساعات</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">تم التحديث قبل يوم واحد</item>
+        <item quantity="other">تم التحديث قبل %1$d أيام</item>
+    </plurals>
+    <string name="collapse">طيّ</string>
+    <string name="compare_hadiths">مقارنة الأحاديث</string>
+    <string name="delete_bookmark_confirmation">هل تريد حذف الإشارة المرجعية؟</string>
+    <string name="expand">توسيع</string>
+    <string name="hadithComparison">مقارنة الحديث</string>
+    <string name="hadith_not_found">لم يُعثر على الحديث</string>
+    <string name="hadith_number">الحديث %1$s</string>
+    <string name="more_options">خيارات إضافية</string>
+    <string name="no_hadith_content">نص الحديث غير متاح.</string>
+    <string name="no_hadith_text">لا يتوفر نص</string>
+    <string name="no_narrators_found">لم يُعثر على رواة</string>
+    <string name="no_related_hadiths">لم يُعثر على أحاديث ذات صلة</string>
+    <string name="read_hadith">اقرأ »</string>
+    <string name="related_hadiths">أحاديث ذات صلة</string>
+    <string name="select_for_comparison">اختر للمقارنة</string>
+    <string name="select_icon">اختر أيقونة</string>
+    <string name="select_two_hadiths_to_compare">اختر حديثين للمقارنة</string>
+    <string name="selected_for_comparison">تم الاختيار للمقارنة</string>
+    <string name="updated_just_now">تم التحديث الآن</string>
+    <string name="interests">الاهتمامات</string>
+
+    <!-- Localized UI and system labels -->
+    <string name="share_via">مشاركة عبر</string>
+    <string name="indexing_hadith_data">جارٍ فهرسة بيانات الحديث</string>
+    <string name="reader_book_number">الكتاب %1$d</string>
+    <string name="organizing_collection">جارٍ تنظيم %1$s…</string>
+    <string name="hadith_setup_storage_full">لا توجد مساحة تخزين كافية لإعداد قاعدة بيانات الحديث.</string>
+
+    <!-- Notification channel labels -->
 </resources>

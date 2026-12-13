@@ -162,8 +162,6 @@
     <string name="msg_delete_collection">کیا آپ واقعی یہ کلیکشن حذف کرنا چاہتے ہیں؟</string>
     <string name="msg_collection_deleted">کلیکشن کامیابی سے حذف کر دیا گیا۔</string>
 
-    <string name="desc_hadith_options">حدیث آپشنز</string>
-
     <string name="narrators_chain">سلسلۂ رواۃ</string>
     <string name="desc_narrators_chain">راویوں کی مکمل سند دیکھیں</string>
 
@@ -438,4 +436,51 @@
 \nبراہ کرم ایپ کو اپ ڈیٹ کریں۔</string>
     <string name="msgUpdateAvailable2Continue">اپ ڈیٹ کی ضرورت ہے!
 \nجاری رکھنے کے لیے براہ کرم ایپ کو اپ ڈیٹ کریں۔</string>
+
+    <!-- Additional reader and interface strings -->
+    <plurals name="item_count">
+        <item quantity="one">%1$d آئٹم</item>
+        <item quantity="other">%1$d آئٹمز</item>
+    </plurals>
+    <plurals name="updated_minutes">
+        <item quantity="one">%1$d منٹ پہلے اپ ڈیٹ ہوا</item>
+        <item quantity="other">%1$d منٹ پہلے اپ ڈیٹ ہوا</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">%1$d گھنٹہ پہلے اپ ڈیٹ ہوا</item>
+        <item quantity="other">%1$d گھنٹے پہلے اپ ڈیٹ ہوا</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">%1$d دن پہلے اپ ڈیٹ ہوا</item>
+        <item quantity="other">%1$d دن پہلے اپ ڈیٹ ہوا</item>
+    </plurals>
+    <string name="collapse">سمیٹیں</string>
+    <string name="compare_hadiths">احادیث کا موازنہ کریں</string>
+    <string name="delete_bookmark_confirmation">کیا بک مارک حذف کریں؟</string>
+    <string name="expand">پھیلائیں</string>
+    <string name="hadithComparison">حدیث کا موازنہ</string>
+    <string name="hadith_not_found">حدیث نہیں ملی</string>
+    <string name="hadith_number">حدیث %1$s</string>
+    <string name="more_options">مزید اختیارات</string>
+    <string name="no_hadith_content">حدیث کا متن دستیاب نہیں۔</string>
+    <string name="no_hadith_text">کوئی متن دستیاب نہیں</string>
+    <string name="no_narrators_found">کوئی راوی نہیں ملا</string>
+    <string name="no_related_hadiths">کوئی متعلقہ حدیث نہیں ملی</string>
+    <string name="read_hadith">پڑھیں »</string>
+    <string name="related_hadiths">متعلقہ احادیث</string>
+    <string name="select_for_comparison">موازنے کے لیے منتخب کریں</string>
+    <string name="select_icon">آئیکن منتخب کریں</string>
+    <string name="select_two_hadiths_to_compare">موازنے کے لیے دو احادیث منتخب کریں</string>
+    <string name="selected_for_comparison">موازنے کے لیے منتخب شدہ</string>
+    <string name="updated_just_now">ابھی اپ ڈیٹ ہوا</string>
+    <string name="interests">دلچسپیاں</string>
+
+    <!-- Localized UI and system labels -->
+    <string name="share_via">اس کے ذریعے شیئر کریں</string>
+    <string name="indexing_hadith_data">حدیث کا ڈیٹا انڈیکس کیا جا رہا ہے</string>
+    <string name="reader_book_number">کتاب %1$d</string>
+    <string name="organizing_collection">%1$s ترتیب دیا جا رہا ہے…</string>
+    <string name="hadith_setup_storage_full">حدیث ڈیٹابیس سیٹ اپ کرنے کے لیے اسٹوریج کی جگہ ناکافی ہے۔</string>
+
+    <!-- Notification channel labels -->
 </resources>

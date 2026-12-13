@@ -108,6 +108,15 @@ interface HadithDao {
     )
     suspend fun getHadithsByIds(ids: List<String>): List<HadithEntity>
 
+    @Query("SELECT related_hadith_id FROM hadith_related WHERE hadith_id = :hadithId")
+    suspend fun getRelatedHadithIds(hadithId: String): List<String>
+
+    @Query("SELECT hadith_id FROM hadith_related WHERE hadith_id IN (:hadithIds) GROUP BY hadith_id")
+    suspend fun getHadithIdsWithRelated(hadithIds: List<String>): List<String>
+
+    @Query("SELECT COUNT(*) FROM hadith_related WHERE hadith_id = :hadithId")
+    suspend fun countRelatedHadiths(hadithId: String): Int
+
     @Query("SELECT * FROM hadith_contents WHERE hadith_id IN (:hadithIds) AND lang IN (:langCodes)")
     suspend fun getHadithContents(
         hadithIds: List<String>,

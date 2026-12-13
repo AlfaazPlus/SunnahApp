@@ -101,7 +101,7 @@ private fun Content(
             }
 
             else -> {
-                NarratorsList(items)
+                NarratorsChainList(items)
             }
         }
     }
@@ -109,11 +109,14 @@ private fun Content(
 
 
 @Composable
-private fun NarratorsList(narrators: List<Scholar>) {
+fun NarratorsChainList(
+    narrators: List<Scholar>,
+    modifier: Modifier = Modifier,
+) {
     val totalNarrators = narrators.size
 
     LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,

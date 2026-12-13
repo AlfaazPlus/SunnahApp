@@ -112,7 +112,7 @@ class SearchIndexWorker @AssistedInject constructor(
                 setSilent(true)
                 setOnlyAlertOnce(true)
                 setSmallIcon(R.drawable.logo_icon)
-                setContentTitle("Indexing hadith data")
+                setContentTitle(applicationContext.getString(R.string.indexing_hadith_data))
                 setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 setProgress(100, 0, true)
                 setContentIntent(

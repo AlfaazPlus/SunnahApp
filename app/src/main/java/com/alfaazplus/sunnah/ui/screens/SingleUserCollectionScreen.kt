@@ -385,7 +385,7 @@ private fun CollectionItemCard(
                     Icon(
                         modifier = Modifier.padding(6.dp),
                         painter = painterResource(R.drawable.ic_ellipsis_vertical),
-                        contentDescription = stringResource(R.string.desc_hadith_options),
+                        contentDescription = stringResource(R.string.hadith_options),
                     )
                 }
             }
@@ -414,11 +414,11 @@ fun NumberingCard(
 ) {
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = colorScheme.surfaceContainerHigh,
+        color = colorScheme.surfaceBright,
     ) {
         Text(
             text = numbering,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             style = typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
         )

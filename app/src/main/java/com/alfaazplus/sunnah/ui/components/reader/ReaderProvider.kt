@@ -206,7 +206,7 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
                 label = "active_collection",
             ) { collectionName ->
                 Text(
-                    text = "Organizing $collectionName…",
+                    text = stringResource(R.string.organizing_collection, collectionName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

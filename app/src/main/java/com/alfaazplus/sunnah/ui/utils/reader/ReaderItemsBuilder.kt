@@ -42,6 +42,7 @@ data class ReaderPreparedPage(
     val nextOffset: Int,
 )
 
+
 private data class BuilderSessionStyle(
     val arParagraphStyle: ParagraphStyle,
     val arSpanStyle: SpanStyle,
@@ -50,9 +51,14 @@ private data class BuilderSessionStyle(
 )
 
 object ReaderItemsBuilder {
-    private var sessionStyle: BuilderSessionStyle? = null
+    private val translationLineBreakTypes = setOf(
+        HadithBlockType.COMMENTARY,
+        HadithBlockType.NOTE,
+        HadithBlockType.TRANSLATION,
+        HadithBlockType.UNKNOWN,
+    )
 
-    fun initializeStyles(params: TextBuilderParams) {
+    private fun createStyles(params: TextBuilderParams): BuilderSessionStyle {
         val arabicTextStyle = getArabicTextStyle(
             ArabicTextStyleParams(
                 sizePercent = params.arabicSizePercent,
@@ -67,7 +73,7 @@ object ReaderItemsBuilder {
             )
         )
 
-        sessionStyle = BuilderSessionStyle(
+        return BuilderSessionStyle(
             arParagraphStyle = arabicTextStyle.toParagraphStyle(),
             arSpanStyle = arabicTextStyle.toSpanStyle(),
             trParagraphStyle = translationTextStyle.toParagraphStyle(),
@@ -83,7 +89,7 @@ object ReaderItemsBuilder {
         limit: Int,
         emittedChapterIds: Set<String>,
     ): ReaderPreparedPage? = withContext(Dispatchers.IO) {
-        initializeStyles(params)
+        val styles = createStyles(params)
 
         val hadithsDeferred = async {
             repo.getHadithsForBookPage(
@@ -107,13 +113,14 @@ object ReaderItemsBuilder {
                 .associateBy { it.chapter.id }
         }
 
+        val collectionDeferred = async {
+            repo.getCollectionByBookId(bookId, params.translationId)
+        }
+
         val hadiths = hadithsDeferred.await()
         val totalHadithCount = totalDeferred.await()
         val chapters = chaptersDeferred.await()
-        val cwt = repo.getCollectionByBookId(
-            bookId,
-            params.translationId
-        ) ?: return@withContext null
+        val cwt = collectionDeferred.await() ?: return@withContext null
 
         if (hadiths.isEmpty()) {
             return@withContext ReaderPreparedPage(
@@ -124,9 +131,14 @@ object ReaderItemsBuilder {
         }
 
         val hadithIds = hadiths.map { it.hadithId }
-        val hadithIdsWithNarrators = repo.dao
-            .getHadithIdsWithNarrators(hadithIds)
-            .toSet()
+        val narratorIdsDeferred = async {
+            repo.dao.getHadithIdsWithNarrators(hadithIds).toSet()
+        }
+        val relatedIdsDeferred = async {
+            repo.dao.getHadithIdsWithRelated(hadithIds).toSet()
+        }
+        val hadithIdsWithNarrators = narratorIdsDeferred.await()
+        val hadithIdsWithRelated = relatedIdsDeferred.await()
 
         val items = ArrayList<ReaderLayoutItem>()
         val pageChapterIds = HashSet(emittedChapterIds)
@@ -144,9 +156,11 @@ object ReaderItemsBuilder {
                     repo = repo,
                     hwc = hwc,
                     params = params,
+                    styles = styles,
                     chapterUi = buildChapter(
                         chapter,
-                        params
+                        params,
+                        styles,
                     ),
                     numbering = buildNumbering(
                         collectionName = collectionName,
@@ -155,6 +169,7 @@ object ReaderItemsBuilder {
                     ),
                     showDivider = true,
                     hasNarratorsChain = hwc.hadithId in hadithIdsWithNarrators,
+                    hasRelatedHadiths = hwc.hadithId in hadithIdsWithRelated,
                 )
             )
         }
@@ -171,15 +186,23 @@ object ReaderItemsBuilder {
         hadithIds: List<String>,
         params: TextBuilderParams,
     ): List<ReaderLayoutItem.HadithUI> = withContext(Dispatchers.IO) {
-        initializeStyles(params)
-
         val ids = hadithIds.distinct()
+        if (ids.isEmpty()) return@withContext emptyList()
+
+        val styles = createStyles(params)
+
         val hadiths = repo.getHadithsByIds(
             ids,
             params.translationId
         )
 
         val hadithMap = hadiths.associateBy { it.hadithId }
+        val narratorIdsDeferred = async {
+            repo.dao.getHadithIdsWithNarrators(hadithIds).toSet()
+        }
+        val relatedIdsDeferred = async {
+            repo.dao.getHadithIdsWithRelated(hadithIds).toSet()
+        }
 
         val collectionsIds = hadiths
             .map { it.collectionId }
@@ -194,37 +217,44 @@ object ReaderItemsBuilder {
                 it.collection.id
             }
 
-        ids
-            .distinct()
-            .mapIndexedNotNull { index, id ->
-                val hwc = hadithMap[id] ?: return@mapIndexedNotNull null
-                val collectionName = collectionNameMap[hwc.collectionId]?.getTitle(params.translationId) ?: ""
+        val hadithIdsWithNarrators = narratorIdsDeferred.await()
+        val hadithIdsWithRelated = relatedIdsDeferred.await()
 
-                buildHadithUi(
-                    repo = repo,
-                    hwc = hwc,
-                    params = params,
-                    chapterUi = null,
-                    numbering = buildNumbering(
-                        collectionName = collectionName,
-                        hwc.hadith.number,
-                        params.translationId,
-                    ),
-                    showDivider = index != ids.lastIndex,
-                )
-            }
+        ids.mapIndexedNotNull { index, id ->
+            val hwc = hadithMap[id] ?: return@mapIndexedNotNull null
+            val collectionName = collectionNameMap[hwc.collectionId]?.getTitle(params.translationId) ?: ""
+
+            buildHadithUi(
+                repo = repo,
+                hwc = hwc,
+                params = params,
+                styles = styles,
+                chapterUi = null,
+                numbering = buildNumbering(
+                    collectionName = collectionName,
+                    hwc.hadith.number,
+                    params.translationId,
+                ),
+                showDivider = index != ids.lastIndex,
+                hasNarratorsChain = id in hadithIdsWithNarrators,
+                hasRelatedHadiths = id in hadithIdsWithRelated,
+            )
+        }
     }
 
     private suspend fun buildHadithUi(
         repo: HadithRepository,
         hwc: HadithWithContents,
         params: TextBuilderParams,
+        styles: BuilderSessionStyle,
         chapterUi: HadithChapterUi?,
         numbering: AnnotatedString,
         showDivider: Boolean,
         hasNarratorsChain: Boolean? = null,
+        hasRelatedHadiths: Boolean? = null,
     ): ReaderLayoutItem.HadithUI {
         val resolvedHasNarratorsChain = hasNarratorsChain ?: (repo.dao.countNarratorsForHadith(hwc.hadithId) > 0)
+        val resolvedHasRelatedHadiths = hasRelatedHadiths ?: (repo.dao.countRelatedHadiths(hwc.hadithId) > 0)
 
         val gradeText = hwc.grades
             .firstOrNull { it.lang == params.translationId }
@@ -247,13 +277,16 @@ object ReaderItemsBuilder {
             chapterUi = chapterUi,
             parsedArabicText = parseArabic(
                 hwc,
-                params
+                params,
+                styles,
             ),
             parsedTranslationText = parseTranslation(
                 hwc,
-                params
+                params,
+                styles,
             ),
             hasNarratorsChain = resolvedHasNarratorsChain,
+            hasRelatedHadiths = resolvedHasRelatedHadiths,
             visibleNumbering = numbering,
             gradeText = gradeText,
             showDivider = showDivider,
@@ -285,12 +318,14 @@ object ReaderItemsBuilder {
         }
     }
 
-    private fun buildChapter(chapter: ChapterWithTranslation?, params: TextBuilderParams): HadithChapterUi? {
+    private fun buildChapter(
+        chapter: ChapterWithTranslation?,
+        params: TextBuilderParams,
+        styles: BuilderSessionStyle,
+    ): HadithChapterUi? {
         if (chapter == null) return null
 
         val colors = params.uiConfig.colors
-        val styles = sessionStyle!!
-
         val textParts = buildList {
             if (params.hadithTextOption != HadithTextOption.ONLY_ARABIC) {
                 add(
@@ -366,7 +401,11 @@ object ReaderItemsBuilder {
         )
     }
 
-    private fun parseArabic(hwc: HadithWithContents, params: TextBuilderParams): AnnotatedString? {
+    private fun parseArabic(
+        hwc: HadithWithContents,
+        params: TextBuilderParams,
+        styles: BuilderSessionStyle,
+    ): AnnotatedString? {
         if (params.hadithTextOption == HadithTextOption.ONLY_TRANSLATION) return null
 
         val content = hwc.contents.firstOrNull { it.lang == "ar" } ?: return null
@@ -376,8 +415,6 @@ object ReaderItemsBuilder {
         if (blocks.isEmpty()) return null
 
         val colors = params.uiConfig.colors
-        val styles = sessionStyle!!
-
         return buildAnnotatedString {
             paragraph(styles.arParagraphStyle) {
                 span(styles.arSpanStyle) {
@@ -429,7 +466,11 @@ object ReaderItemsBuilder {
         }
     }
 
-    private fun parseTranslation(hwc: HadithWithContents, params: TextBuilderParams): AnnotatedString? {
+    private fun parseTranslation(
+        hwc: HadithWithContents,
+        params: TextBuilderParams,
+        styles: BuilderSessionStyle,
+    ): AnnotatedString? {
         if (params.hadithTextOption == HadithTextOption.ONLY_ARABIC) return null
 
         val content = hwc.contents.firstOrNull { it.lang == params.translationId } ?: return TranslationUtils.getNoTranslationMessage(
@@ -443,18 +484,9 @@ object ReaderItemsBuilder {
 
         val colors = params.uiConfig.colors
 
-        val styles = sessionStyle!!
-
         val mutedSpanStyle = styles.trSpanStyle.merge(
             SpanStyle(color = colors.onBackground.alpha(0.75f))
         )
-        val lineBreakTypes = setOf(
-            HadithBlockType.COMMENTARY,
-            HadithBlockType.NOTE,
-            HadithBlockType.TRANSLATION,
-            HadithBlockType.UNKNOWN,
-        )
-
         return buildAnnotatedString {
             var index = 0
 
@@ -479,7 +511,7 @@ object ReaderItemsBuilder {
                         }
                     }
 
-                    in lineBreakTypes -> {
+                    in translationLineBreakTypes -> {
                         paragraph(styles.trParagraphStyle) {
                             appendLine()
                             span(styles.trSpanStyle) { append(text) }
@@ -504,7 +536,7 @@ object ReaderItemsBuilder {
                                     continue
                                 }
 
-                                if (bodyBlock.type == HadithBlockType.NARRATOR || bodyBlock.type in lineBreakTypes) {
+                                if (bodyBlock.type == HadithBlockType.NARRATOR || bodyBlock.type in translationLineBreakTypes) {
                                     break
                                 }
 

@@ -32,6 +32,7 @@ import com.alfaazplus.sunnah.ui.screens.BooksIndexScreen
 import com.alfaazplus.sunnah.ui.screens.CollectionsScreen
 import com.alfaazplus.sunnah.ui.screens.ReaderScreen
 import com.alfaazplus.sunnah.ui.screens.ReadingHistoryScreen
+import com.alfaazplus.sunnah.ui.screens.RelatedHadithsScreen
 import com.alfaazplus.sunnah.ui.screens.ScholarInfoScreen
 import com.alfaazplus.sunnah.ui.screens.SingleUserCollectionScreen
 import com.alfaazplus.sunnah.ui.screens.main.MainScreen
@@ -66,9 +67,11 @@ val popExitTransition = slideOutHorizontally(
     animationSpec = tween(durationMillis = 100),
 )
 
-val predictivePopEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> EnterTransition = { _ -> popEnterTransition }
+val predictivePopEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> EnterTransition =
+    { _ -> popEnterTransition }
 
-val predictivePopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition = { _ -> popExitTransition }
+val predictivePopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition =
+    { _ -> popExitTransition }
 
 fun NavController.safeNavigate(route: String) {
     navigate(route) {
@@ -112,21 +115,29 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
     }
 
     CompositionLocalProvider(LocalNavHostController provides navController) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.MAIN,
+//                startDestination = Routes.RELATED_HADITHS.arg("ibnmajah_urn_1304610"),
                 predictivePopEnterTransition = predictivePopEnterTransition,
                 predictivePopExitTransition = predictivePopExitTransition,
-//                startDestination = Routes.READER.args("muslim_bintroduction"),
             ) {
                 route(Routes.MAIN) { MainScreen() }
                 route(Routes.SEARCH) { SearchScreen() }
                 route(
-                    Routes.SETTINGS(), arguments = listOf(
+                    Routes.SETTINGS(),
+                    arguments = listOf(
                         navArgument(Keys.SHOW_READER_SETTINGS_ONLY) { type = NavType.BoolType },
                     )
-                ) { rsEntry -> SettingsScreen(rsEntry.arguments?.getBoolean(Keys.SHOW_READER_SETTINGS_ONLY) ?: false) }
+                ) { rsEntry ->
+                    SettingsScreen(
+                        rsEntry.savedStateHandle.get<Boolean>(Keys.SHOW_READER_SETTINGS_ONLY) ?: false
+                    )
+                }
                 route(Routes.SETTINGS_THEME) { SettingsThemeScreen() }
                 route(Routes.SETTINGS_ADVANCED) { AdvancedSettingsScreen() }
                 route(Routes.SETTINGS_LANGUAGE) { SettingsLanguageScreen() }
@@ -137,7 +148,7 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                     Routes.BOOKS_INDEX(),
                     arguments = listOf(navArgument(Keys.COLLECTION_ID) { type = NavType.StringType }),
                 ) { bsEntry ->
-                    BooksIndexScreen(collectionId = bsEntry.arguments?.getString(Keys.COLLECTION_ID) ?: "")
+                    BooksIndexScreen(collectionId = bsEntry.savedStateHandle.get<String>(Keys.COLLECTION_ID) ?: "")
                 }
 
                 route(
@@ -152,15 +163,15 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                     ),
                 ) { rsEntry ->
                     ReaderScreen(
-                        bookId = rsEntry.arguments?.getString(Keys.BOOK_ID) ?: "",
-                        hadithId = rsEntry.arguments?.getString(Keys.HADITH_ID),
+                        bookId = rsEntry.savedStateHandle.get<String>(Keys.BOOK_ID) ?: "",
+                        hadithId = rsEntry.savedStateHandle.get<String>(Keys.HADITH_ID),
                     )
                 }
                 route(
                     Routes.SCHOLAR_INFO(),
                     arguments = listOf(navArgument(Keys.SCHOLAR_ID) { type = NavType.IntType }),
                 ) { bsEntry ->
-                    ScholarInfoScreen(scholarId = bsEntry.arguments?.getInt(Keys.SCHOLAR_ID) ?: 0)
+                    ScholarInfoScreen(scholarId = bsEntry.savedStateHandle.get<Int>(Keys.SCHOLAR_ID) ?: 0)
                 }
                 route(Routes.READING_HISTORY) { ReadingHistoryScreen() }
                 route(Routes.BOOKMARKS) { BookmarksScreen() }
@@ -173,7 +184,17 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                     ),
                 ) { bsEntry ->
                     SingleUserCollectionScreen(
-                        userCollectionId = bsEntry.arguments?.getLong(Keys.USER_COLLECTION_ID) ?: 0L,
+                        userCollectionId = bsEntry.savedStateHandle.get<Long>(Keys.USER_COLLECTION_ID) ?: 0L,
+                    )
+                }
+                route(
+                    Routes.RELATED_HADITHS(),
+                    arguments = listOf(
+                        navArgument(Keys.HADITH_ID) { type = NavType.StringType },
+                    ),
+                ) { bsEntry ->
+                    RelatedHadithsScreen(
+                        hadithId = bsEntry.savedStateHandle.get<String>(Keys.HADITH_ID) ?: "",
                     )
                 }
                 route(Routes.ABOUT_US) { AboutScreen() }

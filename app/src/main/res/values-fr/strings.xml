@@ -157,8 +157,6 @@
     <string name="msg_delete_collection">Voulez-vous vraiment supprimer cette collection ?</string>
     <string name="msg_collection_deleted">Collection supprimée.</string>
 
-    <string name="desc_hadith_options">Options du hadith</string>
-
     <string name="narrators_chain">Chaîne des rapporteurs</string>
     <string name="desc_narrators_chain">Voir la chaîne des rapporteurs</string>
 
@@ -426,4 +424,51 @@
 \nVeuillez mettre l\'app à jour.</string>
     <string name="msgUpdateAvailable2Continue">Mise à jour requise !
 \nMettez l\'app à jour pour continuer.</string>
+
+    <!-- Additional reader and interface strings -->
+    <plurals name="item_count">
+        <item quantity="one">%1$d élément</item>
+        <item quantity="other">%1$d éléments</item>
+    </plurals>
+    <plurals name="updated_minutes">
+        <item quantity="one">Mis à jour il y a %1$d minute</item>
+        <item quantity="other">Mis à jour il y a %1$d minutes</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">Mis à jour il y a %1$d heure</item>
+        <item quantity="other">Mis à jour il y a %1$d heures</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">Mis à jour il y a %1$d jour</item>
+        <item quantity="other">Mis à jour il y a %1$d jours</item>
+    </plurals>
+    <string name="collapse">Réduire</string>
+    <string name="compare_hadiths">Comparer les hadiths</string>
+    <string name="delete_bookmark_confirmation">Supprimer le signet ?</string>
+    <string name="expand">Développer</string>
+    <string name="hadithComparison">Comparaison des hadiths</string>
+    <string name="hadith_not_found">Hadith introuvable</string>
+    <string name="hadith_number">Hadith %1$s</string>
+    <string name="more_options">Plus d’options</string>
+    <string name="no_hadith_content">Le texte du hadith est indisponible.</string>
+    <string name="no_hadith_text">Aucun texte disponible</string>
+    <string name="no_narrators_found">Aucun narrateur trouvé</string>
+    <string name="no_related_hadiths">Aucun hadith associé trouvé</string>
+    <string name="read_hadith">Lire »</string>
+    <string name="related_hadiths">Hadiths associés</string>
+    <string name="select_for_comparison">Sélectionner pour comparer</string>
+    <string name="select_icon">Sélectionner une icône</string>
+    <string name="select_two_hadiths_to_compare">Sélectionnez deux hadiths à comparer</string>
+    <string name="selected_for_comparison">Sélectionné pour la comparaison</string>
+    <string name="updated_just_now">Mis à jour à l’instant</string>
+    <string name="interests">Centres d’intérêt</string>
+
+    <!-- Localized UI and system labels -->
+    <string name="share_via">Partager via</string>
+    <string name="indexing_hadith_data">Indexation des données de hadith</string>
+    <string name="reader_book_number">Livre %1$d</string>
+    <string name="organizing_collection">Organisation de %1$s…</string>
+    <string name="hadith_setup_storage_full">Espace de stockage insuffisant pour configurer la base de données des hadiths.</string>
+
+    <!-- Notification channel labels -->
 </resources>

@@ -1,25 +1,15 @@
 package com.alfaazplus.sunnah.repository.hadith
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
-import androidx.core.text.parseAsHtml
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.alfaazplus.sunnah.Logger
-import com.alfaazplus.sunnah.api.JsonHelper
 import com.alfaazplus.sunnah.db.dao.ScholarsDao
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.entities.scholars.Scholar
 import com.alfaazplus.sunnah.db.entities.v2.ChapterEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionTranslationEntity
-import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
-import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
 import com.alfaazplus.sunnah.db.entities.v2.HadithEntity
 import com.alfaazplus.sunnah.db.relations.BookWithHadithCount
 import com.alfaazplus.sunnah.db.relations.BookWithTranslation
@@ -33,10 +23,8 @@ import com.alfaazplus.sunnah.ui.search.BooksSearchResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchQuickResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchRow
 import com.alfaazplus.sunnah.ui.search.SearchIndexSourceRow
-import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
-import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -147,6 +135,17 @@ class HadithRepository(
 
         return dao
             .getHadithsByIds(ids)
+            .withContents(langCode)
+    }
+
+    suspend fun getRelatedHadiths(hadithId: String, langCode: String): List<HadithWithContents> {
+        val relatedIds = dao.getRelatedHadithIds(hadithId)
+        if (relatedIds.isEmpty()) return emptyList()
+
+        val hadithsById = dao.getHadithsByIds(relatedIds)
+            .associateBy { it.id }
+
+        return relatedIds.mapNotNull(hadithsById::get)
             .withContents(langCode)
     }
 
@@ -326,26 +325,6 @@ class HadithRepository(
             "$bullet\t\t$name"
         }
     }
-
-    private fun String.toPlainSearchText(): String = try {
-        JsonHelper.json
-            .decodeFromString<List<HadithBlock>>(this)
-            .asSequence()
-            .filter {
-                it.type == HadithBlockType.MATN || it.type == HadithBlockType.TRANSLATION || it.type == HadithBlockType.NARRATOR
-            }
-            .mapNotNull { block ->
-                block.text
-                    ?.trim()
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.parseAsHtml()
-                    ?.takeIf { it.isNotEmpty() }
-            }
-            .joinToString(" ")
-    } catch (_: Exception) {
-        ""
-    }
-
 
     private suspend fun CollectionEntity.withCollectionTranslations(langCode: String): CollectionWithTranslation {
         return listOf(this)

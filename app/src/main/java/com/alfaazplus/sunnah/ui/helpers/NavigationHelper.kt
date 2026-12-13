@@ -116,7 +116,7 @@ object NavigationHelper {
         }
 
         context.startActivity(
-            Intent.createChooser(intent, "Share via")
+            Intent.createChooser(intent, context.getString(R.string.share_via))
         )
     }
 }

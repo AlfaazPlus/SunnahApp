@@ -179,7 +179,7 @@ private fun Header(scholar: Scholar) {
 
 @Composable
 private fun InterestsCard(interests: List<String>) {
-    SectionCard(title = "Interests") {
+    SectionCard(title = stringResource(R.string.interests)) {
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -210,7 +210,7 @@ private fun KeyValueSectionCard(
     rows: List<Pair<Int, String>>,
 ) {
     SectionCard(title = title) {
-        rows.forEachIndexed { index, (@StringRes labelRes, value) ->
+        rows.forEachIndexed { index, [@StringRes labelRes, value] ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

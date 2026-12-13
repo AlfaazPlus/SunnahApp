@@ -126,15 +126,14 @@ fun ResourceDownloadSrcSheet(isOpen: Boolean, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = "Mirror status",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.weight(1f))
 
                 TextButton(
                     enabled = !isProbing,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 4.dp
+                    ),
                     onClick = {
                         scope.launch { SmartProxySwitcher.probeAllMirrors() }
                     },
@@ -154,7 +153,10 @@ fun ResourceDownloadSrcSheet(isOpen: Boolean, onDismiss: () -> Unit) {
         }
 
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier.padding(
+                horizontal = 12.dp,
+                vertical = 4.dp
+            ),
         ) {
             options.forEach { option ->
                 ProxyOptionRow(
@@ -196,7 +198,10 @@ private fun ProxyOptionRow(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(
+                horizontal = 12.dp,
+                vertical = 10.dp
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -269,7 +274,10 @@ private fun ProxyBadge(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(
+                horizontal = 6.dp,
+                vertical = 2.dp
+            ),
         )
     }
 }

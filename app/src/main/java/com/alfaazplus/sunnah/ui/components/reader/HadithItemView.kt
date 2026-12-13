@@ -24,7 +24,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
@@ -55,13 +54,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.models.HadithChapterUi
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
+import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.theme.tightTextStyle
-import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
+import com.alfaazplus.sunnah.ui.utils.keys.Routes
 
 enum class HadithActionBarMode {
     Full,
@@ -128,7 +129,7 @@ fun HadithItemView(
 }
 
 @Composable
-private fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int = 15) {
+fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int = 15) {
     val interactionSource = remember { MutableInteractionSource() }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowing by remember { mutableStateOf(false) }
@@ -340,11 +341,9 @@ private fun HadithActionBar(
     hadithUi: ReaderLayoutItem.HadithUI,
     actionBarMode: HadithActionBarMode,
 ) {
-    val isDarkTheme = ThemeUtils.observeDarkTheme()
+    val navController = LocalNavHostController.current
 
     val actions = LocalHadithActions.current
-    val bgColor = if (isDarkTheme) colorScheme.surfaceContainer else colorScheme.background
-    val txtColor = if (isDarkTheme) colorScheme.onSurface else colorScheme.onBackground
 
     Row(
         modifier = Modifier
@@ -355,16 +354,12 @@ private fun HadithActionBar(
     ) {
         if (actionBarMode == HadithActionBarMode.Full) {
             SimpleTooltip(
-                text = stringResource(R.string.desc_hadith_options)
+                text = stringResource(R.string.hadith_options)
             ) {
                 IconButton(
                     modifier = Modifier
                         .padding(0.dp)
                         .size(32.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = bgColor,
-                        contentColor = txtColor,
-                    ),
                     onClick = {
                         actions.onHadithOption(hadithUi.hadithId)
                     },
@@ -372,34 +367,49 @@ private fun HadithActionBar(
                     Icon(
                         modifier = Modifier.padding(6.dp),
                         painter = painterResource(R.drawable.ic_ellipsis_vertical),
-                        contentDescription = stringResource(R.string.desc_hadith_options),
+                        contentDescription = stringResource(R.string.hadith_options),
                     )
                 }
             }
         }
 
-        if (hadithUi.hasNarratorsChain) {
-            SimpleTooltip(
-                text = stringResource(R.string.desc_narrators_chain)
+        SimpleTooltip(
+            text = stringResource(R.string.desc_narrators_chain)
+        ) {
+            IconButton(
+                enabled = hadithUi.hasNarratorsChain,
+                modifier = Modifier
+                    .padding(0.dp)
+                    .size(32.dp),
+                onClick = {
+                    actions.showNarratorsChain(hadithUi.hadithId)
+                },
             ) {
-                IconButton(
-                    modifier = Modifier
-                        .padding(0.dp)
-                        .size(32.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = bgColor,
-                        contentColor = txtColor,
-                    ),
-                    onClick = {
-                        actions.showNarratorsChain(hadithUi.hadithId)
-                    },
-                ) {
-                    Icon(
-                        modifier = Modifier.padding(6.dp),
-                        painter = painterResource(R.drawable.ic_users),
-                        contentDescription = stringResource(R.string.desc_narrators_chain),
-                    )
-                }
+                Icon(
+                    modifier = Modifier.padding(6.dp),
+                    painter = painterResource(R.drawable.ic_users),
+                    contentDescription = stringResource(R.string.desc_narrators_chain),
+                )
+            }
+        }
+
+        SimpleTooltip(
+            text = stringResource(R.string.related_hadiths)
+        ) {
+            IconButton(
+                enabled = hadithUi.hasRelatedHadiths,
+                modifier = Modifier
+                    .padding(0.dp)
+                    .size(32.dp),
+                onClick = {
+                    navController.safeNavigate(Routes.RELATED_HADITHS.arg(hadithUi.hadithId))
+                },
+            ) {
+                Icon(
+                    modifier = Modifier.padding(6.dp),
+                    painter = painterResource(R.drawable.ic_book_copy),
+                    contentDescription = stringResource(R.string.related_hadiths),
+                )
             }
         }
 
@@ -410,8 +420,8 @@ private fun HadithActionBar(
         Card(
             shape = MaterialTheme.shapes.small,
             colors = CardDefaults.cardColors(
-                containerColor = bgColor,
-                contentColor = txtColor,
+                containerColor = colorScheme.surfaceBright,
+                contentColor = colorScheme.onSurface,
             ),
             onClick = { actions.onNumberReferenceRequest(hadithUi.hadithId) },
         ) {
@@ -441,7 +451,7 @@ private fun HadithActionBar(
 
 
 @Composable
-private fun HadithGrade(hadithUi: ReaderLayoutItem.HadithUI) {
+fun HadithGrade(hadithUi: ReaderLayoutItem.HadithUI) {
     val gradeText = hadithUi.gradeText ?: return
     val actions = LocalHadithActions.current
     val hasDescriptions = gradeText.descriptions.isNotEmpty()

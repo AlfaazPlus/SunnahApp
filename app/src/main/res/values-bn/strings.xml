@@ -157,8 +157,6 @@
     <string name="msg_delete_collection">এই সংগ্রহ মুছে ফেলতে চান?</string>
     <string name="msg_collection_deleted">সংগ্রহ মুছে ফেলা হয়েছে।</string>
 
-    <string name="desc_hadith_options">হাদীস অপশন</string>
-
     <string name="narrators_chain">রাবীদের সনদ</string>
     <string name="desc_narrators_chain">রাবীদের সনদ দেখুন</string>
 
@@ -426,4 +424,51 @@
 \nঅ্যাপ আপডেট করুন।</string>
     <string name="msgUpdateAvailable2Continue">আপডেট প্রয়োজন!
 \nচালিয়ে যেতে অ্যাপ আপডেট করুন।</string>
+
+    <!-- Additional reader and interface strings -->
+    <plurals name="item_count">
+        <item quantity="one">%1$dটি আইটেম</item>
+        <item quantity="other">%1$dটি আইটেম</item>
+    </plurals>
+    <plurals name="updated_minutes">
+        <item quantity="one">%1$d মিনিট আগে আপডেট হয়েছে</item>
+        <item quantity="other">%1$d মিনিট আগে আপডেট হয়েছে</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">%1$d ঘণ্টা আগে আপডেট হয়েছে</item>
+        <item quantity="other">%1$d ঘণ্টা আগে আপডেট হয়েছে</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">%1$d দিন আগে আপডেট হয়েছে</item>
+        <item quantity="other">%1$d দিন আগে আপডেট হয়েছে</item>
+    </plurals>
+    <string name="collapse">সংকুচিত করুন</string>
+    <string name="compare_hadiths">হাদিস তুলনা করুন</string>
+    <string name="delete_bookmark_confirmation">বুকমার্ক মুছে ফেলবেন?</string>
+    <string name="expand">প্রসারিত করুন</string>
+    <string name="hadithComparison">হাদিস তুলনা</string>
+    <string name="hadith_not_found">হাদিস পাওয়া যায়নি</string>
+    <string name="hadith_number">হাদিস %1$s</string>
+    <string name="more_options">আরও বিকল্প</string>
+    <string name="no_hadith_content">হাদিসের পাঠ উপলভ্য নয়।</string>
+    <string name="no_hadith_text">কোনো পাঠ উপলভ্য নেই</string>
+    <string name="no_narrators_found">কোনো বর্ণনাকারী পাওয়া যায়নি</string>
+    <string name="no_related_hadiths">সম্পর্কিত কোনো হাদিস পাওয়া যায়নি</string>
+    <string name="read_hadith">পড়ুন »</string>
+    <string name="related_hadiths">সম্পর্কিত হাদিস</string>
+    <string name="select_for_comparison">তুলনার জন্য নির্বাচন করুন</string>
+    <string name="select_icon">আইকন নির্বাচন করুন</string>
+    <string name="select_two_hadiths_to_compare">তুলনার জন্য দুটি হাদিস নির্বাচন করুন</string>
+    <string name="selected_for_comparison">তুলনার জন্য নির্বাচিত</string>
+    <string name="updated_just_now">এইমাত্র আপডেট হয়েছে</string>
+    <string name="interests">আগ্রহ</string>
+
+    <!-- Localized UI and system labels -->
+    <string name="share_via">এর মাধ্যমে শেয়ার করুন</string>
+    <string name="indexing_hadith_data">হাদিসের তথ্য সূচিবদ্ধ করা হচ্ছে</string>
+    <string name="reader_book_number">বই %1$d</string>
+    <string name="organizing_collection">%1$s সাজানো হচ্ছে…</string>
+    <string name="hadith_setup_storage_full">হাদিস ডেটাবেস সেট আপ করার জন্য পর্যাপ্ত স্টোরেজ নেই।</string>
+
+    <!-- Notification channel labels -->
 </resources>

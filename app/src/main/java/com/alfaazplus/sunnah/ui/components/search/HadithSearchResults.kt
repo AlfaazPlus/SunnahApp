@@ -155,7 +155,7 @@ private fun HadithSearchItem(
                     Icon(
                         modifier = Modifier.padding(6.dp),
                         painter = painterResource(R.drawable.ic_ellipsis_vertical),
-                        contentDescription = stringResource(R.string.desc_hadith_options),
+                        contentDescription = stringResource(R.string.hadith_options),
                     )
                 }
             }

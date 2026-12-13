@@ -76,7 +76,7 @@ private fun ScholarSearchItem(
             }
             Text(
                 modifier = Modifier.padding(top = 10.dp),
-                text = "Birth: $birthText\nDeath: $deathText",
+                text = "${stringResource(R.string.scholar_birth)}: $birthText\n${stringResource(R.string.scholar_death)}: $deathText",
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
@@ -104,7 +104,7 @@ fun ScholarsSearchResults(vm: SearchViewModel, listState: LazyListState) {
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "No results found",
+                text = stringResource(R.string.noResults),
                 style = MaterialTheme.typography.headlineSmall,
             )
         }

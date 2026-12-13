@@ -33,24 +33,44 @@ object Routes {
     const val HOME = "home"
     const val LIBRARY = "library"
     const val SEARCH = "search"
-    val SETTINGS = SingleArgRoute("settings", Keys.SHOW_READER_SETTINGS_ONLY)
+    val SETTINGS = SingleArgRoute(
+        "settings",
+        Keys.SHOW_READER_SETTINGS_ONLY
+    )
     const val SETTINGS_THEME = "settings_theme"
     const val SETTINGS_ADVANCED = "settings_advanced"
     const val SETTINGS_LANGUAGE = "settings_language"
     const val SETTINGS_TRANSLATIONS = "settings_translations"
 
     const val APP_LOGS = "app_logs"
-    val BOOKS_INDEX = SingleArgRoute("books_index", Keys.COLLECTION_ID)
-    val READER = MultiArgRoute("reader", listOf(Keys.BOOK_ID, Keys.HADITH_ID))
-    val SCHOLAR_INFO = SingleArgRoute("scholar_info", Keys.SCHOLAR_ID)
+    val BOOKS_INDEX = SingleArgRoute(
+        "books_index",
+        Keys.COLLECTION_ID
+    )
+    val READER = MultiArgRoute(
+        "reader",
+        listOf(
+            Keys.BOOK_ID,
+            Keys.HADITH_ID
+        )
+    )
+    val SCHOLAR_INFO = SingleArgRoute(
+        "scholar_info",
+        Keys.SCHOLAR_ID
+    )
     const val READING_HISTORY = "reading_history"
     const val BOOKMARKS = "bookmarks"
     const val COLLECTIONS = "collections"
     val SINGLE_COLLECTION = MultiArgRoute(
-        "single_collection", listOf(
+        "single_collection",
+        listOf(
             Keys.USER_COLLECTION_ID,
             Keys.USER_COLLECTION_NAME,
         )
+    )
+    val RELATED_HADITHS = SingleArgRoute(
+        "related_hadiths",
+        Keys.HADITH_ID
     )
     const val ABOUT_US = "about_us"
 }

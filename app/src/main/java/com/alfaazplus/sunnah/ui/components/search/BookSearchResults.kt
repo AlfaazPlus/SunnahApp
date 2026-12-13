@@ -111,8 +111,8 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
                 .padding(16.dp), contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "No results found",
-                style = MaterialTheme.typography.headlineSmall,
+                text = stringResource(R.string.noResults),
+                style = typography.headlineSmall,
             )
         }
         return
@@ -140,7 +140,7 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
                 description = {
                     Text(
                         text = item.collectionName,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = typography.labelMedium,
                         fontWeight = FontWeight.Normal,
                     )
                 },

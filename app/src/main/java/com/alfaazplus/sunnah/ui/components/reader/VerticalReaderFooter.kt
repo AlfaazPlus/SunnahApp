@@ -156,7 +156,7 @@ private fun RowScope.NavigationButton(
 
         if (bookNumber != null) {
             Text(
-                text = "Book $bookNumber",
+                text = stringResource(R.string.reader_book_number, bookNumber),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = contentColor,

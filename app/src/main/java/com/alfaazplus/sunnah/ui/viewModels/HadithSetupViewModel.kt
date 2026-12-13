@@ -91,7 +91,7 @@ class HadithSetupViewModel @Inject constructor(
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             context,
-                            "Not enough storage space to set up hadith database.",
+                            context.getString(R.string.hadith_setup_storage_full),
                             Toast.LENGTH_LONG,
                         ).show()
                     }

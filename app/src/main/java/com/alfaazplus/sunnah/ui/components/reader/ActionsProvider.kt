@@ -12,9 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.helpers.HadithGradeText
 import com.alfaazplus.sunnah.ui.components.NoQuranAppAlert
+import com.alfaazplus.sunnah.ui.components.library.AddToCollectionSheet
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerData
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerSheet
-import com.alfaazplus.sunnah.ui.components.library.AddToCollectionSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithGradeInfoSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithReferenceSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.NarratorsChainSheet
@@ -72,7 +72,10 @@ fun ActionsProvider(
             },
             onQuranReferenceRequest = { reference ->
                 try {
-                    NavigationHelper.openQuranReference(context, reference)
+                    NavigationHelper.openQuranReference(
+                        context,
+                        reference
+                    )
                 } catch (e: Exception) {
                     Logger.e(e)
                     showNoQuranAppBottomSheet = true

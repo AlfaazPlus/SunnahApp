@@ -35,14 +35,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
+import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
 import com.alfaazplus.sunnah.ui.screens.main.CollectionsEmptyState
@@ -93,7 +94,12 @@ fun AddToCollectionSheet(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(
+                    start = 24.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = 8.dp
+                ),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -133,7 +139,10 @@ private fun Content(
         debouncedSearchQuery = searchQuery
     }
 
-    val collectionsFlow = remember(viewModel, debouncedSearchQuery) {
+    val collectionsFlow = remember(
+        viewModel,
+        debouncedSearchQuery
+    ) {
         viewModel.searchUserCollections(debouncedSearchQuery)
     }
     val uCollections by collectionsFlow.collectAsState(initial = null)
@@ -164,7 +173,10 @@ private fun Content(
         SearchTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(
+                horizontal = 16.dp,
+                vertical = 8.dp
+            ),
             singleLine = true,
         )
 
@@ -185,7 +197,10 @@ private fun Content(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(R.string.no_results_found), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(R.string.no_results_found),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         } else {
@@ -194,7 +209,9 @@ private fun Content(
                     .fillMaxWidth()
                     .heightIn(max = 360.dp),
             ) {
-                items(userCollections.size, key = { userCollections[it].collection.id }) { index ->
+                items(
+                    userCollections.size,
+                    key = { userCollections[it].collection.id }) { index ->
                     val collection = userCollections[index]
                     CollectionPickerRow(
                         collection = collection,
@@ -215,7 +232,10 @@ private fun Content(
     Button(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(
+                horizontal = 16.dp,
+                vertical = 8.dp
+            ),
         onClick = {
             scope.launch {
                 val removedCollectionIds = initialCollectionIds - selectedCollectionIds
@@ -228,7 +248,11 @@ private fun Content(
 
                 addedOrUpdatedCollectionIds.forEach {
                     viewModel.repo.addUserCollectionItem(
-                        UserCollectionItem(userCollectionId = it, hadithId = hadithId, remark = "")
+                        UserCollectionItem(
+                            userCollectionId = it,
+                            hadithId = hadithId,
+                            remark = ""
+                        )
                     )
                 }
 
@@ -264,17 +288,23 @@ private fun CollectionPickerRow(
     onToggle: () -> Unit,
 ) {
     val userCollection = collection.collection
-    val collectionColor = userCollection.color?.let { androidx.compose.ui.graphics.Color(it.toColorInt()) } ?: MaterialTheme.colorScheme.primary
+    val collectionColor = userCollection.color?.let { androidx.compose.ui.graphics.Color(it.toColorInt()) }
+        ?: MaterialTheme.colorScheme.primary
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(
+                horizontal = 16.dp,
+                vertical = 8.dp
+            ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle() })
+        Checkbox(
+            checked = checked,
+            onCheckedChange = { onToggle() })
 
         Surface(
             modifier = Modifier.size(40.dp),
@@ -282,13 +312,31 @@ private fun CollectionPickerRow(
             color = collectionColor,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(painterResource(collectionIcon(userCollection.iconKey)), null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
+                Icon(
+                    painterResource(collectionIcon(userCollection.iconKey)),
+                    null,
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
 
         Column(Modifier.weight(1f)) {
-            Text(userCollection.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${collection.itemsCount} items", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                userCollection.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                pluralStringResource(
+                    R.plurals.item_count,
+                    collection.itemsCount,
+                    collection.itemsCount
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
