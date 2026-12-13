@@ -18,6 +18,8 @@ import com.alfaazplus.sunnah.ui.enterTransition
 import com.alfaazplus.sunnah.ui.exitTransition
 import com.alfaazplus.sunnah.ui.popEnterTransition
 import com.alfaazplus.sunnah.ui.popExitTransition
+import com.alfaazplus.sunnah.ui.predictivePopEnterTransition
+import com.alfaazplus.sunnah.ui.predictivePopExitTransition
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.HadithSetupViewModel
 
@@ -34,6 +36,8 @@ private fun Content() {
             exitTransition = { exitTransition },
             popEnterTransition = { popEnterTransition },
             popExitTransition = { popExitTransition },
+            predictivePopEnterTransition = predictivePopEnterTransition,
+            predictivePopExitTransition = predictivePopExitTransition,
         ) {
             composable(Routes.HOME) { HomeScreen() }
             composable(Routes.LIBRARY) { LibraryScreen() }

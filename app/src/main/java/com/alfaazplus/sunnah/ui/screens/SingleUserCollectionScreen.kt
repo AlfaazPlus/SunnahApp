@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +67,7 @@ import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogActionStyle
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheetMenu
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheetMenuItem
 import com.alfaazplus.sunnah.ui.components.library.CreateUpdateCollectionSheet
+import com.alfaazplus.sunnah.ui.components.library.collectionIcon
 import com.alfaazplus.sunnah.ui.models.userdata.UserCollectionItemNormalized
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.formatDateTimeShort
@@ -74,6 +77,7 @@ import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Date
 
 
 @Composable
@@ -83,6 +87,7 @@ fun SingleUserCollectionScreen(
 ) {
     var showDeleteAlert by remember { mutableStateOf(false) }
     var showUpdateCollectionSheet by remember { mutableStateOf(false) }
+    var showMoreMenu by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val navController = LocalNavHostController.current
@@ -122,23 +127,54 @@ fun SingleUserCollectionScreen(
     Scaffold(
         topBar = {
             AppBar(
-                title = userCollection.name,
+                titleContent = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(collectionIcon(userCollection.iconKey)),
+                            contentDescription = null,
+                            tint = textColor,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(userCollection.name)
+                    }
+                },
                 containerColor = bgColor,
                 contentColor = textColor,
                 actions = {
-                    IconButton(onClick = { showDeleteAlert = true }) {
+                    IconButton(onClick = { showMoreMenu = true }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_delete),
-                            contentDescription = null,
-                            tint = colorScheme.error,
+                            painter = painterResource(R.drawable.ic_ellipsis_vertical),
+                            contentDescription = stringResource(R.string.more_options),
+                            tint = textColor,
                         )
                     }
 
-                    IconButton(onClick = { showUpdateCollectionSheet = true }) {
-                        Icon(
-                            painter = painterResource(R.drawable.pencil_line),
-                            tint = textColor,
-                            contentDescription = null,
+                    DropdownMenu(
+                        expanded = showMoreMenu,
+                        onDismissRequest = { showMoreMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.edit)) },
+                            leadingIcon = {
+                                Icon(painterResource(R.drawable.pencil_line), contentDescription = null)
+                            },
+                            onClick = {
+                                showUpdateCollectionSheet = true
+                                showMoreMenu = false
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.delete)) },
+                            leadingIcon = {
+                                Icon(painterResource(R.drawable.ic_delete), contentDescription = null)
+                            },
+                            onClick = {
+                                showDeleteAlert = true
+                                showMoreMenu = false
+                            },
                         )
                     }
                 },
@@ -240,7 +276,7 @@ private fun Content(
                 ),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_library),
+                    painter = painterResource(collectionIcon(userCollection.iconKey)),
                     contentDescription = null,
                     modifier = Modifier
                         .size(64.dp)
@@ -397,6 +433,7 @@ private fun CollectionItemMenu(
     viewModel: UserDataViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
+    var showRemoveConfirmation by remember(item.item.id) { mutableStateOf(false) }
 
     BottomSheetMenu(
         title = item.ui.numbering.toString(),
@@ -404,17 +441,41 @@ private fun CollectionItemMenu(
         isOpen = isOpen,
         onDismiss = onClose,
         headerArrangement = Arrangement.Center,
-    ) {
-        BottomSheetMenuItem(
-            text = stringResource(R.string.remove_from_collection),
-            icon = R.drawable.ic_delete,
-        ) {
-            scope.launch {
-                viewModel.repo.removeItemFromUserCollections(
-                    userCollectionIds = listOf(item.item.userCollectionId),
-                    hadithId = item.item.hadithId,
-                )
-            }
-        }
-    }
+        items = {
+            listOf(
+                BottomSheetMenuItem(
+                    text = stringResource(R.string.remove_from_collection),
+                    icon = R.drawable.ic_delete,
+                ) {
+                    showRemoveConfirmation = true
+                },
+            )
+        },
+    )
+
+    AlertDialog(
+        isOpen = showRemoveConfirmation,
+        onClose = { showRemoveConfirmation = false },
+        title = stringResource(R.string.confirm_remove_hadith_from_collection),
+        actions = listOf(
+            AlertDialogAction(text = stringResource(R.string.cancel)),
+            AlertDialogAction(
+                text = stringResource(R.string.remove_from_collection),
+                style = AlertDialogActionStyle.Danger,
+                onClick = {
+                    scope.launch {
+                        viewModel.repo.removeItemFromUserCollections(
+                            userCollectionIds = listOf(item.item.userCollectionId),
+                            hadithId = item.item.hadithId,
+                        )
+                        viewModel.repo.dao.updateUserCollectionsTimestamp(
+                            ids = listOf(item.item.userCollectionId),
+                            updatedAt = Date(),
+                        )
+                        onClose()
+                    }
+                },
+            ),
+        ),
+    )
 }

@@ -198,6 +198,7 @@
 
     <string name="add_to_collection">সংগ্রহে যোগ করুন</string>
     <string name="remove_from_collection">সংগ্রহ থেকে সরান</string>
+    <string name="confirm_remove_hadith_from_collection">আপনি কি এই হাদিসটি সংগ্রহ থেকে সরাতে চান?</string>
 
     <string name="select_collections">সংগ্রহ বেছে নিন</string>
 

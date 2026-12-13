@@ -198,6 +198,7 @@
 
     <string name="add_to_collection">Ajouter à la collection</string>
     <string name="remove_from_collection">Retirer de la collection</string>
+    <string name="confirm_remove_hadith_from_collection">Retirer ce hadith de la collection ?</string>
 
     <string name="select_collections">Choisir des collections</string>
 

@@ -1,20 +1,31 @@
 package com.alfaazplus.sunnah.ui.components.library
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,24 +35,42 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.ui.LocalNavHostController
-import com.alfaazplus.sunnah.ui.components.common.IconButton
+import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.TextButton
-import com.alfaazplus.sunnah.ui.components.common.TextIconButton
-import com.alfaazplus.sunnah.ui.components.common.TextInput
+import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
+import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogAction
+import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogActionStyle
+import com.alfaazplus.sunnah.ui.components.reader.HadithActionBarMode
+import com.alfaazplus.sunnah.ui.components.reader.HadithItemView
+import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
+import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
+import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
+import com.alfaazplus.sunnah.ui.models.userdata.UserDataUserItem
 import com.alfaazplus.sunnah.ui.safeNavigate
-import com.alfaazplus.sunnah.ui.utils.composable.tryOrNull
+import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.reader.ReaderChangeManager
+import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
+import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
+import com.alfaazplus.sunnah.ui.utils.text.TextBuilderParams
 import com.alfaazplus.sunnah.ui.viewModels.AppViewModel
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Date
@@ -50,8 +79,13 @@ import java.util.Date
 data class BookmarkViewerData(
     val hadithId: String,
     val openInReader: Boolean,
-    val editMode: Boolean = false,
+    val initialTab: BookmarkTab? = null,
 )
+
+enum class BookmarkTab {
+    Note,
+    Hadith,
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,8 +106,8 @@ fun BookmarkViewerSheet(
             onClose()
         },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        containerColor = colorScheme.surface,
+        contentColor = colorScheme.onSurface,
         dragHandle = {},
     ) {
         Content(
@@ -89,172 +123,96 @@ private fun Content(
     data: BookmarkViewerData,
     onClose: () -> Unit,
     viewModel: UserDataViewModel = hiltViewModel(),
-    appViewModel: AppViewModel = hiltViewModel(),
 ) {
     val hadithId = data.hadithId
+    val hadithUi = remember(hadithId) { mutableStateOf<ReaderLayoutItem.HadithUI?>(null) }
+    val isHadithLoading = remember(hadithId) { mutableStateOf(true) }
     val translationLangCode = ReaderPreferences.observeHadithTranslation()
 
-    val hwc = produceState<HadithWithContents?>(initialValue = null, hadithId, translationLangCode) {
-        value = tryOrNull { appViewModel.repo.getHadithById(hadithId, translationLangCode) }
-    }.value
-
-    val collectionName = produceState<String?>(initialValue = null, hwc, translationLangCode) {
-        value = hwc?.let {
-            tryOrNull {
-                appViewModel.repo
-                    .getCollectionById(it.collectionId, translationLangCode)
-                    ?.getTitle(translationLangCode)
-            }
-        }
-    }.value
-
-    val bookTitle = produceState<String?>(initialValue = null, hwc, translationLangCode) {
-        value = hwc?.let {
-            tryOrNull {
-                appViewModel.repo
-                    .getBookById(it.bookId, translationLangCode)
-                    ?.getTitle(translationLangCode)
-            }
-        }
+    val hadithItem = produceState<UserDataUserItem?>(
+        initialValue = null,
+        hadithId,
+        translationLangCode,
+    ) {
+        value = viewModel.getBookmarkViewerItem(hadithId)
     }.value
 
     val oBookmark by viewModel.repo
         .observeUserBookmark(hadithId)
         .collectAsState(initial = null)
 
-    var isEditing by remember { mutableStateOf(data.editMode) }
-    var remark by remember { mutableStateOf(oBookmark?.remark ?: "") }
-
-    val scope = rememberCoroutineScope()
-    val navController = LocalNavHostController.current
-
-    LaunchedEffect(oBookmark) {
-        if (remark.isNotEmpty()) {
-            return@LaunchedEffect
-        }
-
-        remark = oBookmark?.remark ?: ""
+    val bookmark = oBookmark ?: return
+    var isEditing by remember(data) { mutableStateOf(false) }
+    var note by remember(bookmark.id) { mutableStateOf(bookmark.remark) }
+    var showDeleteConfirm by remember(bookmark.id) { mutableStateOf(false) }
+    var selectedTab by remember(
+        data,
+        bookmark.id
+    ) {
+        mutableStateOf(
+            when {
+                data.initialTab != null -> data.initialTab
+                bookmark.remark.isNotBlank() -> BookmarkTab.Note
+                else -> BookmarkTab.Hadith
+            }
+        )
     }
 
-    val bookmark = oBookmark ?: return
+    val focusRequester = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    val navController = LocalNavHostController.current
 
     Column(
         modifier = Modifier.fillMaxHeight(0.9f),
     ) {
+        BookmarkHeader(
+            numbering = hadithItem?.numbering ?: AnnotatedString(""),
+            bookTitle = hadithItem?.bookTitle.orEmpty(),
+            onDelete = { showDeleteConfirm = true },
+        )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                modifier = Modifier.weight(1f),
-                text = stringResource(R.string.bookmarks),
-                style = MaterialTheme.typography.titleMedium,
-            )
+        SecondaryTabRow(selectedTabIndex = selectedTab.ordinal) {
+            Tab(
+                selected = selectedTab == BookmarkTab.Note,
+                onClick = { selectedTab = BookmarkTab.Note },
+                text = { Text(stringResource(R.string.note)) })
 
-            if (!isEditing) {
-                TextIconButton(
-                    painter = painterResource(R.drawable.pencil_line),
-                    text = stringResource(R.string.edit),
-                    small = true,
-                ) {
-                    isEditing = true
-                }
-
-                IconButton(
-                    painter = painterResource(R.drawable.ic_delete),
-                    small = true,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                ) {
-                    scope.launch {
-                        viewModel.repo.deleteUserBookmark(bookmark.id)
-
-                        withContext(Dispatchers.Main) {
-                            onClose()
-                        }
-                    }
-                }
-            } else {
-                TextButton(
-                    text = stringResource(R.string.done),
-                    small = true,
-                    colors = ButtonDefaults.buttonColors(),
-                ) {
-                    isEditing = false
-                }
-            }
+            Tab(
+                selected = selectedTab == BookmarkTab.Hadith,
+                onClick = { selectedTab = BookmarkTab.Hadith },
+                text = { Text(stringResource(R.string.hadiths)) })
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+        HorizontalDivider()
 
-                    Text(
-                        text = "${collectionName ?: "? "}: ${hwc?.hadith?.number ?: hadithId}",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = "Book: ${bookTitle ?: "? "}",
-                    )
-                }
-            }
-
-            Text(
-                stringResource(R.string.note),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            if (isEditing) {
-                TextInput(
-                    value = remark,
-                    onValueChange = {
-                        remark = it
-
+        when (selectedTab) {
+            BookmarkTab.Note -> {
+                BookmarkNoteTab(
+                    note = note,
+                    editing = isEditing,
+                    focusRequester = focusRequester,
+                    onEdit = { isEditing = true },
+                    onNoteChange = { note = it },
+                    onDone = {
                         scope.launch {
                             viewModel.repo.updateUserBookmark(
                                 bookmark.copy(
-                                    remark = it,
-                                    updatedAt = Date(),
-                                ),
+                                    remark = note,
+                                    updatedAt = Date()
+                                )
                             )
                         }
+                        isEditing = false
                     },
-                    minLines = 4,
-                    placeholder = stringResource(R.string.optional_note),
-                )
-            } else if (bookmark.remark.isNotBlank()) {
-                Text(
-                    text = bookmark.remark,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.no_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            BookmarkTab.Hadith -> BookmarkHadithTab(
+                hadithId = hadithId,
+                item = hadithUi,
+                isLoading = isHadithLoading,
+                modifier = Modifier.weight(1f),
+            )
         }
 
         if (!isEditing && data.openInReader) {
@@ -263,9 +221,217 @@ private fun Content(
                 fullWidth = true,
                 modifier = Modifier.padding(16.dp),
             ) {
-                val bookId = hwc?.bookId ?: return@TextButton
+                val bookId = hadithItem?.hwc?.bookId ?: return@TextButton
                 navController.safeNavigate(
-                    Routes.READER.args(bookId, hadithId),
+                    Routes.READER.args(
+                        bookId,
+                        hadithId
+                    ),
+                )
+            }
+        }
+    }
+
+
+    AlertDialog(
+        isOpen = showDeleteConfirm,
+        onClose = { showDeleteConfirm = false },
+        title = stringResource(R.string.delete_bookmark_confirmation),
+        actions = listOf(
+            AlertDialogAction(text = stringResource(R.string.cancel)),
+            AlertDialogAction(
+                text = stringResource(R.string.delete),
+                style = AlertDialogActionStyle.Danger,
+                onClick = {
+                    scope.launch {
+                        viewModel.repo.deleteUserBookmark(bookmark.id)
+                        onClose()
+                    }
+                },
+            ),
+        ),
+        content = { Text(stringResource(R.string.action_cannot_be_undone)) },
+    )
+}
+
+@Composable
+private fun BookmarkHeader(
+    numbering: AnnotatedString,
+    bookTitle: String,
+    onDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 16.dp,
+                vertical = 12.dp
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = numbering,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+            )
+
+            Text(
+                text = bookTitle,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier.basicMarquee()
+            )
+        }
+
+        IconButton(onClick = onDelete) {
+            Icon(
+                painterResource(R.drawable.ic_delete),
+                stringResource(R.string.remove),
+                tint = colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BookmarkNoteTab(
+    note: String,
+    editing: Boolean,
+    focusRequester: FocusRequester,
+    onEdit: () -> Unit,
+    onNoteChange: (String) -> Unit,
+    onDone: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
+            .verticalScroll(rememberScrollState())
+            .padding(
+                horizontal = 16.dp,
+                vertical = 16.dp
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.note),
+                style = MaterialTheme.typography.labelLarge,
+                color = colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.TextButton(onClick = if (editing) onDone else onEdit) {
+                Text(stringResource(if (editing) R.string.done else R.string.edit))
+            }
+        }
+
+        if (editing) {
+            OutlinedTextField(
+                value = note,
+                onValueChange = onNoteChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 150.dp)
+                    .focusRequester(focusRequester),
+                placeholder = { Text(stringResource(R.string.optional_note)) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+            )
+        } else {
+            val hasNote = note.isNotBlank()
+            Text(
+                text = if (hasNote) note else stringResource(R.string.no_note),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (hasNote) colorScheme.onSurface else colorScheme.onSurface.alpha(0.6f),
+                fontStyle = if (hasNote) FontStyle.Normal else FontStyle.Italic,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BookmarkHadithTab(
+    hadithId: String,
+    item: MutableState<ReaderLayoutItem.HadithUI?>,
+    isLoading: MutableState<Boolean>,
+    modifier: Modifier = Modifier,
+    appViewModel: AppViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val colors = colorScheme
+
+    ReaderProvider {
+        val hadithActions = LocalHadithActions.current
+
+        LaunchedEffect(
+            hadithId,
+            hadithActions,
+            colors
+        ) {
+            ReaderChangeManager
+                .changeFlow()
+                .collectLatest { config ->
+                    isLoading.value = true
+
+                    item.value = withContext(Dispatchers.IO) {
+                        ReaderItemsBuilder
+                            .buildQuickReferenceItems(
+                                repo = appViewModel.repo,
+                                hadithIds = listOf(hadithId),
+                                params = TextBuilderParams(
+                                    uiConfig = ComposeUiConfig(
+                                        context,
+                                        colors
+                                    ),
+                                    hadithActions = hadithActions,
+                                    translationId = config.selectedTranslationLangCode,
+                                    arabicSizePercent = config.txtSizePercentArabic,
+                                    translationSizePercent = config.txtSizePercentTranslation,
+                                    hadithTextOption = config.hadithTextOption,
+                                    isSanadEnabled = config.isSanadEnabled,
+                                    isSerifFontStyle = config.isSerifFontStyle,
+                                ),
+                            )
+                            .firstOrNull()
+                    }
+
+                    isLoading.value = false
+                }
+        }
+
+        Box(modifier = modifier.fillMaxWidth()) {
+            when {
+                isLoading.value -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Loader()
+                }
+
+                item.value != null -> androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    val hadith = item.value ?: return@LazyColumn
+                    item(key = hadith.key) {
+                        HadithItemView(
+                            hadithUi = hadith,
+                            isVertical = true,
+                            actionBarMode = HadithActionBarMode.Minimal,
+                        )
+                    }
+                }
+
+                else -> Text(
+                    text = stringResource(R.string.quick_reference_not_found),
+                    modifier = Modifier.padding(24.dp),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
         }

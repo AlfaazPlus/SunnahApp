@@ -1,32 +1,25 @@
 package com.alfaazplus.sunnah.ui.screens.main
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
@@ -43,9 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,29 +49,29 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
+import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
 import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.components.IndexMenuButton
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerData
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerSheet
 import com.alfaazplus.sunnah.ui.components.library.CreateUpdateCollectionSheet
+import com.alfaazplus.sunnah.ui.components.library.LibraryPreviewList
 import com.alfaazplus.sunnah.ui.components.library.SectionEmptyMessage
-import com.alfaazplus.sunnah.ui.components.library.SectionHeaderActionButton
 import com.alfaazplus.sunnah.ui.components.library.SectionHeaderViewAll
+import com.alfaazplus.sunnah.ui.components.library.collectionIcon
 import com.alfaazplus.sunnah.ui.models.userdata.ReadHistoryNormalized
 import com.alfaazplus.sunnah.ui.models.userdata.UserBookmarkNormalized
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.theme.tightTextStyle
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
-import com.alfaazplus.sunnah.ui.utils.text.textDirectionForLang
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 
 @Composable
 fun LibraryScreen(
     viewModel: UserDataViewModel = hiltViewModel(),
 ) {
-    val uCollections by viewModel.userCollections.collectAsState()
+    val uCollections by viewModel.recentUserCollections.collectAsState()
     val userCollections = uCollections
     var showCreateCollectionSheet by remember { mutableStateOf(false) }
     val navController = LocalNavHostController.current
@@ -99,112 +89,75 @@ fun LibraryScreen(
             AppBar(
                 title = stringResource(R.string.library),
                 showNavigationIcon = false,
+                actions = {
+                    IndexMenuButton()
+                },
             )
         },
     ) { paddingValues ->
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .fillMaxSize(),
-        ) {
-            val collectionColumnCount = maxOf(
-                1,
-                ((maxWidth + 16.dp) / (160.dp + 16.dp)).toInt(),
-            )
-
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(160.dp),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
                     top = 20.dp,
-                    bottom = 150.dp,
+                    bottom = 192.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SectionTitle(
-                        iconRes = R.drawable.ic_history,
-                        title = stringResource(R.string.reading_history),
-                        headerRightContent = {
-                            SectionHeaderViewAll {
-                                navController.navigate(Routes.READING_HISTORY)
-                            }
-                        },
-                    )
-                }
+            verticalArrangement = Arrangement.spacedBy(30.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle(
+                    iconRes = R.drawable.ic_history,
+                    title = stringResource(R.string.reading_history),
+                    headerRightContent = {
+                        SectionHeaderViewAll { navController.navigate(Routes.READING_HISTORY) }
+                    },
+                )
+                SectionReadHistory()
+            }
 
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SectionReadHistory()
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle(
+                    iconRes = R.drawable.ic_bookmark,
+                    title = stringResource(R.string.bookmarks),
+                    headerRightContent = {
+                        SectionHeaderViewAll { navController.navigate(Routes.BOOKMARKS) }
+                    },
+                )
+                SectionBookmarks()
+            }
 
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SectionTitle(
-                        modifier = Modifier.padding(top = 16.dp),
-                        iconRes = R.drawable.ic_bookmark,
-                        title = stringResource(R.string.bookmarks),
-                        headerRightContent = {
-                            SectionHeaderViewAll {
-                                navController.navigate(Routes.BOOKMARKS)
-                            }
-                        },
-                    )
-                }
-
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SectionBookmarks()
-                }
-
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SectionTitle(
-                        modifier = Modifier.padding(top = 16.dp),
-                        iconRes = R.drawable.ic_library,
-                        title = stringResource(R.string.collections),
-                        headerRightContent = {
-                            if (!userCollections.isNullOrEmpty()) {
-                                SectionHeaderActionButton(
-                                    icon = R.drawable.ic_add,
-                                    text = stringResource(R.string.label_new),
-                                ) { showCreateCollectionSheet = true }
-                            }
-                        },
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle(
+                    iconRes = R.drawable.ic_library,
+                    title = stringResource(R.string.collections),
+                    headerRightContent = {
+                        if (!userCollections.isNullOrEmpty()) {
+                            SectionHeaderViewAll { navController.navigate(Routes.COLLECTIONS) }
+                        }
+                    },
+                )
 
                 if (userCollections == null) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Box(
-                            modifier = Modifier.padding(36.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Loader()
-                        }
-                    }
+                    Box(
+                        Modifier.padding(36.dp),
+                        contentAlignment = Alignment.Center
+                    ) { Loader() }
                 } else if (userCollections.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        CollectionsEmptyState(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            onCreateCollection = { showCreateCollectionSheet = true },
-                        )
-                    }
+                    CollectionsEmptyState(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        onCreateCollection = { showCreateCollectionSheet = true },
+                    )
                 } else {
-                    itemsIndexed(
-                        items = userCollections,
-                        key = { _, collection -> collection.id },
-                    ) { index, collection ->
-                        val column = index % collectionColumnCount
-
-                        Box(
-                            modifier = Modifier.padding(
-                                start = if (column == 0) 16.dp else 0.dp,
-                                end = if (column == collectionColumnCount - 1) 16.dp else 0.dp,
-                            ),
-                        ) {
-                            UserCollectionCard(collection) {
-                                navController.navigate(
-                                    Routes.SINGLE_COLLECTION.args(collection.id, collection.name),
-                                )
-                            }
+                    LibraryPreviewList(items = userCollections) { collection ->
+                        CollectionPreviewItem(collection) {
+                            navController.navigate(
+                                Routes.SINGLE_COLLECTION.args(
+                                    collection.collection.id,
+                                    collection.collection.name
+                                ),
+                            )
                         }
                     }
                 }
@@ -234,24 +187,18 @@ private fun SectionReadHistory(
             message = stringResource(R.string.no_reading_history),
         )
     } else {
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-        ) {
-            items(
-                readHistory.size, key = { readHistory[it].item.hadithId }) { index ->
-                val item = readHistory[index]
-
-                ReadHistoryItemCard(
-                    history = item,
-                    onNavigate = { bookId, hadithId ->
-                        navController.navigate(
-                            Routes.READER.args(bookId, hadithId),
-                        )
-                    },
-                )
-            }
+        LibraryPreviewList(items = readHistory) { item ->
+            ReadHistoryItemCard(
+                history = item,
+                onNavigate = { bookId, hadithId ->
+                    navController.navigate(
+                        Routes.READER.args(
+                            bookId,
+                            hadithId
+                        ),
+                    )
+                },
+            )
         }
     }
 }
@@ -263,41 +210,36 @@ private fun ReadHistoryItemCard(
 ) {
     val hadithId = history.item.hadithId
 
-    Surface(
-        shape = shapes.medium,
-        color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, colorScheme.outline.alpha(0.15f)),
-        onClick = {
-            val bookId = history.ui.hwc?.bookId ?: return@Surface
-            onNavigate(bookId, hadithId)
-        },
-
-        ) {
-        Column(
-            modifier = Modifier
-                .width(250.dp)
-                .height(80.dp)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                val bookId = history.ui.hwc?.bookId ?: return@clickable
+                onNavigate(
+                    bookId,
+                    hadithId
+                )
+            }
+            .padding(
+                horizontal = 14.dp,
+                vertical = 12.dp
+            ),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
             Text(
-                text = history.ui.numbering,
-                style = MaterialTheme.typography.titleSmall
-                    .merge(tightTextStyle)
-                    .copy(
-                        textDirection = textDirectionForLang(history.ui.langCode)
-                    ),
+                history.ui.numbering,
+                style = MaterialTheme.typography.titleSmall,
+                color = colorScheme.onSurfaceVariant
             )
-
             Text(
-                text = history.ui.bookTitle,
-                style = MaterialTheme.typography.bodyMedium.merge(tightTextStyle),
-                color = colorScheme.onSurfaceVariant.alpha(0.8f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = 6.dp)
+                history.ui.bookTitle,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
+
+        PreviewChevron()
     }
 }
 
@@ -326,22 +268,11 @@ private fun SectionBookmarks(
             message = stringResource(R.string.no_bookmarks),
         )
     } else {
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-        ) {
-            items(userBookmarks.size) { index ->
-                val bookmark = userBookmarks[index]
-
-                UserBookmarkCard(
-                    bookmark,
-                    onClick = {
-                        bookmarkViewerData = BookmarkViewerData(
-                            hadithId = bookmark.item.hadithId,
-                            openInReader = true,
-                        )
-                    },
+        LibraryPreviewList(items = userBookmarks) { bookmark ->
+            UserBookmarkCard(bookmark) {
+                bookmarkViewerData = BookmarkViewerData(
+                    hadithId = bookmark.item.hadithId,
+                    openInReader = true,
                 )
             }
         }
@@ -353,131 +284,122 @@ private fun UserBookmarkCard(
     bookmark: UserBookmarkNormalized,
     onClick: () -> Unit,
 ) {
-    Surface(
-        shape = shapes.medium,
-        color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, colorScheme.outline.alpha(0.15f)),
-        onClick = onClick,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(
+                horizontal = 14.dp,
+                vertical = 12.dp
+            ),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier
-                .width(250.dp)
-                .height(90.dp)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(Modifier.weight(1f)) {
             Text(
-                text = bookmark.ui.numbering,
-                style = MaterialTheme.typography.titleSmall
-                    .merge(tightTextStyle)
-                    .copy(
-                        textDirection = textDirectionForLang(bookmark.ui.langCode)
-                    ),
+                bookmark.ui.numbering,
+                style = MaterialTheme.typography.titleSmall,
             )
-
             if (bookmark.item.remark.isNotEmpty()) {
                 Text(
                     text = buildAnnotatedString {
-                        appendInlineContent("user_note", "[icon]")
+                        appendInlineContent(
+                            "user_note",
+                            "[icon]"
+                        )
                         append(" ")
                         append(bookmark.item.remark)
                     },
                     inlineContent = mapOf(
                         "user_note" to InlineTextContent(
                             Placeholder(
-                                width = 16.sp,
-                                height = 16.sp,
-                                placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
-                            )
+                                16.sp,
+                                16.sp,
+                                PlaceholderVerticalAlign.Center
+                            ),
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.pencil_line),
-                                contentDescription = null,
+                                painterResource(R.drawable.pencil_line),
+                                null,
                                 tint = Color.Gray,
                                 modifier = Modifier.fillMaxSize()
                             )
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium.merge(tightTextStyle),
-                    color = colorScheme.onSurfaceVariant.alpha(0.8f),
-                    maxLines = 2,
+                        }),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 6.dp),
                 )
             } else {
                 Text(
-                    text = bookmark.ui.bookTitle,
+                    bookmark.ui.bookTitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant.alpha(0.8f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 6.dp)
+                    color = colorScheme.onSurfaceVariant
                 )
             }
-
         }
+
+        PreviewChevron()
     }
 }
 
 
 @Composable
-fun UserCollectionCard(collection: UserCollection, onClick: (UserCollection) -> Unit) {
-    val userColor = collection.color?.let { Color(it.toColorInt()) } ?: Color.Gray
+private fun CollectionPreviewItem(collection: UserCollectionWithCount, onClick: () -> Unit) {
+    val userCollection = collection.collection
+    val collectionColor = userCollection.color?.let { Color(it.toColorInt()) } ?: colorScheme.primary
 
-    val gradientColors = listOf(
-        Color.Transparent,
-        userColor,
-    )
-
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shapes.medium)
-            .background(
-                color = colorScheme.surfaceContainerLow,
-            )
-            .background(
-                brush = Brush.linearGradient(
-                    colors = gradientColors,
-                    start = Offset(0f, 0f),
-                    end = Offset(1000f, 1000f),
-                ),
-                shape = shapes.medium,
-            )
-            .border(
-                width = 1.dp,
-                color = userColor.alpha(0.1f),
-                shape = shapes.medium,
-            )
-            .clickable { onClick(collection) },
+            .clickable(onClick = onClick)
+            .padding(
+                horizontal = 14.dp,
+                vertical = 12.dp
+            ),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        Surface(
+            modifier = Modifier.size(48.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = collectionColor,
         ) {
-            Box(
-                modifier = Modifier
-                    .height(6.dp)
-                    .fillMaxWidth(0.20f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(userColor),
-            ) {}
-
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(collectionIcon(userCollection.iconKey)),
+                    null,
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        Column(Modifier.weight(1f)) {
             Text(
-                text = collection.name,
-                style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
-                textAlign = TextAlign.Center,
+                userCollection.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
             Text(
-                text = "${collection.itemsCount} items",
-                style = MaterialTheme.typography.bodyMedium.merge(tightTextStyle),
-                color = colorScheme.onSurfaceVariant.alpha(0.8f),
-                textAlign = TextAlign.Center,
+                "${collection.itemsCount} items",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant
             )
         }
-    }
 
+        PreviewChevron()
+    }
+}
+
+@Composable
+private fun PreviewChevron() {
+    Icon(
+        painter = painterResource(R.drawable.ic_chevron_right),
+        contentDescription = null,
+        modifier = Modifier.size(18.dp),
+        tint = colorScheme.onSurfaceVariant.alpha(0.65f),
+    )
 }
 
 @Composable
@@ -487,7 +409,11 @@ fun CollectionsEmptyState(
 ) {
     Column(
         modifier = modifier
-            .border(1.dp, colorScheme.outlineVariant.alpha(0.6f), shapes.medium)
+            .border(
+                1.dp,
+                colorScheme.outlineVariant.alpha(0.6f),
+                shapes.medium
+            )
             .padding(20.dp)
             .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),

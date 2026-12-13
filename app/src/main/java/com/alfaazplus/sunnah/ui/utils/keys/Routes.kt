@@ -45,6 +45,7 @@ object Routes {
     val SCHOLAR_INFO = SingleArgRoute("scholar_info", Keys.SCHOLAR_ID)
     const val READING_HISTORY = "reading_history"
     const val BOOKMARKS = "bookmarks"
+    const val COLLECTIONS = "collections"
     val SINGLE_COLLECTION = MultiArgRoute(
         "single_collection", listOf(
             Keys.USER_COLLECTION_ID,

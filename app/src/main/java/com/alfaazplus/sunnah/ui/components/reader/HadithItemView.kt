@@ -2,7 +2,6 @@ package com.alfaazplus.sunnah.ui.components.reader
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
@@ -40,10 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,7 +54,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.models.HadithChapterUi
@@ -61,11 +63,17 @@ import com.alfaazplus.sunnah.ui.theme.tightTextStyle
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 
+enum class HadithActionBarMode {
+    Full,
+    Minimal,
+}
+
 @Composable
 fun HadithItemView(
     modifier: Modifier = Modifier,
     hadithUi: ReaderLayoutItem.HadithUI,
     isVertical: Boolean,
+    actionBarMode: HadithActionBarMode = HadithActionBarMode.Full,
 ) {
     Column(
         modifier = modifier
@@ -88,7 +96,10 @@ fun HadithItemView(
             ChapterInfo(hadithUi.chapterUi)
         }
 
-        HadithActionBar(hadithUi)
+        HadithActionBar(
+            hadithUi,
+            actionBarMode
+        )
 
         SelectionContainer {
             Column(
@@ -118,7 +129,6 @@ fun HadithItemView(
 
 @Composable
 private fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int = 15) {
-    val reader = LocalReader.current
     val interactionSource = remember { MutableInteractionSource() }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowing by remember { mutableStateOf(false) }
@@ -129,7 +139,10 @@ private fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int
     val showFade = isTrimmed && isOverflowing && isMeasured
 
     val displayText = if (isTrimmed && isMeasured && trimEndOffset < text.length) {
-        text.subSequence(0, trimEndOffset)
+        text.subSequence(
+            0,
+            trimEndOffset
+        )
     } else {
         text
     }
@@ -155,7 +168,36 @@ private fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int
             text = displayText,
             modifier = Modifier
                 .fillMaxWidth()
-                .graphicsLayer { clip = false },
+                .graphicsLayer {
+                    clip = false
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+                .drawWithContent {
+                    drawContent()
+
+                    if (showFade) {
+                        val fadeHeight = size.height * 0.25f
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black,
+                                    Color.Transparent
+                                ),
+                                startY = size.height - fadeHeight,
+                                endY = size.height,
+                            ),
+                            topLeft = Offset(
+                                0f,
+                                size.height - fadeHeight
+                            ),
+                            size = Size(
+                                size.width,
+                                fadeHeight
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                },
             onTextLayout = { result ->
                 // All these to prevent Urdu glyph clipping
 
@@ -169,7 +211,10 @@ private fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int
 
                 if (result.lineCount > maxLines) {
                     isOverflowing = true
-                    trimEndOffset = result.getLineEnd(maxLines - 1, visibleEnd = true)
+                    trimEndOffset = result.getLineEnd(
+                        maxLines - 1,
+                        visibleEnd = true
+                    )
                 } else {
                     isOverflowing = false
                     trimEndOffset = -1
@@ -179,22 +224,13 @@ private fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int
 
         if (showFade) {
             Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .drawBehind {
-                        val fadeHeight = size.height * 0.25f
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, reader.containerColor),
-                                startY = size.height - fadeHeight,
-                                endY = size.height,
-                            ),
-                        )
-                    },
+                modifier = Modifier.matchParentSize(),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = colorScheme.onBackground.alpha(0.5f)
+                    painterResource(R.drawable.ic_chevron_down),
+                    contentDescription = null,
+                    tint = colorScheme.onBackground.alpha(0.5f)
                 )
             }
         }
@@ -302,6 +338,7 @@ private fun ChapterInfo(chapterUi: HadithChapterUi) {
 @Composable
 private fun HadithActionBar(
     hadithUi: ReaderLayoutItem.HadithUI,
+    actionBarMode: HadithActionBarMode,
 ) {
     val isDarkTheme = ThemeUtils.observeDarkTheme()
 
@@ -316,26 +353,28 @@ private fun HadithActionBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SimpleTooltip(
-            text = stringResource(R.string.desc_hadith_options)
-        ) {
-            IconButton(
-                modifier = Modifier
-                    .padding(0.dp)
-                    .size(32.dp),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = bgColor,
-                    contentColor = txtColor,
-                ),
-                onClick = {
-                    actions.onHadithOption(hadithUi.hadithId)
-                },
+        if (actionBarMode == HadithActionBarMode.Full) {
+            SimpleTooltip(
+                text = stringResource(R.string.desc_hadith_options)
             ) {
-                Icon(
-                    modifier = Modifier.padding(6.dp),
-                    painter = painterResource(R.drawable.ic_ellipsis_vertical),
-                    contentDescription = stringResource(R.string.desc_hadith_options),
-                )
+                IconButton(
+                    modifier = Modifier
+                        .padding(0.dp)
+                        .size(32.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = bgColor,
+                        contentColor = txtColor,
+                    ),
+                    onClick = {
+                        actions.onHadithOption(hadithUi.hadithId)
+                    },
+                ) {
+                    Icon(
+                        modifier = Modifier.padding(6.dp),
+                        painter = painterResource(R.drawable.ic_ellipsis_vertical),
+                        contentDescription = stringResource(R.string.desc_hadith_options),
+                    )
+                }
             }
         }
 
@@ -378,7 +417,10 @@ private fun HadithActionBar(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                modifier = Modifier.padding(
+                    horizontal = 10.dp,
+                    vertical = 5.dp
+                ),
             ) {
                 Text(
                     hadithUi.visibleNumbering,
@@ -428,16 +470,4 @@ private fun HadithGrade(hadithUi: ReaderLayoutItem.HadithUI) {
             )
         }
     }
-}
-
-
-@Composable
-private fun Modifier.highlightHadithItem(show: Boolean): Modifier {
-    val alpha by animateFloatAsState(
-        targetValue = if (show) 0.3f else 0f,
-        animationSpec = tween(durationMillis = 1500),
-        label = "",
-    )
-
-    return this.background(colorScheme.primary.alpha(alpha))
 }

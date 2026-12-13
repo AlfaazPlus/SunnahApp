@@ -61,7 +61,9 @@ object ReaderItemsBuilder {
 
         val translationTextStyle = getTranslationTextStyle(
             TranslationTextStyleParams(
-                translationId = params.translationId, sizePercent = params.translationSizePercent, isSerif = params.isSerifFontStyle
+                translationId = params.translationId,
+                sizePercent = params.translationSizePercent,
+                isSerif = params.isSerifFontStyle
             )
         )
 
@@ -84,7 +86,12 @@ object ReaderItemsBuilder {
         initializeStyles(params)
 
         val hadithsDeferred = async {
-            repo.getHadithsForBookPage(bookId, limit, offset, params.translationId)
+            repo.getHadithsForBookPage(
+                bookId,
+                limit,
+                offset,
+                params.translationId
+            )
         }
 
         val totalDeferred = async {
@@ -93,14 +100,20 @@ object ReaderItemsBuilder {
 
         val chaptersDeferred = async {
             repo
-                .getChaptersForBook(bookId, params.translationId)
+                .getChaptersForBook(
+                    bookId,
+                    params.translationId
+                )
                 .associateBy { it.chapter.id }
         }
 
         val hadiths = hadithsDeferred.await()
         val totalHadithCount = totalDeferred.await()
         val chapters = chaptersDeferred.await()
-        val cwt = repo.getCollectionByBookId(bookId, params.translationId) ?: return@withContext null
+        val cwt = repo.getCollectionByBookId(
+            bookId,
+            params.translationId
+        ) ?: return@withContext null
 
         if (hadiths.isEmpty()) {
             return@withContext ReaderPreparedPage(
@@ -131,7 +144,10 @@ object ReaderItemsBuilder {
                     repo = repo,
                     hwc = hwc,
                     params = params,
-                    chapterUi = buildChapter(chapter, params),
+                    chapterUi = buildChapter(
+                        chapter,
+                        params
+                    ),
                     numbering = buildNumbering(
                         collectionName = collectionName,
                         hwc.hadith.number,
@@ -158,7 +174,10 @@ object ReaderItemsBuilder {
         initializeStyles(params)
 
         val ids = hadithIds.distinct()
-        val hadiths = repo.getHadithsByIds(ids, params.translationId)
+        val hadiths = repo.getHadithsByIds(
+            ids,
+            params.translationId
+        )
 
         val hadithMap = hadiths.associateBy { it.hadithId }
 
@@ -167,15 +186,18 @@ object ReaderItemsBuilder {
             .distinct()
 
         val collectionNameMap = repo
-            .getCollectionsByIds(collectionsIds, params.translationId)
+            .getCollectionsByIds(
+                collectionsIds,
+                params.translationId
+            )
             .associateBy {
                 it.collection.id
             }
 
         ids
             .distinct()
-            .mapNotNull { id ->
-                val hwc = hadithMap[id] ?: return@mapNotNull null
+            .mapIndexedNotNull { index, id ->
+                val hwc = hadithMap[id] ?: return@mapIndexedNotNull null
                 val collectionName = collectionNameMap[hwc.collectionId]?.getTitle(params.translationId) ?: ""
 
                 buildHadithUi(
@@ -188,7 +210,7 @@ object ReaderItemsBuilder {
                         hwc.hadith.number,
                         params.translationId,
                     ),
-                    showDivider = true,
+                    showDivider = index != ids.lastIndex,
                 )
             }
     }
@@ -206,15 +228,31 @@ object ReaderItemsBuilder {
 
         val gradeText = hwc.grades
             .firstOrNull { it.lang == params.translationId }
-            ?.let { HadithHelper.getHadithGradeText(params.uiConfig.context, it) } ?: hwc.grades
+            ?.let {
+                HadithHelper.getHadithGradeText(
+                    params.uiConfig.context,
+                    it
+                )
+            } ?: hwc.grades
             .firstOrNull()
-            ?.let { HadithHelper.getHadithGradeText(params.uiConfig.context, it) }
+            ?.let {
+                HadithHelper.getHadithGradeText(
+                    params.uiConfig.context,
+                    it
+                )
+            }
 
         return ReaderLayoutItem.HadithUI(
             hwc = hwc,
             chapterUi = chapterUi,
-            parsedArabicText = parseArabic(hwc, params),
-            parsedTranslationText = parseTranslation(hwc, params),
+            parsedArabicText = parseArabic(
+                hwc,
+                params
+            ),
+            parsedTranslationText = parseTranslation(
+                hwc,
+                params
+            ),
             hasNarratorsChain = resolvedHasNarratorsChain,
             visibleNumbering = numbering,
             gradeText = gradeText,
@@ -255,15 +293,27 @@ object ReaderItemsBuilder {
 
         val textParts = buildList {
             if (params.hadithTextOption != HadithTextOption.ONLY_ARABIC) {
-                add(Triple(params.translationId, styles.trParagraphStyle, styles.trSpanStyle))
+                add(
+                    Triple(
+                        params.translationId,
+                        styles.trParagraphStyle,
+                        styles.trSpanStyle
+                    )
+                )
             }
 
             if (params.hadithTextOption != HadithTextOption.ONLY_TRANSLATION) {
-                add(Triple("ar", styles.arParagraphStyle, styles.arSpanStyle))
+                add(
+                    Triple(
+                        "ar",
+                        styles.arParagraphStyle,
+                        styles.arSpanStyle
+                    )
+                )
             }
         }
 
-        val titles = textParts.mapNotNull { (langCode, paragraphStyle, spanStyle) ->
+        val titles = textParts.mapNotNull { [langCode, paragraphStyle, spanStyle] ->
             chapter
                 .getTitle(langCode)
                 ?.let {
@@ -284,7 +334,7 @@ object ReaderItemsBuilder {
                 }
         }
 
-        val intros = textParts.mapNotNull { (langCode, paragraphStyle, spanStyle) ->
+        val intros = textParts.mapNotNull { [langCode, paragraphStyle, spanStyle] ->
             chapter
                 .getIntro(langCode)
                 ?.let {
@@ -383,7 +433,8 @@ object ReaderItemsBuilder {
         if (params.hadithTextOption == HadithTextOption.ONLY_ARABIC) return null
 
         val content = hwc.contents.firstOrNull { it.lang == params.translationId } ?: return TranslationUtils.getNoTranslationMessage(
-            params.uiConfig.context, params.translationId
+            params.uiConfig.context,
+            params.translationId
         )
 
         val blocks = content.blocks

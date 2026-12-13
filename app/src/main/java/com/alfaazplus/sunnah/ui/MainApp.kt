@@ -29,6 +29,7 @@ import androidx.navigation.navArgument
 import com.alfaazplus.sunnah.ui.screens.AboutScreen
 import com.alfaazplus.sunnah.ui.screens.BookmarksScreen
 import com.alfaazplus.sunnah.ui.screens.BooksIndexScreen
+import com.alfaazplus.sunnah.ui.screens.CollectionsScreen
 import com.alfaazplus.sunnah.ui.screens.ReaderScreen
 import com.alfaazplus.sunnah.ui.screens.ReadingHistoryScreen
 import com.alfaazplus.sunnah.ui.screens.ScholarInfoScreen
@@ -163,6 +164,7 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                 }
                 route(Routes.READING_HISTORY) { ReadingHistoryScreen() }
                 route(Routes.BOOKMARKS) { BookmarksScreen() }
+                route(Routes.COLLECTIONS) { CollectionsScreen() }
                 route(
                     Routes.SINGLE_COLLECTION(),
                     arguments = listOf(

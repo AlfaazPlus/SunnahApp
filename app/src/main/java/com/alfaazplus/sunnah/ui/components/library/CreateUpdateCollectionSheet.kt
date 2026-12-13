@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
@@ -76,7 +77,8 @@ private fun ColumnScope.Content(
 ) {
     var value by remember(collectionToUpdate) { mutableStateOf(collectionToUpdate?.name ?: "") }
     var description by remember(collectionToUpdate) { mutableStateOf(collectionToUpdate?.description ?: "") }
-    var color by remember { mutableStateOf(collectionToUpdate?.color) }
+    var color by remember(collectionToUpdate) { mutableStateOf(collectionToUpdate?.color) }
+    var iconKey by remember(collectionToUpdate) { mutableStateOf(collectionToUpdate?.iconKey ?: "folder") }
 
     val scope = rememberCoroutineScope()
 
@@ -120,6 +122,11 @@ private fun ColumnScope.Content(
                 color = null
             },
         )
+
+        IconSelector(
+            selectedIcon = iconKey,
+            onIconSelected = { iconKey = it },
+        )
     }
 
     Row(
@@ -151,6 +158,7 @@ private fun ColumnScope.Content(
                                 name = value,
                                 description = if (description.isBlank()) null else description.trim(),
                                 color = color,
+                                iconKey = iconKey,
                                 updatedAt = Date(),
                             )
                         )
@@ -160,6 +168,7 @@ private fun ColumnScope.Content(
                                 name = value,
                                 description = if (description.isBlank()) null else description.trim(),
                                 color = color,
+                                iconKey = iconKey,
                             )
                         )
                     }
@@ -170,6 +179,54 @@ private fun ColumnScope.Content(
             enabled = value.isNotBlank(),
         ) {
             Text(stringResource(if (collectionToUpdate != null) R.string.update else R.string.create))
+        }
+    }
+}
+
+@Composable
+private fun IconSelector(
+    selectedIcon: String?,
+    onIconSelected: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(R.string.select_icon),
+            style = MaterialTheme.typography.titleMedium,
+            color = colorScheme.primary,
+        )
+
+        LazyVerticalGrid(
+            modifier = Modifier.heightIn(max = 180.dp),
+            columns = GridCells.Fixed(6),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(collectionIconOptions.size) { index ->
+                val option = collectionIconOptions[index]
+                Box(
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .border(
+                            1.dp,
+                            if (selectedIcon == option.key) colorScheme.primary else Color.Transparent,
+                            MaterialTheme.shapes.medium,
+                        )
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { onIconSelected(option.key) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(option.drawable),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
         }
     }
 }

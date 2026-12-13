@@ -8,10 +8,14 @@ import androidx.core.text.parseAsHtml
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
-import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
+import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.models.userdata.ReadHistoryNormalized
@@ -70,17 +74,28 @@ class UserDataViewModel @Inject constructor(
             initialValue = null,
         )
 
-    val userCollections: StateFlow<List<UserCollection>?> = repo.dao
-        .observeUserCollections()
+    val recentUserCollections: StateFlow<List<UserCollectionWithCount>?> = repo.dao
+        .observeRecentUserCollections()
         .distinctUntilChanged()
-        .map {
-            normalizeCollections(it)
-        }
         .stateIn(
             viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null,
         )
+
+    fun searchUserCollections(query: String): StateFlow<List<UserCollectionWithCount>?> = repo.dao
+        .observeUserCollectionsByName(query)
+        .distinctUntilChanged()
+        .stateIn(
+            viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
+    fun pageUserCollections(query: String) = Pager(
+        config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
+        pagingSourceFactory = { repo.dao.pageUserCollections(query) },
+    ).flow.cachedIn(viewModelScope)
 
     val allUserBookmarks: StateFlow<List<UserBookmarkNormalized>?> = repo.dao
         .observeUserBookmarks()
@@ -133,23 +148,6 @@ class UserDataViewModel @Inject constructor(
         }
     }
 
-    private suspend fun normalizeCollections(items: List<UserCollection>): List<UserCollection> = withContext(Dispatchers.IO) {
-        if (items.isEmpty()) return@withContext emptyList()
-
-        val itemCounts = repo.dao
-            .getUserCollectionItemCounts(
-                items
-                    .map { it.id }
-                    .distinct())
-            .associateBy { it.collectionId }
-
-        items.map {
-            it.apply {
-                itemsCount = itemCounts[it.id]?.itemsCount ?: 0
-            }
-        }
-    }
-
     private suspend fun normalizeReadHistory(items: List<ReadHistory>, withText: Boolean): List<ReadHistoryNormalized> {
         return normalizeItems(
             items
@@ -189,9 +187,16 @@ class UserDataViewModel @Inject constructor(
         }
     }
 
+    suspend fun getBookmarkViewerItem(hadithId: String): UserDataUserItem? = normalizeItems(
+        hadithIds = listOf(hadithId),
+        withText = true,
+        truncateText = false,
+    ) { _, item -> item }.firstOrNull()
+
     private suspend fun <RESULT : Any> normalizeItems(
         hadithIds: List<String>,
         withText: Boolean,
+        truncateText: Boolean = true,
         transform: (Int, UserDataUserItem) -> RESULT,
     ): List<RESULT> = withContext(Dispatchers.IO) {
         if (hadithIds.isEmpty()) return@withContext emptyList()
@@ -271,7 +276,7 @@ class UserDataViewModel @Inject constructor(
                             }
                         }
                     }.let { raw ->
-                        if (raw.length > 250) raw.take(300) + StringUtils.ELLIPSIS else raw
+                        if (truncateText && raw.length > 250) raw.take(300) + StringUtils.ELLIPSIS else raw
                     }
 
                     buildAnnotatedString {

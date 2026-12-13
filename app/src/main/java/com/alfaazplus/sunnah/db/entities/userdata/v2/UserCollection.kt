@@ -1,6 +1,7 @@
 package com.alfaazplus.sunnah.db.entities.userdata.v2
 
 import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.Ignore
 import androidx.room3.PrimaryKey
@@ -21,6 +22,8 @@ data class UserCollection(
     val description: String? = null,
     @ColumnInfo(name = "color")
     val color: String? = null,
+    @ColumnInfo(name = "icon_key")
+    val iconKey: String? = null,
     @ColumnInfo(name = "created_at")
     val createdAt: Date = Date(),
     @ColumnInfo(name = "updated_at")
@@ -30,9 +33,7 @@ data class UserCollection(
     var itemsCount: Int = 0
 }
 
-data class UserCollectionItemsCount(
-    @ColumnInfo(name = "id")
-    val collectionId: Long,
-    @ColumnInfo(name = "count")
-    val itemsCount: Int
+data class UserCollectionWithCount(
+    @Embedded val collection: UserCollection,
+    @ColumnInfo(name = "items_count") val itemsCount: Int,
 )

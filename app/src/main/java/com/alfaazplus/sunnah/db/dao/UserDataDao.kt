@@ -6,29 +6,56 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Update
 import androidx.room3.Upsert
+import androidx.paging.PagingSource
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
-import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItemsCount
+import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
 import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
 @Dao
 interface UserDataDao {
-    @Query("SELECT * FROM user_collections ORDER BY updated_at DESC")
-    fun observeUserCollections(): Flow<List<UserCollection>>
+    @Query(
+        """
+        SELECT uc.*, COUNT(uci.id) AS items_count
+        FROM user_collections uc
+        LEFT JOIN user_collection_items uci ON uci.collection_id = uc.id
+        GROUP BY uc.id
+        ORDER BY uc.updated_at DESC
+        LIMIT 4
+        """
+    )
+    fun observeRecentUserCollections(): Flow<List<UserCollectionWithCount>>
+
+    @Query(
+        """
+        SELECT uc.*, COUNT(uci.id) AS items_count
+        FROM user_collections uc
+        LEFT JOIN user_collection_items uci ON uci.collection_id = uc.id
+        WHERE uc.name LIKE '%' || :query || '%'
+        GROUP BY uc.id
+        ORDER BY uc.updated_at DESC
+        LIMIT 100
+        """
+    )
+    fun observeUserCollectionsByName(query: String): Flow<List<UserCollectionWithCount>>
+
+    @Query(
+        """
+        SELECT uc.*, COUNT(uci.id) AS items_count
+        FROM user_collections uc
+        LEFT JOIN user_collection_items uci ON uci.collection_id = uc.id
+        WHERE uc.name LIKE '%' || :query || '%'
+        GROUP BY uc.id
+        ORDER BY uc.updated_at DESC
+        """
+    )
+    fun pageUserCollections(query: String): PagingSource<Int, UserCollectionWithCount>
 
     @Query("SELECT COUNT(id) FROM user_collection_items WHERE collection_id = :collectionId")
     suspend  fun getUserCollectionItemsCount(collectionId: Long): Int
-
-    @Query("""
-        SELECT collection_id AS id, COUNT(id) AS count
-        FROM user_collection_items
-        WHERE collection_id IN (:collectionIds)
-        GROUP BY collection_id
-    """)
-    suspend fun getUserCollectionItemCounts(collectionIds: List<Long>): List<UserCollectionItemsCount>
 
     @Query("SELECT * FROM user_collections WHERE id = :id")
     fun observeUserCollectionById(id: Long): Flow<UserCollection?>

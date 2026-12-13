@@ -1,6 +1,10 @@
 package com.alfaazplus.sunnah.ui.components.search
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -9,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
@@ -18,7 +23,6 @@ import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheetMenuItem
 import com.alfaazplus.sunnah.ui.components.library.AddToCollectionSheet
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerData
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerSheet
-import com.alfaazplus.sunnah.ui.components.reader.HadithMenuAction
 import com.alfaazplus.sunnah.ui.search.HadithSearchResult
 import com.alfaazplus.sunnah.ui.utils.extension.copyToClipboard
 import com.alfaazplus.sunnah.ui.utils.message.MessageUtils
@@ -27,31 +31,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-
-@Composable
-private fun Items(
-    isBookmarked: Boolean,
-    onItemClick: (HadithMenuAction) -> Unit,
-) {
-    BottomSheetMenuItem(
-        text = stringResource(R.string.copy_hadith_number),
-        icon = R.drawable.ic_clipboard,
-    ) {
-        onItemClick(HadithMenuAction.COPY_HADITH_NUMBER)
-    }
-    BottomSheetMenuItem(
-        text = if (isBookmarked) stringResource(R.string.added_to_bookmarks) else stringResource(R.string.add_to_bookmarks),
-        icon = if (isBookmarked) R.drawable.ic_bookmark_check else R.drawable.ic_bookmark_plus,
-    ) {
-        onItemClick(HadithMenuAction.ADD_TO_BOOKMARK)
-    }
-    BottomSheetMenuItem(
-        text = stringResource(R.string.add_to_collection),
-        icon = R.drawable.ic_library,
-    ) {
-        onItemClick(HadithMenuAction.ADD_TO_COLLECTION)
-    }
-}
 
 @Composable
 fun HadithSearchItemMenu(
@@ -83,19 +62,37 @@ fun HadithSearchItemMenu(
         title = item.numbering.toString(),
         isOpen = isOpen,
         onDismiss = onClose,
-        headerArrangement = Arrangement.Start,
-    ) {
-        Items(
-            isBookmarked,
-        ) { actionType ->
-            when (actionType) {
-                HadithMenuAction.ADD_TO_COLLECTION -> {
-                    addToCollectionRequest = item.hadithId
-                }
+        items = {
+            listOf(
+                BottomSheetMenuItem(
+                    text = stringResource(R.string.copy_hadith_number),
+                    icon = R.drawable.ic_clipboard,
+                ) {
+                    context.copyToClipboard(item.numbering.toString())
 
-                HadithMenuAction.ADD_TO_BOOKMARK -> {
+                    MessageUtils.showClipboardMessage(
+                        context,
+                        text = copiedMessage,
+                    )
+                },
+                BottomSheetMenuItem(
+                    content = {
+                        val itemColor = if (isBookmarked) colorScheme.primary else LocalContentColor.current
+                        Icon(
+                            painter = painterResource(if (isBookmarked) R.drawable.ic_bookmark_check else R.drawable.ic_bookmark_plus),
+                            contentDescription = null,
+                            tint = itemColor,
+                        )
+                        Text(
+                            text = if (isBookmarked) stringResource(R.string.added_to_bookmarks) else stringResource(R.string.add_to_bookmarks),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = itemColor,
+                        )
+                    },
+                ) {
+                    val mIsBookmarked = isBookmarked
                     scope.launch {
-                        if (!isBookmarked) {
+                        if (!mIsBookmarked) {
                             viewModel.repo.addUserBookmark(
                                 UserBookmark(
                                     hadithId = item.hadithId,
@@ -105,27 +102,22 @@ fun HadithSearchItemMenu(
                         }
 
                         withContext(Dispatchers.Main) {
-                            bookmarkViewerData = BookmarkViewerData(
-                                hadithId = item.hadithId,
-                                openInReader = true,
-                            )
+                            if (mIsBookmarked) {
+                                bookmarkViewerData = BookmarkViewerData(
+                                    hadithId = item.hadithId,
+                                    openInReader = true,
+                                )
+                            }
+
+                            onClose()
                         }
                     }
-                }
-
-                HadithMenuAction.COPY_HADITH_NUMBER -> {
-                    context.copyToClipboard(item.numbering.toString())
-
-                    MessageUtils.showClipboardMessage(
-                        context,
-                        text = copiedMessage,
-                    )
-                }
-
-                else -> {}
-            }
-
-            onClose()
-        }
-    }
+                },
+                BottomSheetMenuItem(
+                    text = stringResource(R.string.add_to_collection),
+                    icon = R.drawable.ic_library,
+                ) { addToCollectionRequest = item.hadithId },
+            )
+        },
+    )
 }
