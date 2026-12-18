@@ -7,6 +7,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 import com.alfaazplus.sunnah.db.relations.ChapterWithTranslation
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.helpers.HadithHelper
@@ -33,12 +34,14 @@ data class ReaderPreparedData(
     val bookId: String,
     val items: List<ReaderLayoutItem>,
     val totalHadithCount: Int = items.count { it is ReaderLayoutItem.HadithUI },
+    val unfilteredBookHadithCount: Int = totalHadithCount,
     val isComplete: Boolean = items.count { it is ReaderLayoutItem.HadithUI } >= totalHadithCount,
 )
 
 data class ReaderPreparedPage(
     val items: List<ReaderLayoutItem>,
     val totalHadithCount: Int,
+    val unfilteredBookHadithCount: Int,
     val nextOffset: Int,
 )
 
@@ -88,20 +91,26 @@ object ReaderItemsBuilder {
         offset: Int,
         limit: Int,
         emittedChapterIds: Set<String>,
+        gradeFilter: Set<HadithGradeCategory> = emptySet(),
     ): ReaderPreparedPage? = withContext(Dispatchers.IO) {
         val styles = createStyles(params)
 
         val hadithsDeferred = async {
             repo.getHadithsForBookPage(
-                bookId,
-                limit,
-                offset,
-                params.translationId
+                bookId = bookId,
+                limit = limit,
+                offset = offset,
+                langCode = params.translationId,
+                gradeFilter = gradeFilter,
             )
         }
 
         val totalDeferred = async {
-            repo.dao.getHadithCountForBook(bookId)
+            repo.getHadithCountForBook(bookId, gradeFilter)
+        }
+
+        val unfilteredTotalDeferred = async {
+            if (gradeFilter.isEmpty()) null else repo.dao.getHadithCountForBook(bookId)
         }
 
         val chaptersDeferred = async {
@@ -119,6 +128,7 @@ object ReaderItemsBuilder {
 
         val hadiths = hadithsDeferred.await()
         val totalHadithCount = totalDeferred.await()
+        val unfilteredBookHadithCount = unfilteredTotalDeferred.await() ?: totalHadithCount
         val chapters = chaptersDeferred.await()
         val cwt = collectionDeferred.await() ?: return@withContext null
 
@@ -126,6 +136,7 @@ object ReaderItemsBuilder {
             return@withContext ReaderPreparedPage(
                 items = emptyList(),
                 totalHadithCount = totalHadithCount,
+                unfilteredBookHadithCount = unfilteredBookHadithCount,
                 nextOffset = offset,
             )
         }
@@ -177,6 +188,7 @@ object ReaderItemsBuilder {
         return@withContext ReaderPreparedPage(
             items = items,
             totalHadithCount = totalHadithCount,
+            unfilteredBookHadithCount = unfilteredBookHadithCount,
             nextOffset = offset + hadiths.size,
         )
     }

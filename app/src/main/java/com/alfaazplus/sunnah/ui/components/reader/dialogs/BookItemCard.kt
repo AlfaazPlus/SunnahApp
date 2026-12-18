@@ -47,7 +47,6 @@ fun BookItemCard(
         colors = CardDefaults.cardColors(
             containerColor = colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         border = BorderStroke(
             width = 1.dp,
             color = if (isCurrent) colorScheme.primary

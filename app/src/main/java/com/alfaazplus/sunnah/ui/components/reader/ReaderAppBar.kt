@@ -8,17 +8,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -43,12 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.relations.BookWithTranslation
@@ -56,6 +56,8 @@ import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.hadith.CollectionIcon
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.BookInfoSheet
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.ReaderActiveGradeFilterBanner
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.ReaderGradeFilterSheet
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.theme.tightTextStyle
@@ -64,37 +66,6 @@ import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 
-
-internal data class ReaderAppBarDimensions(
-    val barHeight: Dp,
-    val headerHeight: Dp,
-    val dividerHeight: Dp,
-    val dividerCount: Int,
-) {
-    val expandedHeight: Dp
-        get() = barHeight + headerHeight + (dividerHeight * dividerCount)
-}
-
-@Composable
-internal fun rememberAppBarDimensions(isWideScreen: Boolean): ReaderAppBarDimensions {
-    return remember(isWideScreen) {
-        if (isWideScreen) {
-            ReaderAppBarDimensions(
-                barHeight = 86.dp,
-                headerHeight = 0.dp,
-                dividerHeight = 1.dp,
-                dividerCount = 1,
-            )
-        } else {
-            ReaderAppBarDimensions(
-                barHeight = 86.dp,
-                headerHeight = 40.dp,
-                dividerHeight = 1.dp,
-                dividerCount = 2,
-            )
-        }
-    }
-}
 
 @Composable
 fun rememberCurrentBook(readerVm: ReaderViewModel): BookWithTranslation? {
@@ -128,19 +99,14 @@ fun ReaderAppBar(
     isWideScreen: Boolean,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val appBarDims = rememberAppBarDimensions(isWideScreen)
+    val gradeFilter by readerVm.gradeFilter.collectAsStateWithLifecycle()
+    val gradeCounts by readerVm.bookGradeCounts.collectAsStateWithLifecycle()
+    val preparedData by readerVm.preparedData.collectAsStateWithLifecycle()
     val backPressedDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     var showNavigatorSheet by rememberSaveable { mutableStateOf(false) }
+    var showGradeFilterSheet by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(true)
-
-    val density = LocalDensity.current
-    val heightOffset = scrollBehavior.state.heightOffset
-    val visibleHeight = with(density) {
-        (appBarDims.expandedHeight.toPx() + heightOffset)
-            .coerceAtLeast(0f)
-            .toDp()
-    }
 
     val navController = LocalNavHostController.current
 
@@ -150,13 +116,30 @@ fun ReaderAppBar(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(4.dp)
-            .height(visibleHeight), shadowElevation = if (isWideScreen) 4.dp else 0.dp, color = colorScheme.surfaceContainer
+            .clipToBounds()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+                )
+                val fullHeight = placeable.height
+                val limit = -fullHeight.toFloat()
+
+                if (scrollBehavior.state.heightOffsetLimit != limit) {
+                    scrollBehavior.state.heightOffsetLimit = limit
+                }
+
+                val visibleHeight = (fullHeight + scrollBehavior.state.heightOffset.roundToInt())
+                    .coerceIn(0, fullHeight)
+
+                layout(placeable.width, visibleHeight) {
+                    placeable.placeRelative(0, visibleHeight - fullHeight)
+                }
+            },
+        shadowElevation = if (isWideScreen) 4.dp else 0.dp,
+        color = colorScheme.surfaceContainer,
     ) {
-        Column(
-            modifier = Modifier.requiredHeight(appBarDims.expandedHeight)
-        ) {
+        Column {
             CenterAlignedTopAppBar(
-                modifier = Modifier.height(appBarDims.barHeight),
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = colorScheme.surfaceContainer,
                     scrolledContainerColor = colorScheme.surfaceContainer,
@@ -211,7 +194,26 @@ fun ReaderAppBar(
                     }
                 },
                 actions = {
-                    LayoutChangerButton()
+                    SimpleTooltip(text = stringResource(R.string.reader_grade_filter_title)) {
+                        IconButton(
+                            onClick = { showGradeFilterSheet = true },
+                        ) {
+                            Box {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_filter),
+                                    contentDescription = stringResource(R.string.reader_grade_filter_title),
+                                )
+                                if (gradeFilter.isNotEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(8.dp)
+                                            .background(colorScheme.primary, CircleShape),
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     SimpleTooltip(text = stringResource(R.string.settings)) {
                         IconButton(
@@ -227,14 +229,15 @@ fun ReaderAppBar(
             )
 
             HorizontalDivider(
-                thickness = appBarDims.dividerHeight, color = colorScheme.outlineVariant.alpha(0.5f)
+                color = colorScheme.outlineVariant.alpha(0.5f)
             )
 
             if (!isWideScreen) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(appBarDims.headerHeight), contentAlignment = Alignment.Center
+                        .heightIn(min = 40.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Header(readerVm) {
                         if (!isWideScreen) {
@@ -244,7 +247,21 @@ fun ReaderAppBar(
                 }
 
                 HorizontalDivider(
-                    thickness = appBarDims.dividerHeight, color = colorScheme.outlineVariant.alpha(0.5f)
+                    color = colorScheme.outlineVariant.alpha(0.5f)
+                )
+            }
+
+            if (gradeFilter.isNotEmpty()) {
+                ReaderActiveGradeFilterBanner(
+                    activeFilter = gradeFilter,
+                    matchedCount = preparedData?.totalHadithCount ?: 0,
+                    totalCount = preparedData?.unfilteredBookHadithCount ?: 0,
+                    onEditClick = { showGradeFilterSheet = true },
+                    onClearClick = { readerVm.clearGradeFilter() },
+                )
+
+                HorizontalDivider(
+                    color = colorScheme.outlineVariant.alpha(0.5f)
                 )
             }
         }
@@ -268,6 +285,14 @@ fun ReaderAppBar(
             ) { showNavigatorSheet = false }
         }
     }
+
+    ReaderGradeFilterSheet(
+        isOpen = showGradeFilterSheet,
+        currentFilter = gradeFilter,
+        gradeCounts = gradeCounts,
+        onApply = { readerVm.setGradeFilter(it) },
+        onClose = { showGradeFilterSheet = false },
+    )
 }
 
 @Composable
@@ -290,18 +315,24 @@ private fun Header(
     var showInfoSheet by rememberSaveable { mutableStateOf(false) }
 
     Row(
-        Modifier.padding(horizontal = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
+                .weight(1f, fill = false)
+                .padding(end = 8.dp)
                 .clip(shapes.medium)
                 .clickable { onNavigatorRequest() }
                 .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 modifier = Modifier
-                    .widthIn(max = 150.dp)
+                    .weight(1f, fill = false)
                     .basicMarquee(),
                 text = currentBook.getTitle(translationLangCode) ?: "…",
                 style = textStyle,
@@ -320,8 +351,6 @@ private fun Header(
                 modifier = Modifier.size(16.dp),
             )
         }
-
-        Spacer(Modifier.weight(1f))
 
         Row(
             modifier = Modifier

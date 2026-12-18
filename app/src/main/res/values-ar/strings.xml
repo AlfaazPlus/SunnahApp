@@ -419,6 +419,13 @@
     <string name="hadith_grade_shadh_maqtu">شاذ مقطوع</string>
     <string name="hadith_grade_shadh_maqtu_desc">أثر شاذ عن تابعي</string>
 
+    <string name="hadith_grade_other">أخرى</string>
+    <string name="hadith_grade_ungraded">غير محكوم عليه</string>
+    <string name="reader_grade_filter_title">تصفية حسب الحكم</string>
+    <string name="reader_grade_filter_note">يعرض الأحاديث التي لديها حكم علمي واحد على الأقل ضمن الفئات المحددة. قد يختلف العلماء في الحكم على الرواية.</string>
+    <string name="reader_grade_filter_empty">لا توجد أحاديث تطابق فلاتر الحكم المحددة في هذا الكتاب.</string>
+    <string name="clear_filter">إزالة التصفية</string>
+
     <string name="msgUpdateAvailable">تحديث متاح! يرجى تحديث التطبيق للحصول على أحدث الميزات.</string>
     <string name="msgUpdateAvailable4Dialog">تحديث متاح!
 \nيرجى تحديث التطبيق.</string>

@@ -122,6 +122,7 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.MAIN,
+//                startDestination = Routes.READER.args("ibnmajah_b4"),
 //                startDestination = Routes.RELATED_HADITHS.arg("ibnmajah_urn_1304610"),
                 predictivePopEnterTransition = predictivePopEnterTransition,
                 predictivePopExitTransition = predictivePopExitTransition,

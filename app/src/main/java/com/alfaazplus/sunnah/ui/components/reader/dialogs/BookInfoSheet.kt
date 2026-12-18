@@ -167,7 +167,6 @@ private fun Content(bwt: BookWithTranslation) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String) {
     Surface(

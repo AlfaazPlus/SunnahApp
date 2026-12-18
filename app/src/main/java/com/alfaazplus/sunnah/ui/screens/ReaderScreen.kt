@@ -14,7 +14,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -36,13 +35,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.core.layout.WindowSizeClass
+import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.LocalReader
 import com.alfaazplus.sunnah.ui.components.reader.ReaderAppBar
 import com.alfaazplus.sunnah.ui.components.reader.ReaderLayout
 import com.alfaazplus.sunnah.ui.components.reader.ReaderNavigator
 import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
-import com.alfaazplus.sunnah.ui.components.reader.rememberAppBarDimensions
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
@@ -55,18 +54,18 @@ val LocalReaderScaffoldController = compositionLocalOf<ReaderScaffoldController>
     error("LocalReaderBottomBarController not provided")
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderScreen(
     bookId: String,
     hadithId: String? = null,
     readerVm: ReaderViewModel = hiltViewModel(),
 ) {
+    Logger.d(bookId)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val colors by rememberUpdatedState(colorScheme)
 
-    val showTwoPane = currentWindowAdaptiveInfo().windowSizeClass.isAtLeastBreakpoint(
+    val showTwoPane = currentWindowAdaptiveInfoV2().windowSizeClass.isAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
         WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
     )
@@ -108,12 +107,7 @@ fun ReaderScreen(
                 }
             }
 
-            val appBarDims = rememberAppBarDimensions(showTwoPane)
-            val density = LocalDensity.current
-
-            val readerTopBarState = rememberTopAppBarState(
-                initialHeightOffsetLimit = with(density) { -appBarDims.expandedHeight.toPx() },
-            )
+            val readerTopBarState = rememberTopAppBarState()
             val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(readerTopBarState)
 
             val scaffoldController = LocalReaderScaffoldController.current

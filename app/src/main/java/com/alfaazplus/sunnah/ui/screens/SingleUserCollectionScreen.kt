@@ -414,7 +414,7 @@ fun NumberingCard(
 ) {
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = colorScheme.surfaceBright,
+        color = colorScheme.surfaceContainer,
     ) {
         Text(
             text = numbering,

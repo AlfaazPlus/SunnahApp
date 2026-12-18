@@ -114,6 +114,87 @@ enum class HadithGradeType(val type: String) {
     }
 }
 
+enum class HadithGradeCategory(val gradeIds: Set<String>) {
+    SAHIH(
+        setOf(
+            HadithGradeType.SAHIH,
+            HadithGradeType.SAHIH_MAQTU,
+            HadithGradeType.SAHIH_MARFU,
+            HadithGradeType.SAHIH_MAUQUF,
+            HadithGradeType.SAHIH_MAUQUF_MARFU,
+            HadithGradeType.SAHIH_MUTAWATIR,
+        ).mapTo(LinkedHashSet()) { it.type },
+    ),
+    HASAN(
+        setOf(
+            HadithGradeType.HASAN,
+            HadithGradeType.HASAN_SAHIH,
+            HadithGradeType.HASAN_MAQTU,
+            HadithGradeType.HASAN_MAUQUF,
+            HadithGradeType.HASAN_LI_GHAIRIH,
+        ).mapTo(LinkedHashSet()) { it.type },
+    ),
+    DAIF(
+        setOf(
+            HadithGradeType.DAIF,
+            HadithGradeType.DAIF_JIDDAN,
+            HadithGradeType.DAIF_MAQTU,
+            HadithGradeType.DAIF_MAQTU_MUNKAR,
+            HadithGradeType.DAIF_MARFU,
+            HadithGradeType.DAIF_MAUQUF,
+            HadithGradeType.DAIF_MUNKAR,
+            HadithGradeType.DAIF_MURSAL,
+        ).mapTo(LinkedHashSet()) { it.type },
+    ),
+    MAWDU(
+        setOf(HadithGradeType.MAWDU.type),
+    ),
+    OTHER(
+        setOf(
+            HadithGradeType.MAQTU,
+            HadithGradeType.MAUQUF,
+            HadithGradeType.MUNKAR,
+            HadithGradeType.SHADH,
+            HadithGradeType.SHADH_ANHA,
+            HadithGradeType.SHADH_MAQTU,
+            HadithGradeType.OTHER,
+        ).mapTo(LinkedHashSet()) { it.type },
+    ),
+    UNGRADED(emptySet()),
+    ;
+
+    companion object {
+        private val byGradeId: Map<String, HadithGradeCategory> = buildMap {
+            HadithGradeCategory.entries.forEach { category ->
+                category.gradeIds.forEach { gradeId ->
+                    put(gradeId, category)
+                }
+            }
+        }
+
+        fun fromGradeId(gradeId: String): HadithGradeCategory = byGradeId[gradeId] ?: OTHER
+    }
+}
+
+data class GradeFilterArgs(
+    val gradeIds: List<String>,
+    val hasGradeFilter: Boolean,
+    val includeUngraded: Boolean,
+)
+
+fun Set<HadithGradeCategory>.toQueryArgs(): GradeFilterArgs {
+    val gradeIds = this
+        .filter { it != HadithGradeCategory.UNGRADED }
+        .flatMap { it.gradeIds }
+        .distinct()
+
+    return GradeFilterArgs(
+        gradeIds = gradeIds.ifEmpty { listOf("") },
+        hasGradeFilter = gradeIds.isNotEmpty(),
+        includeUngraded = contains(HadithGradeCategory.UNGRADED),
+    )
+}
+
 @Entity(
     tableName = "hadith_grades",
     primaryKeys = ["hadith_id", "grade_id", "label", "lang"],

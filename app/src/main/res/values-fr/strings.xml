@@ -419,6 +419,13 @@
     <string name="hadith_grade_shadh_maqtu">Shadh Maqtu‘</string>
     <string name="hadith_grade_shadh_maqtu_desc">Récit irrégulier rapporté d’un Tabi‘i</string>
 
+    <string name="hadith_grade_other">Autre</string>
+    <string name="hadith_grade_ungraded">Non évalué</string>
+    <string name="reader_grade_filter_title">Filtrer par degré</string>
+    <string name="reader_grade_filter_note">Affiche les hadiths ayant au moins une évaluation savante dans les catégories sélectionnées. Les savants peuvent diverger sur un récit.</string>
+    <string name="reader_grade_filter_empty">Aucun hadith ne correspond aux filtres de degré sélectionnés dans ce livre.</string>
+    <string name="clear_filter">Effacer le filtre</string>
+
     <string name="msgUpdateAvailable">Mise à jour disponible ! Mettez l\'app à jour pour profiter des dernières fonctionnalités.</string>
     <string name="msgUpdateAvailable4Dialog">Mise à jour disponible !
 \nVeuillez mettre l\'app à jour.</string>

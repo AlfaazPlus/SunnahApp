@@ -431,6 +431,13 @@
     <string name="hadith_grade_shadh_maqtu">شاذ مقطوع</string>
     <string name="hadith_grade_shadh_maqtu_desc">تابعی سے مروی شاذ اثر</string>
 
+    <string name="hadith_grade_other">دیگر</string>
+    <string name="hadith_grade_ungraded">غیر محکوم</string>
+    <string name="reader_grade_filter_title">درجے کے لحاظ سے فلٹر</string>
+    <string name="reader_grade_filter_note">منتخب اقسام میں کم از کم ایک علمی حکم رکھنے والی احادیث دکھاتا ہے۔ کسی روایت پر علماء کی آراء مختلف ہو سکتی ہیں۔</string>
+    <string name="reader_grade_filter_empty">اس کتاب میں منتخب فلٹرز کے مطابق کوئی حدیث نہیں ملی۔</string>
+    <string name="clear_filter">فلٹر صاف کریں</string>
+
     <string name="msgUpdateAvailable">اپ ڈیٹ دستیاب ہے! تازہ ترین خصوصیات حاصل کرنے کے لیے براہ کرم ایپ کو اپ ڈیٹ کریں۔</string>
     <string name="msgUpdateAvailable4Dialog">اپ ڈیٹ دستیاب ہے!
 \nبراہ کرم ایپ کو اپ ڈیٹ کریں۔</string>

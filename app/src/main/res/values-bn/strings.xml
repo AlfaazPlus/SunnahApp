@@ -419,6 +419,13 @@
     <string name="hadith_grade_shadh_maqtu">শায মাকতূ\'</string>
     <string name="hadith_grade_shadh_maqtu_desc">তাবিঈ থেকে বর্ণিত অনিয়মিত বর্ণনা</string>
 
+    <string name="hadith_grade_other">অন্যান্য</string>
+    <string name="hadith_grade_ungraded">মান নির্ধারিত নয়</string>
+    <string name="reader_grade_filter_title">মান অনুযায়ী ফিল্টার</string>
+    <string name="reader_grade_filter_note">নির্বাচিত শ্রেণিতে অন্তত একটি আলেমের মান নির্ধারণ রয়েছে এমন হাদিসগুলো দেখায়। কোনো বর্ণনার বিষয়ে আলেমদের মধ্যে মতভেদ থাকতে পারে।</string>
+    <string name="reader_grade_filter_empty">এই কিতাবে নির্বাচিত মানের ফিল্টারের সাথে মিলে এমন কোনো হাদিস পাওয়া যায়নি।</string>
+    <string name="clear_filter">ফিল্টার মুছুন</string>
+
     <string name="msgUpdateAvailable">আপডেট আছে! নতুন সুবিধার জন্য অ্যাপ আপডেট করুন।</string>
     <string name="msgUpdateAvailable4Dialog">আপডেট আছে!
 \nঅ্যাপ আপডেট করুন।</string>

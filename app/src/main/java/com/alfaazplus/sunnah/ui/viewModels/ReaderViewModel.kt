@@ -6,6 +6,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alfaazplus.sunnah.Logger
+import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
+import com.alfaazplus.sunnah.db.entities.v2.toQueryArgs
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
@@ -77,12 +79,42 @@ class ReaderViewModel @Inject constructor(
             initialValue = emptyList(),
         )
 
-    val hadithNavigationItems = _activeBookId
-        .combine(ReaderPreferences.hadithTranslationFlow()) { bookId, langCode -> bookId to langCode }
+    private val _gradeFilter = MutableStateFlow<Set<HadithGradeCategory>>(emptySet())
+    val gradeFilter: StateFlow<Set<HadithGradeCategory>> = _gradeFilter.asStateFlow()
+
+    val bookGradeCounts: StateFlow<Map<HadithGradeCategory, Int>> = _activeBookId
+        .map { bookId ->
+            if (bookId != null) repo.getBookGradeCounts(bookId) else emptyMap()
+        }
+        .stateIn(
+            viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyMap(),
+        )
+
+    val hadithNavigationItems = combine(
+        _activeBookId,
+        ReaderPreferences.hadithTranslationFlow(),
+        _gradeFilter,
+    ) { bookId, langCode, filter ->
+        Triple(bookId, langCode, filter)
+    }
         .distinctUntilChanged()
-        .map { (bookId, langCode) ->
+        .map { (bookId, langCode, filter) ->
             if (bookId != null) {
-                repo.dao.getHadithNavigationItemsForBook(bookId).map { item ->
+                val items = if (filter.isEmpty()) {
+                    repo.dao.getHadithNavigationItemsForBook(bookId)
+                } else {
+                    val args = filter.toQueryArgs()
+                    repo.dao.getHadithNavigationItemsForBookFiltered(
+                        bookId = bookId,
+                        gradeIds = args.gradeIds,
+                        hasGradeFilter = args.hasGradeFilter,
+                        includeUngraded = args.includeUngraded,
+                    )
+                }
+
+                items.map { item ->
                     item.also {
                         it.visibleNumbering = StringUtils.formatNumbering(item.number, langCode)
                     }
@@ -108,6 +140,7 @@ class ReaderViewModel @Inject constructor(
 
     private var activeBuildParams: TextBuilderParams? = null
     private var lastBuiltChangeConfig: ChangeConfig? = null
+    private var lastBuiltGradeFilter: Set<HadithGradeCategory>? = null
     private var nextPageOffset: Int = 0
     private var isPageLoadComplete: Boolean = false
     private var currentArgs: Pair<String, String?>? = null
@@ -143,9 +176,10 @@ class ReaderViewModel @Inject constructor(
         combine(
             _activeBookId,
             ReaderChangeManager.changeFlow(),
-        ) { bookId, config ->
-            Pair(bookId, config)
-        }.collectLatest { (bookId, config) ->
+            _gradeFilter,
+        ) { bookId, config, filter ->
+            Triple(bookId, config, filter)
+        }.collectLatest { (bookId, config, filter) ->
             val params = TextBuilderParams(
                 translationId = config.selectedTranslationLangCode,
                 uiConfig = uiConfig,
@@ -160,7 +194,12 @@ class ReaderViewModel @Inject constructor(
             if (bookId == null) return@collectLatest
 
             val currentData = _preparedData.value
-            if (currentData != null && currentData.bookId == bookId && lastBuiltChangeConfig == config) {
+            if (
+                currentData != null &&
+                currentData.bookId == bookId &&
+                lastBuiltChangeConfig == config &&
+                lastBuiltGradeFilter == filter
+            ) {
                 return@collectLatest
             }
 
@@ -168,8 +207,18 @@ class ReaderViewModel @Inject constructor(
                 bookId = bookId,
                 params = params,
                 changeConfig = config,
+                gradeFilter = filter,
             )
         }
+    }
+
+    fun setGradeFilter(filter: Set<HadithGradeCategory>) {
+        val normalized = if (filter.size == HadithGradeCategory.entries.size) emptySet() else filter
+        _gradeFilter.value = normalized
+    }
+
+    fun clearGradeFilter() {
+        _gradeFilter.value = emptySet()
     }
 
     suspend fun initReader(bookId: String, startHadithId: String? = null) {
@@ -186,11 +235,13 @@ class ReaderViewModel @Inject constructor(
         bookId: String,
         params: TextBuilderParams,
         changeConfig: ChangeConfig,
+        gradeFilter: Set<HadithGradeCategory>,
     ) {
         Logger.d("REBUILDING")
         pageLoadMutex.withLock {
             activeBuildParams = params
             lastBuiltChangeConfig = changeConfig
+            lastBuiltGradeFilter = gradeFilter
             _preparedData.value = null
 
             val targetHadithId = _navigateToHadith.value ?: _activeHadithId.value
@@ -199,6 +250,7 @@ class ReaderViewModel @Inject constructor(
                     bookId = bookId,
                     hadithId = targetHadithId,
                     params = params,
+                    gradeFilter = gradeFilter,
                 )
             } else {
                 loadPageFromOffsetLocked(
@@ -206,6 +258,7 @@ class ReaderViewModel @Inject constructor(
                     params = params,
                     offset = 0,
                     replaceCurrentItems = true,
+                    gradeFilter = gradeFilter,
                 )
             }
         }
@@ -260,6 +313,7 @@ class ReaderViewModel @Inject constructor(
             params = params,
             offset = nextPageOffset,
             replaceCurrentItems = false,
+            gradeFilter = _gradeFilter.value,
         )
     }
 
@@ -267,15 +321,43 @@ class ReaderViewModel @Inject constructor(
         bookId: String,
         hadithId: String,
         params: TextBuilderParams,
+        gradeFilter: Set<HadithGradeCategory> = _gradeFilter.value,
     ) {
-        val targetOffset = repo.dao.getHadithOffsetInBook(bookId, hadithId)
-        val pageOffset = (targetOffset / READER_PAGE_SIZE) * READER_PAGE_SIZE
+        val pageOffset = if (gradeFilter.isEmpty()) {
+            val targetOffset = repo.dao.getHadithOffsetInBook(bookId, hadithId)
+            (targetOffset / READER_PAGE_SIZE) * READER_PAGE_SIZE
+        } else {
+            val args = gradeFilter.toQueryArgs()
+            val matches = repo.dao.hadithMatchesGradeFilter(
+                bookId = bookId,
+                hadithId = hadithId,
+                gradeIds = args.gradeIds,
+                hasGradeFilter = args.hasGradeFilter,
+                includeUngraded = args.includeUngraded,
+            )
+
+            if (matches) {
+                val targetOffset = repo.dao.getHadithOffsetInBookFiltered(
+                    bookId = bookId,
+                    hadithId = hadithId,
+                    gradeIds = args.gradeIds,
+                    hasGradeFilter = args.hasGradeFilter,
+                    includeUngraded = args.includeUngraded,
+                )
+                (targetOffset / READER_PAGE_SIZE) * READER_PAGE_SIZE
+            } else {
+                // Target hadith is excluded by active filter; start from first matching page.
+                _navigateToHadith.value = null
+                0
+            }
+        }
 
         loadPageFromOffsetLocked(
             bookId = bookId,
             params = params,
             offset = pageOffset,
             replaceCurrentItems = true,
+            gradeFilter = gradeFilter,
         )
     }
 
@@ -284,6 +366,7 @@ class ReaderViewModel @Inject constructor(
         params: TextBuilderParams,
         offset: Int,
         replaceCurrentItems: Boolean,
+        gradeFilter: Set<HadithGradeCategory>,
     ) {
         val currentData = _preparedData.value
         val currentItems = if (replaceCurrentItems) emptyList() else currentData?.items.orEmpty()
@@ -299,6 +382,7 @@ class ReaderViewModel @Inject constructor(
             offset = offset,
             limit = READER_PAGE_SIZE,
             emittedChapterIds = emittedChapterIds,
+            gradeFilter = gradeFilter,
         )
 
         if (page == null) {
@@ -313,6 +397,7 @@ class ReaderViewModel @Inject constructor(
             bookId = bookId,
             items = currentItems + page.items,
             totalHadithCount = page.totalHadithCount,
+            unfilteredBookHadithCount = page.unfilteredBookHadithCount,
             isComplete = isPageLoadComplete,
         )
     }

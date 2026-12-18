@@ -11,6 +11,8 @@ import com.alfaazplus.sunnah.db.entities.v2.ChapterEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithEntity
+import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
+import com.alfaazplus.sunnah.db.entities.v2.toQueryArgs
 import com.alfaazplus.sunnah.db.relations.BookWithHadithCount
 import com.alfaazplus.sunnah.db.relations.BookWithTranslation
 import com.alfaazplus.sunnah.db.relations.ChapterWithTranslation
@@ -154,10 +156,60 @@ class HadithRepository(
         limit: Int,
         offset: Int,
         langCode: String,
+        gradeFilter: Set<HadithGradeCategory> = emptySet(),
     ): List<HadithWithContents> {
-        return dao
-            .getHadithsForBookPage(bookId, limit, offset)
-            .withContents(langCode)
+        val entities = if (gradeFilter.isEmpty()) {
+            dao.getHadithsForBookPage(bookId, limit, offset)
+        } else {
+            val args = gradeFilter.toQueryArgs()
+            dao.getHadithsForBookPageFiltered(
+                bookId = bookId,
+                limit = limit,
+                offset = offset,
+                gradeIds = args.gradeIds,
+                hasGradeFilter = args.hasGradeFilter,
+                includeUngraded = args.includeUngraded,
+            )
+        }
+
+        return entities.withContents(langCode)
+    }
+
+    suspend fun getHadithCountForBook(
+        bookId: String,
+        gradeFilter: Set<HadithGradeCategory> = emptySet(),
+    ): Int {
+        if (gradeFilter.isEmpty()) {
+            return dao.getHadithCountForBook(bookId)
+        }
+
+        val args = gradeFilter.toQueryArgs()
+        return dao.getHadithCountForBookFiltered(
+            bookId = bookId,
+            gradeIds = args.gradeIds,
+            hasGradeFilter = args.hasGradeFilter,
+            includeUngraded = args.includeUngraded,
+        )
+    }
+
+    suspend fun getBookGradeCounts(bookId: String): Map<HadithGradeCategory, Int> {
+        val counts = mutableMapOf<HadithGradeCategory, Int>()
+
+        HadithGradeCategory.entries.forEach { category ->
+            val count = if (category == HadithGradeCategory.UNGRADED) {
+                dao.getBookUngradedCount(bookId)
+            } else {
+                dao.getHadithCountForBookFiltered(
+                    bookId = bookId,
+                    gradeIds = category.gradeIds.toList(),
+                    hasGradeFilter = true,
+                    includeUngraded = false,
+                )
+            }
+            counts[category] = count
+        }
+
+        return counts
     }
 
     suspend fun getChaptersForBook(bookId: String, langCode: String): List<ChapterWithTranslation> {

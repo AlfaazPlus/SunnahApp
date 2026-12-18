@@ -121,7 +121,7 @@ private fun RowScope.HadithCollectionItem(
 ) {
     Surface(
         modifier = Modifier.weight(1f),
-        color = colorScheme.surfaceContainer.alpha(0.9f),
+        color = colorScheme.surfaceContainerLow,
         shape = shapes.medium,
         border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.1f)),
         onClick = onClick,

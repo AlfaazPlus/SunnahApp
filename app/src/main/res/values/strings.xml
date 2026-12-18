@@ -376,6 +376,13 @@
     <string name="hadith_grade_shadh_maqtu">Shadh Maqtu\'</string>
     <string name="hadith_grade_shadh_maqtu_desc">Irregular narration from a Tabi‘i</string>
 
+    <string name="hadith_grade_other">Other</string>
+    <string name="hadith_grade_ungraded">Not graded</string>
+    <string name="reader_grade_filter_title">Filter by grading</string>
+    <string name="reader_grade_filter_note">Matches hadiths with at least one scholarly grading in the selected categories. Scholars may differ on a narration.</string>
+    <string name="reader_grade_filter_empty">No hadiths match the selected grading filters in this book.</string>
+    <string name="clear_filter">Clear filter</string>
+
     <string name="msgUpdateAvailable">UPDATE AVAILABLE! Please update the app to get the latest features.</string>
     <string name="msgUpdateAvailable4Dialog">UPDATE AVAILABLE!\nPlease update the app.</string>
     <string name="msgUpdateAvailable2Continue">UPDATE REQUIRED!\nPlease update the app to continue.</string>

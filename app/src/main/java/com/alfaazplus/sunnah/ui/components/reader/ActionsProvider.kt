@@ -25,7 +25,7 @@ import com.alfaazplus.sunnah.ui.models.QuranReference
 
 data class HadithReferenceRequest(
     val hadithId: String,
-    val gradeText: HadithGradeText? = null,
+    val gradeInfo: HadithGradeText? = null,
 )
 
 data class HadithActions(
@@ -72,7 +72,7 @@ fun ActionsProvider(
             onNumberReferenceRequest = { id, gradeText ->
                 activeNumberReference = HadithReferenceRequest(
                     hadithId = id,
-                    gradeText = gradeText,
+                    gradeInfo = gradeText,
                 )
             },
             onQuickReferenceRequest = { id ->
@@ -100,8 +100,7 @@ fun ActionsProvider(
         content()
 
         HadithReferenceSheet(
-            hadithId = activeNumberReference?.hadithId,
-            gradeInfo = activeNumberReference?.gradeText,
+            request = activeNumberReference,
         ) {
             activeNumberReference = null
         }

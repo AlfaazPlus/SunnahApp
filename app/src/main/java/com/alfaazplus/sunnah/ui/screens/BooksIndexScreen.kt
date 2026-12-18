@@ -187,7 +187,7 @@ private fun ScreenContent(
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(columnCount),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 128.dp),
         ) {
@@ -241,7 +241,7 @@ private fun ScreenContent(
 
             item(key = BOOK_SEARCH_GRID_KEY, span = { GridItemSpan(maxLineSpan) }) {
                 SearchTextField(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp),
                     placeholder = stringResource(R.string.search_book),
                     value = searchQuery,
                     onValueChange = onSearchQueryChange,

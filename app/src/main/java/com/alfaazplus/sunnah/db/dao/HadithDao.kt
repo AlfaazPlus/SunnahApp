@@ -185,6 +185,30 @@ interface HadithDao {
     @Query(
         """
             SELECT COUNT(*)
+            FROM hadiths AS h
+            WHERE h.book_id = :bookId
+                AND (
+                    (:hasGradeFilter = 1 AND EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = h.id AND g.grade_id IN (:gradeIds)
+                    ))
+                    OR (:includeUngraded = 1 AND NOT EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = h.id
+                    ))
+                )
+        """
+    )
+    suspend fun getHadithCountForBookFiltered(
+        bookId: String,
+        gradeIds: List<String>,
+        hasGradeFilter: Boolean,
+        includeUngraded: Boolean,
+    ): Int
+
+    @Query(
+        """
+            SELECT COUNT(*)
             FROM hadiths
             WHERE book_id = :bookId
                 AND urn < (
@@ -197,12 +221,139 @@ interface HadithDao {
     )
     suspend fun getHadithOffsetInBook(bookId: String, hadithId: String): Int
 
+    @Query(
+        """
+            SELECT COUNT(*)
+            FROM hadiths AS h
+            WHERE h.book_id = :bookId
+                AND h.urn < (
+                    SELECT urn
+                    FROM hadiths
+                    WHERE id = :hadithId
+                    LIMIT 1
+                )
+                AND (
+                    (:hasGradeFilter = 1 AND EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = h.id AND g.grade_id IN (:gradeIds)
+                    ))
+                    OR (:includeUngraded = 1 AND NOT EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = h.id
+                    ))
+                )
+        """
+    )
+    suspend fun getHadithOffsetInBookFiltered(
+        bookId: String,
+        hadithId: String,
+        gradeIds: List<String>,
+        hasGradeFilter: Boolean,
+        includeUngraded: Boolean,
+    ): Int
+
     @Query("SELECT * FROM hadiths WHERE book_id = :bookId ORDER BY urn LIMIT :limit OFFSET :offset")
     suspend fun getHadithsForBookPage(
         bookId: String,
         limit: Int,
         offset: Int,
     ): List<HadithEntity>
+
+    @Query(
+        """
+            SELECT h.*
+            FROM hadiths AS h
+            WHERE h.book_id = :bookId
+                AND (
+                    (:hasGradeFilter = 1 AND EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = h.id AND g.grade_id IN (:gradeIds)
+                    ))
+                    OR (:includeUngraded = 1 AND NOT EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = h.id
+                    ))
+                )
+            ORDER BY h.urn
+            LIMIT :limit OFFSET :offset
+        """
+    )
+    suspend fun getHadithsForBookPageFiltered(
+        bookId: String,
+        limit: Int,
+        offset: Int,
+        gradeIds: List<String>,
+        hasGradeFilter: Boolean,
+        includeUngraded: Boolean,
+    ): List<HadithEntity>
+
+    @Query(
+        """
+            SELECT EXISTS(
+                SELECT 1
+                FROM hadiths AS h
+                WHERE h.id = :hadithId
+                    AND h.book_id = :bookId
+                    AND (
+                        (:hasGradeFilter = 1 AND EXISTS (
+                            SELECT 1 FROM hadith_grades AS g
+                            WHERE g.hadith_id = h.id AND g.grade_id IN (:gradeIds)
+                        ))
+                        OR (:includeUngraded = 1 AND NOT EXISTS (
+                            SELECT 1 FROM hadith_grades AS g
+                            WHERE g.hadith_id = h.id
+                        ))
+                    )
+            )
+        """
+    )
+    suspend fun hadithMatchesGradeFilter(
+        bookId: String,
+        hadithId: String,
+        gradeIds: List<String>,
+        hasGradeFilter: Boolean,
+        includeUngraded: Boolean,
+    ): Boolean
+
+    @Query(
+        """
+            SELECT
+                hadiths.id AS hadithId,
+                hadiths.book_id AS bookId,
+                hadiths.number AS number
+            FROM hadiths
+            WHERE hadiths.book_id = :bookId
+                AND (
+                    (:hasGradeFilter = 1 AND EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = hadiths.id AND g.grade_id IN (:gradeIds)
+                    ))
+                    OR (:includeUngraded = 1 AND NOT EXISTS (
+                        SELECT 1 FROM hadith_grades AS g
+                        WHERE g.hadith_id = hadiths.id
+                    ))
+                )
+            ORDER BY hadiths.urn
+        """
+    )
+    suspend fun getHadithNavigationItemsForBookFiltered(
+        bookId: String,
+        gradeIds: List<String>,
+        hasGradeFilter: Boolean,
+        includeUngraded: Boolean,
+    ): List<HadithNavigationItem>
+
+    @Query(
+        """
+            SELECT COUNT(*)
+            FROM hadiths AS h
+            WHERE h.book_id = :bookId
+                AND NOT EXISTS (
+                    SELECT 1 FROM hadith_grades AS g WHERE g.hadith_id = h.id
+                )
+        """
+    )
+    suspend fun getBookUngradedCount(bookId: String): Int
 
     @Query("SELECT * FROM chapters WHERE book_id = :bookId")
     suspend fun getChaptersForBook(bookId: String): List<ChapterEntity>

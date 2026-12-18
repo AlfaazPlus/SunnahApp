@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -31,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,11 +43,13 @@ import com.alfaazplus.sunnah.db.entities.v2.HadithReferenceType
 import com.alfaazplus.sunnah.helpers.HadithGradeText
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
+import com.alfaazplus.sunnah.ui.components.reader.HadithReferenceRequest
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.copyToClipboard
 import com.alfaazplus.sunnah.ui.utils.message.MessageUtils
 import com.alfaazplus.sunnah.ui.viewModels.AppViewModel
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val COPY_FEEDBACK_DURATION_MS = 1500L
 
@@ -61,22 +63,20 @@ private val referenceDisplayOrder = listOf(
     HadithReferenceType.US_MSA_REFERENCE,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HadithReferenceSheet(
-    hadithId: String?,
-    gradeInfo: HadithGradeText? = null,
+    request: HadithReferenceRequest?,
     onClose: () -> Unit,
 ) {
     BottomSheet(
-        isOpen = hadithId != null,
+        isOpen = request != null,
         onDismiss = onClose,
         title = stringResource(R.string.hadith_references),
     ) {
-        if (hadithId != null) {
+        if (request != null) {
             Content(
-                hadithId = hadithId,
-                gradeInfo = gradeInfo,
+                hadithId = request.hadithId,
+                gradeInfo = request.gradeInfo,
             )
         }
     }
@@ -88,7 +88,10 @@ private fun Content(
     gradeInfo: HadithGradeText?,
     appVm: AppViewModel = hiltViewModel(),
 ) {
-    val references by produceState<List<HadithReferenceEntity>?>(null, hadithId) {
+    val references by produceState<List<HadithReferenceEntity>?>(
+        null,
+        hadithId
+    ) {
         val raw = appVm.repo.dao.getReferencesForHadith(hadithId)
         value = referenceDisplayOrder.mapNotNull { type ->
             raw.firstOrNull { it.type == type }
@@ -96,11 +99,12 @@ private fun Content(
     }
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     var copiedType by remember(hadithId) { mutableStateOf<HadithReferenceType?>(null) }
 
     LaunchedEffect(copiedType) {
         if (copiedType != null) {
-            delay(COPY_FEEDBACK_DURATION_MS)
+            delay(COPY_FEEDBACK_DURATION_MS.milliseconds)
             copiedType = null
         }
     }
@@ -117,6 +121,7 @@ private fun Content(
 
         else -> {
             SelectionContainer {
+
                 Column(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
@@ -161,7 +166,7 @@ private fun Content(
                                             copiedType = ref.type
                                             MessageUtils.showClipboardMessage(
                                                 context,
-                                                context.getString(R.string.copied_to_clipboard),
+                                                resources.getString(R.string.copied_to_clipboard),
                                             )
                                         }
                                     },
@@ -220,7 +225,10 @@ private fun ReferenceRow(
                     text = title,
                     style = typography.labelMedium,
                     color = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(
+                        1f,
+                        fill = false
+                    ),
                 )
 
                 if (isDeprecated) {
