@@ -466,7 +466,7 @@
     <!-- Localized UI and system labels -->
     <string name="share_via">এর মাধ্যমে শেয়ার করুন</string>
     <string name="indexing_hadith_data">হাদিসের তথ্য সূচিবদ্ধ করা হচ্ছে</string>
-    <string name="reader_book_number">বই %1$d</string>
+    <string name="reader_book_number">বই %1$s</string>
     <string name="organizing_collection">%1$s সাজানো হচ্ছে…</string>
     <string name="hadith_setup_storage_full">হাদিস ডেটাবেস সেট আপ করার জন্য পর্যাপ্ত স্টোরেজ নেই।</string>
 

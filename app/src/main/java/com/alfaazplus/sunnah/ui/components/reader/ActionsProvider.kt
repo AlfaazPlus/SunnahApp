@@ -23,11 +23,16 @@ import com.alfaazplus.sunnah.ui.components.reader.dialogs.QuickReferenceData
 import com.alfaazplus.sunnah.ui.helpers.NavigationHelper
 import com.alfaazplus.sunnah.ui.models.QuranReference
 
+data class HadithReferenceRequest(
+    val hadithId: String,
+    val gradeText: HadithGradeText? = null,
+)
+
 data class HadithActions(
     val onHadithOption: (hadithId: String) -> Unit,
     val onAddToCollectionRequest: (hadithId: String) -> Unit,
     val onBookmarkViewerRequest: (BookmarkViewerData) -> Unit,
-    val onNumberReferenceRequest: (hadithId: String) -> Unit,
+    val onNumberReferenceRequest: (hadithId: String, gradeText: HadithGradeText?) -> Unit,
     val onQuickReferenceRequest: (hadithId: String) -> Unit,
     val onQuranReferenceRequest: (QuranReference) -> Unit,
     val showGradeInfo: (gradeText: HadithGradeText) -> Unit,
@@ -45,7 +50,7 @@ fun ActionsProvider(
     val context = LocalContext.current
 
     var showNoQuranAppBottomSheet by rememberSaveable { mutableStateOf(false) }
-    var activeNumberReferenceHadithId by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeNumberReference by remember { mutableStateOf<HadithReferenceRequest?>(null) }
     var activeHadithMenuId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeGradeInfo by remember { mutableStateOf<HadithGradeText?>(null) }
     var activeNarratorsChainHadithId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -64,8 +69,11 @@ fun ActionsProvider(
             onBookmarkViewerRequest = {
                 bookmarkViewerData = it
             },
-            onNumberReferenceRequest = {
-                activeNumberReferenceHadithId = it
+            onNumberReferenceRequest = { id, gradeText ->
+                activeNumberReference = HadithReferenceRequest(
+                    hadithId = id,
+                    gradeText = gradeText,
+                )
             },
             onQuickReferenceRequest = { id ->
                 activeQuickReference = QuickReferenceData(hadithIds = listOf(id))
@@ -91,8 +99,11 @@ fun ActionsProvider(
     ) {
         content()
 
-        HadithReferenceSheet(activeNumberReferenceHadithId) {
-            activeNumberReferenceHadithId = null
+        HadithReferenceSheet(
+            hadithId = activeNumberReference?.hadithId,
+            gradeInfo = activeNumberReference?.gradeText,
+        ) {
+            activeNumberReference = null
         }
 
         HadithGradeInfoSheet(activeGradeInfo) {

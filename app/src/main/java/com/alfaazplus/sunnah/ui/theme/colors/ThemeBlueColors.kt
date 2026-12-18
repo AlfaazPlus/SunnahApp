@@ -53,7 +53,7 @@ class ThemeBlueColors : BaseColors() {
             tertiaryContainer = Color(0xFF593D5A),
             onTertiaryContainer = Color(0xFFFDD7FA),
             error = Color(0xFFFFB4AB),
-            onError = Color(0xFFFFFFFF),
+            onError = Color(0xFF690005),
             errorContainer = Color(0xFF93000A),
             onErrorContainer = Color(0xFFFFDAD6),
             background = Color(0xFF101016),

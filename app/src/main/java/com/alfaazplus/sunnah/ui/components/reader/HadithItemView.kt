@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.LocalNavHostController
@@ -60,7 +61,6 @@ import com.alfaazplus.sunnah.ui.models.HadithChapterUi
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.theme.tightTextStyle
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 
@@ -123,8 +123,6 @@ fun HadithItemView(
                 }
             }
         }
-
-        HadithGrade(hadithUi)
     }
 }
 
@@ -350,92 +348,126 @@ private fun HadithActionBar(
             .fillMaxWidth()
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (actionBarMode == HadithActionBarMode.Full) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (actionBarMode == HadithActionBarMode.Full) {
+                SimpleTooltip(
+                    text = stringResource(R.string.hadith_options)
+                ) {
+                    IconButton(
+                        modifier = Modifier
+                            .padding(0.dp)
+                            .size(32.dp),
+                        onClick = {
+                            actions.onHadithOption(hadithUi.hadithId)
+                        },
+                    ) {
+                        Icon(
+                            modifier = Modifier.padding(6.dp),
+                            painter = painterResource(R.drawable.ic_ellipsis_vertical),
+                            contentDescription = stringResource(R.string.hadith_options),
+                        )
+                    }
+                }
+            }
+
             SimpleTooltip(
-                text = stringResource(R.string.hadith_options)
+                text = stringResource(R.string.desc_narrators_chain)
             ) {
                 IconButton(
+                    enabled = hadithUi.hasNarratorsChain,
                     modifier = Modifier
                         .padding(0.dp)
                         .size(32.dp),
                     onClick = {
-                        actions.onHadithOption(hadithUi.hadithId)
+                        actions.showNarratorsChain(hadithUi.hadithId)
                     },
                 ) {
                     Icon(
                         modifier = Modifier.padding(6.dp),
-                        painter = painterResource(R.drawable.ic_ellipsis_vertical),
-                        contentDescription = stringResource(R.string.hadith_options),
+                        painter = painterResource(R.drawable.ic_users),
+                        contentDescription = stringResource(R.string.desc_narrators_chain),
                     )
                 }
             }
-        }
 
-        SimpleTooltip(
-            text = stringResource(R.string.desc_narrators_chain)
-        ) {
-            IconButton(
-                enabled = hadithUi.hasNarratorsChain,
-                modifier = Modifier
-                    .padding(0.dp)
-                    .size(32.dp),
-                onClick = {
-                    actions.showNarratorsChain(hadithUi.hadithId)
-                },
+            SimpleTooltip(
+                text = stringResource(R.string.related_hadiths)
             ) {
-                Icon(
-                    modifier = Modifier.padding(6.dp),
-                    painter = painterResource(R.drawable.ic_users),
-                    contentDescription = stringResource(R.string.desc_narrators_chain),
-                )
+                IconButton(
+                    enabled = hadithUi.hasRelatedHadiths,
+                    modifier = Modifier
+                        .padding(0.dp)
+                        .size(32.dp),
+                    onClick = {
+                        navController.safeNavigate(Routes.RELATED_HADITHS.arg(hadithUi.hadithId))
+                    },
+                ) {
+                    Icon(
+                        modifier = Modifier.padding(6.dp),
+                        painter = painterResource(R.drawable.ic_book_copy),
+                        contentDescription = stringResource(R.string.related_hadiths),
+                    )
+                }
             }
+
         }
 
-        SimpleTooltip(
-            text = stringResource(R.string.related_hadiths)
-        ) {
-            IconButton(
-                enabled = hadithUi.hasRelatedHadiths,
-                modifier = Modifier
-                    .padding(0.dp)
-                    .size(32.dp),
-                onClick = {
-                    navController.safeNavigate(Routes.RELATED_HADITHS.arg(hadithUi.hadithId))
-                },
-            ) {
-                Icon(
-                    modifier = Modifier.padding(6.dp),
-                    painter = painterResource(R.drawable.ic_book_copy),
-                    contentDescription = stringResource(R.string.related_hadiths),
-                )
-            }
-        }
-
-        Spacer(
-            modifier = Modifier.weight(1f)
+        HadithNumberReferenceCard(
+            hadithUi = hadithUi,
+            modifier = Modifier
+                .padding(start = 10.dp)
+                .weight(1f, fill = false),
         )
+    }
 
+}
+
+@Composable
+fun HadithNumberReferenceCard(
+    hadithUi: ReaderLayoutItem.HadithUI,
+    modifier: Modifier = Modifier,
+) {
+    val actions = LocalHadithActions.current
+    val gradeText = hadithUi.gradeText
+    val accent = gradeText?.colors?.first
+
+    SimpleTooltip(
+        text = gradeText?.label ?: stringResource(R.string.hadith_references),
+    ) {
         Card(
+            modifier = modifier,
             shape = MaterialTheme.shapes.small,
             colors = CardDefaults.cardColors(
-                containerColor = colorScheme.surfaceBright,
-                contentColor = colorScheme.onSurface,
+                containerColor = accent?.alpha(0.12f) ?: colorScheme.surfaceContainer,
+                contentColor = accent ?: colorScheme.onSurface,
             ),
-            onClick = { actions.onNumberReferenceRequest(hadithUi.hadithId) },
+            onClick = {
+                actions.onNumberReferenceRequest(
+                    hadithUi.hadithId,
+                    gradeText,
+                )
+            },
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(
                     horizontal = 10.dp,
-                    vertical = 5.dp
+                    vertical = 5.dp,
                 ),
             ) {
                 Text(
                     hadithUi.visibleNumbering,
+                    modifier = Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
                 Icon(
@@ -446,38 +478,31 @@ private fun HadithActionBar(
             }
         }
     }
-
 }
 
-
 @Composable
-fun HadithGrade(hadithUi: ReaderLayoutItem.HadithUI) {
+fun HadithGradeIconButton(hadithUi: ReaderLayoutItem.HadithUI) {
     val gradeText = hadithUi.gradeText ?: return
     val actions = LocalHadithActions.current
-    val hasDescriptions = gradeText.descriptions.isNotEmpty()
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .clickable(enabled = hasDescriptions) {
-                actions.showGradeInfo(gradeText)
-            }
-            .padding(vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    SimpleTooltip(
+        text = gradeText.label,
     ) {
-        Text(
-            gradeText.label,
-            style = MaterialTheme.typography.labelMedium.merge(tightTextStyle),
-            color = gradeText.colors.first,
-        )
-        if (hasDescriptions) {
+        IconButton(
+            modifier = Modifier
+                .padding(0.dp)
+                .size(32.dp),
+            onClick = {
+                actions.showGradeInfo(gradeText)
+            },
+        ) {
             Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
+                modifier = Modifier.padding(6.dp),
+                painter = painterResource(R.drawable.badge_check),
                 tint = gradeText.colors.first,
-                modifier = Modifier.size(14.dp),
+                contentDescription = gradeText.label,
             )
         }
     }
 }
+

@@ -422,7 +422,7 @@
     <!-- Localized UI and system labels -->
     <string name="share_via">Share via</string>
     <string name="indexing_hadith_data">Indexing hadith data</string>
-    <string name="reader_book_number">Book %1$d</string>
+    <string name="reader_book_number">Book %1$s</string>
     <string name="organizing_collection">Organizing %1$s…</string>
     <string name="hadith_setup_storage_full">Not enough storage space to set up hadith database.</string>
 </resources>

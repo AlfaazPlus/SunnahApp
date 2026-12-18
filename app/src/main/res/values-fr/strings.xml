@@ -466,7 +466,7 @@
     <!-- Localized UI and system labels -->
     <string name="share_via">Partager via</string>
     <string name="indexing_hadith_data">Indexation des données de hadith</string>
-    <string name="reader_book_number">Livre %1$d</string>
+    <string name="reader_book_number">Livre %1$s</string>
     <string name="organizing_collection">Organisation de %1$s…</string>
     <string name="hadith_setup_storage_full">Espace de stockage insuffisant pour configurer la base de données des hadiths.</string>
 

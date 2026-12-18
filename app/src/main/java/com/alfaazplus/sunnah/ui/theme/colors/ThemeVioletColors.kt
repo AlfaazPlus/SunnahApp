@@ -53,7 +53,7 @@ class ThemeVioletColors : BaseColors() {
             tertiaryContainer = Color(0xFF593090),
             onTertiaryContainer = Color(0xFFEDDCFF),
             error = Color(0xFFFFB4AB),
-            onError = Color(0xFFFFFFFF),
+            onError = Color(0xFF690005),
             errorContainer = Color(0xFF93000A),
             onErrorContainer = Color(0xFFFFDAD6),
             background = Color(0xFF17111D),

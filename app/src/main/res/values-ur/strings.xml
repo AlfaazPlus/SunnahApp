@@ -478,7 +478,7 @@
     <!-- Localized UI and system labels -->
     <string name="share_via">اس کے ذریعے شیئر کریں</string>
     <string name="indexing_hadith_data">حدیث کا ڈیٹا انڈیکس کیا جا رہا ہے</string>
-    <string name="reader_book_number">کتاب %1$d</string>
+    <string name="reader_book_number">کتاب %1$s</string>
     <string name="organizing_collection">%1$s ترتیب دیا جا رہا ہے…</string>
     <string name="hadith_setup_storage_full">حدیث ڈیٹابیس سیٹ اپ کرنے کے لیے اسٹوریج کی جگہ ناکافی ہے۔</string>
 

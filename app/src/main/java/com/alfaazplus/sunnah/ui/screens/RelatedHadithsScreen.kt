@@ -1,6 +1,10 @@
 package com.alfaazplus.sunnah.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +16,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -31,13 +40,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -59,7 +67,8 @@ import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
-import com.alfaazplus.sunnah.ui.components.reader.HadithGrade
+import com.alfaazplus.sunnah.ui.components.reader.HadithGradeIconButton
+import com.alfaazplus.sunnah.ui.components.reader.HadithNumberReferenceCard
 import com.alfaazplus.sunnah.ui.components.reader.HadithText
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.NarratorsChainList
@@ -75,15 +84,16 @@ import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
 import com.alfaazplus.sunnah.ui.utils.text.TextBuilderParams
 import com.alfaazplus.sunnah.ui.viewModels.AppViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class RelatedHadithsData(
     val target: ReaderLayoutItem.HadithUI?,
     val related: List<ReaderLayoutItem.HadithUI>,
+    val narrators: List<Scholar>,
 )
 
-private val HeaderMaxHeight = 220.dp
-private val HeaderMinHeight = 64.dp
+private val HeaderMaxHeight = 156.dp
 
 @Composable
 fun RelatedHadithsScreen(
@@ -132,7 +142,12 @@ private fun RelatedHadithsContent(
         }
     }
 
-    var selectedTab by rememberSaveable(hadithId) { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(pageCount = { 2 })
+    val selectedTab = pagerState.currentPage
+    val coroutineScope = rememberCoroutineScope()
+    val relatedListState = rememberLazyListState()
+    val narratorsListState = rememberLazyListState()
+
     val data by produceState<RelatedHadithsData?>(
         null,
         hadithId,
@@ -152,33 +167,25 @@ private fun RelatedHadithsContent(
                 params
             )
             val itemsById = items.associateBy { it.hadithId }
+            val narrators = appVm.repo.getNarratorsOfHadith(hadithId)
             RelatedHadithsData(
                 target = itemsById[hadithId],
                 related = ids
                     .drop(1)
                     .mapNotNull(itemsById::get),
+                narrators = narrators,
             )
-        }
-    }
-
-    val narrators by produceState<List<Scholar>?>(
-        null,
-        hadithId,
-        selectedTab,
-        appVm,
-    ) {
-        if (selectedTab == 1) {
-            value = withContext(Dispatchers.IO) {
-                appVm.repo.getNarratorsOfHadith(hadithId)
-            }
         }
     }
 
     val headerCollapseOffsetPx = remember(hadithId) { mutableFloatStateOf(0f) }
     val collapseRangePx = with(LocalDensity.current) {
-        (HeaderMaxHeight - HeaderMinHeight).toPx()
+        HeaderMaxHeight.toPx()
     }
-    val headerScrollConnection = remember(collapseRangePx, headerCollapseOffsetPx) {
+    val headerScrollConnection = remember(
+        collapseRangePx,
+        headerCollapseOffsetPx
+    ) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (available.y >= 0f) return Offset.Zero
@@ -220,7 +227,15 @@ private fun RelatedHadithsContent(
                         Text(
                             it,
                             style = typography.titleMedium,
+                            modifier = Modifier.clickable {
+                                headerCollapseOffsetPx.floatValue = 0f
+                            },
                         )
+                    }
+                },
+                actions = {
+                    data?.target?.let {
+                        HadithGradeIconButton(it)
                     }
                 },
             )
@@ -244,22 +259,47 @@ private fun RelatedHadithsContent(
                         headerCollapseOffsetPx
                     )
 
+                    val tabDragState = rememberDraggableState { delta ->
+                        headerCollapseOffsetPx.floatValue = (headerCollapseOffsetPx.floatValue - delta).coerceIn(
+                            0f,
+                            collapseRangePx
+                        )
+                    }
+                    val relatedCount = data!!.related.size
+                    val narratorsCount = data!!.narrators.size
+
                     SecondaryTabRow(
                         selectedTabIndex = selectedTab,
                         containerColor = colorScheme.surfaceContainer,
+                        divider = {
+                            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.6f))
+                        },
+                        modifier = Modifier.draggable(
+                            orientation = Orientation.Vertical,
+                            state = tabDragState,
+                        ),
                     ) {
                         Tab(
                             selected = selectedTab == 0,
                             onClick = {
-                                selectedTab = 0
-                                headerCollapseOffsetPx.floatValue = 0f
+                                if (selectedTab == 0) {
+                                    headerCollapseOffsetPx.floatValue = 0f
+                                    coroutineScope.launch {
+                                        relatedListState.animateScrollToItem(0)
+                                    }
+                                } else {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(0)
+                                    }
+                                }
                             },
                             selectedContentColor = colorScheme.primary,
-                            unselectedContentColor = colorScheme.onSurface,
+                            unselectedContentColor = colorScheme.onSurfaceVariant,
                             text = {
-                                Text(
-                                    text = stringResource(R.string.related_hadiths),
-                                    style = typography.labelLarge,
+                                TabLabelWithCount(
+                                    label = stringResource(R.string.related_hadiths),
+                                    count = relatedCount,
+                                    selected = selectedTab == 0,
                                 )
                             },
                         )
@@ -267,46 +307,85 @@ private fun RelatedHadithsContent(
                         Tab(
                             selected = selectedTab == 1,
                             onClick = {
-                                selectedTab = 1
-                                headerCollapseOffsetPx.floatValue = 0f
+                                if (selectedTab == 1) {
+                                    headerCollapseOffsetPx.floatValue = 0f
+                                    coroutineScope.launch {
+                                        narratorsListState.animateScrollToItem(0)
+                                    }
+                                } else {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(1)
+                                    }
+                                }
                             },
                             selectedContentColor = colorScheme.primary,
-                            unselectedContentColor = colorScheme.onSurface,
+                            unselectedContentColor = colorScheme.onSurfaceVariant,
                             text = {
-                                Text(
-                                    text = stringResource(R.string.narrators_chain),
-                                    style = typography.labelLarge,
+                                TabLabelWithCount(
+                                    label = stringResource(R.string.narrators_chain),
+                                    count = narratorsCount,
+                                    selected = selectedTab == 1,
                                 )
                             },
                         )
                     }
 
-                    when (selectedTab) {
-                        0 -> Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .nestedScroll(headerScrollConnection),
-                        ) {
-                            RelatedHadithList(
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .nestedScroll(headerScrollConnection),
+                    ) { page ->
+                        when (page) {
+                            0 -> RelatedHadithList(
                                 hadiths = data!!.related,
+                                listState = relatedListState,
                                 modifier = Modifier.fillMaxSize(),
                             )
-                        }
 
-                        else -> Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .nestedScroll(headerScrollConnection),
-                        ) {
-                            NarratorsTab(
-                                narrators,
-                                Modifier.fillMaxSize(),
+                            else -> NarratorsTab(
+                                narrators = data!!.narrators,
+                                listState = narratorsListState,
+                                modifier = Modifier.fillMaxSize(),
                             )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TabLabelWithCount(
+    label: String,
+    count: Int,
+    selected: Boolean,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            style = typography.labelLarge,
+        )
+
+        Text(
+            text = count.toString(),
+            style = typography.labelSmall,
+            color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .clip(shapes.small)
+                .background(
+                    if (selected) colorScheme.primary.alpha(0.12f)
+                    else colorScheme.surfaceContainerHighest,
+                )
+                .padding(
+                    horizontal = 6.dp,
+                    vertical = 1.dp
+                ),
+        )
     }
 }
 
@@ -320,41 +399,65 @@ private fun Header(
 
     val scrollState = rememberScrollState()
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val maxHeight = (HeaderMaxHeight - collapseOffsetPx.floatValue.toDp())
                     .roundToPx()
-                    .coerceIn(constraints.minHeight, constraints.maxHeight)
+                    .coerceIn(
+                        constraints.minHeight,
+                        constraints.maxHeight
+                    )
                 val placeable = measurable.measure(constraints.copy(maxHeight = maxHeight))
-                layout(placeable.width, placeable.height) {
-                    placeable.place(0, 0)
+                layout(
+                    placeable.width,
+                    placeable.height
+                ) {
+                    placeable.place(
+                        0,
+                        0
+                    )
                 }
             }
             .clipToBounds()
-            .background(colorScheme.surfaceContainer)
+            .background(colorScheme.surfaceContainer),
     ) {
-        SelectionContainer {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalFadingEdge(scrollState)
-                    .verticalScroll(scrollState)
-                    .padding(16.dp),
-            ) {
-                HadithText(
-                    text = text,
-                    shouldTrim = false,
+        Box(
+            modifier = Modifier
+                .weight(
+                    1f,
+                    fill = false
                 )
+                .fillMaxWidth(),
+        ) {
+            SelectionContainer {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalFadingEdge(scrollState)
+                        .verticalScroll(scrollState)
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 12.dp,
+                        ),
+                ) {
+                    HadithText(
+                        text = text,
+                        shouldTrim = false,
+                    )
+                }
             }
         }
+
+        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.5f))
     }
 }
 
 @Composable
 private fun RelatedHadithList(
     hadiths: List<ReaderLayoutItem.HadithUI>,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     if (hadiths.isEmpty()) {
@@ -368,8 +471,8 @@ private fun RelatedHadithList(
     val navController = LocalNavHostController.current
 
     LazyColumn(
+        state = listState,
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 120.dp),
     ) {
         items(
@@ -402,19 +505,28 @@ private fun RelatedHadithCard(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (hadithUi.showDivider) Modifier.bottomBorder(color = colorScheme.outline.alpha(0.5f))
+                if (hadithUi.showDivider) Modifier.bottomBorder(color = colorScheme.outlineVariant.alpha(0.6f))
                 else Modifier
             )
-            .padding(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            HadithNumberReferenceCard(
+                hadithUi = hadithUi,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+
+            Spacer(
+                modifier = Modifier.weight(1f)
+            )
+
             SimpleTooltip(
                 text = stringResource(R.string.desc_narrators_chain)
             ) {
@@ -430,39 +542,8 @@ private fun RelatedHadithCard(
                     Icon(
                         modifier = Modifier.padding(6.dp),
                         painter = painterResource(R.drawable.ic_users),
+                        tint = colorScheme.onSurfaceVariant,
                         contentDescription = stringResource(R.string.desc_narrators_chain),
-                    )
-                }
-            }
-
-            Spacer(
-                modifier = Modifier.weight(1f)
-            )
-
-            Card(
-                shape = shapes.small,
-                colors = CardDefaults.cardColors(
-                    containerColor = colorScheme.surfaceBright,
-                ),
-                onClick = { actions.onNumberReferenceRequest(hadithUi.hadithId) },
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(
-                        horizontal = 10.dp,
-                        vertical = 5.dp
-                    ),
-                ) {
-                    Text(
-                        hadithUi.visibleNumbering,
-                        style = typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-
-                    Icon(
-                        modifier = Modifier.size(14.dp),
-                        painter = painterResource(R.drawable.ic_chevron_down),
-                        contentDescription = null,
                     )
                 }
             }
@@ -482,6 +563,7 @@ private fun RelatedHadithCard(
                     ),
                     text = stringResource(R.string.read_hadith),
                     style = typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
                 )
             }
         }
@@ -489,7 +571,7 @@ private fun RelatedHadithCard(
         SelectionContainer {
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!hadithUi.parsedTranslationText.isNullOrEmpty()) {
                     HadithText(
@@ -507,25 +589,28 @@ private fun RelatedHadithCard(
                 }
             }
         }
-
-        HadithGrade(hadithUi)
     }
 }
 
 @Composable
-private fun NarratorsTab(narrators: List<Scholar>?, modifier: Modifier = Modifier) {
-    when {
-        narrators == null -> LoadingState(modifier)
-        narrators.isEmpty() -> EmptyState(
+private fun NarratorsTab(
+    narrators: List<Scholar>,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    if (narrators.isEmpty()) {
+        EmptyState(
             stringResource(R.string.no_narrators_found),
             modifier
         )
-
-        else -> NarratorsChainList(
-            narrators,
-            modifier
-        )
+        return
     }
+
+    NarratorsChainList(
+        narrators = narrators,
+        modifier = modifier,
+        listState = listState,
+    )
 }
 
 @Composable

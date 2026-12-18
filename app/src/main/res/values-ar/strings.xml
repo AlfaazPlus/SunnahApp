@@ -467,7 +467,7 @@
     <!-- Localized UI and system labels -->
     <string name="share_via">مشاركة عبر</string>
     <string name="indexing_hadith_data">جارٍ فهرسة بيانات الحديث</string>
-    <string name="reader_book_number">الكتاب %1$d</string>
+    <string name="reader_book_number">الكتاب %1$s</string>
     <string name="organizing_collection">جارٍ تنظيم %1$s…</string>
     <string name="hadith_setup_storage_full">لا توجد مساحة تخزين كافية لإعداد قاعدة بيانات الحديث.</string>
 

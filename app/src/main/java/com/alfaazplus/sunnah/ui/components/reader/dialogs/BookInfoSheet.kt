@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,9 +22,7 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -42,10 +38,12 @@ import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.theme.fontUthmani
+import com.alfaazplus.sunnah.ui.utils.StringUtils.formatNumbering
 import com.alfaazplus.sunnah.ui.utils.preferences.HadithTextOption
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils.metadataLangCodes
 import com.alfaazplus.sunnah.ui.utils.text.buildStyledHadithAnnotatedString
+import com.alfaazplus.sunnah.ui.utils.text.textStyle
 import com.alfaazplus.sunnah.ui.utils.text.toAnnotatedString
 
 private data class BookContentBlock(
@@ -59,16 +57,15 @@ private data class BookInfoSection(
     val blocks: List<BookContentBlock>,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookInfoSheet(bwt: BookWithTranslation?, onClose: () -> Unit) {
-    ActionsProvider {
-        BottomSheet(
-            isOpen = bwt != null,
-            onDismiss = onClose,
-            title = stringResource(R.string.book_info),
-        ) {
-            if (bwt != null) {
+    BottomSheet(
+        isOpen = bwt != null,
+        onDismiss = onClose,
+        title = stringResource(R.string.book_info),
+    ) {
+        if (bwt != null) {
+            ActionsProvider {
                 Content(bwt)
             }
         }
@@ -82,52 +79,57 @@ private fun Content(bwt: BookWithTranslation) {
     val arabicSizePercent = ReaderPreferences.observeTextSizePercentArabic()
     val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
     val isSerifFontStyle = ReaderPreferences.observeIsSerifFontStyle()
+    val colors = colorScheme
+    val actions = LocalHadithActions.current
 
-    val preambleBlocks = rememberBookContentBlocks(
+    val sections = remember(
         bwt,
         translationLangCode,
         hadithTextOption,
+        colors,
+        actions,
         arabicSizePercent,
         translationSizePercent,
         isSerifFontStyle,
-        bwt::getPreamble,
-    )
-    val notesBlocks = rememberBookContentBlocks(
-        bwt,
-        translationLangCode,
-        hadithTextOption,
-        arabicSizePercent,
-        translationSizePercent,
-        isSerifFontStyle,
-        bwt::getNotes,
-    )
-    val introBlocks = rememberBookContentBlocks(
-        bwt,
-        translationLangCode,
-        hadithTextOption,
-        arabicSizePercent,
-        translationSizePercent,
-        isSerifFontStyle,
-        bwt::getIntro,
-    )
+    ) {
+        val langCodes = buildList {
+            if (hadithTextOption != HadithTextOption.ONLY_ARABIC) {
+                add(translationLangCode)
+            }
 
-    val sections = remember(preambleBlocks, notesBlocks, introBlocks) {
+            if (hadithTextOption != HadithTextOption.ONLY_TRANSLATION) {
+                add("ar")
+            }
+        }
+
+        fun buildBlocks(getter: (String) -> String?): List<BookContentBlock> {
+            return langCodes.mapNotNull { lang ->
+                getter(lang)?.takeIf { it.isNotBlank() }?.let { raw ->
+                    BookContentBlock(
+                        langCode = lang,
+                        text = buildStyledHadithAnnotatedString(
+                            text = raw,
+                            langCode = lang,
+                            colors = colors,
+                            sizePercent = if (lang == "ar") arabicSizePercent else translationSizePercent,
+                            isSerifFontStyle = isSerifFontStyle,
+                            actions = actions,
+                        ),
+                    )
+                }
+            }
+        }
+
         listOfNotNull(
-            preambleBlocks
+            buildBlocks(bwt::getPreamble)
                 .takeIf { it.isNotEmpty() }
-                ?.let {
-                    BookInfoSection(R.string.book_section_preamble, it)
-                },
-            notesBlocks
+                ?.let { BookInfoSection(R.string.book_section_preamble, it) },
+            buildBlocks(bwt::getNotes)
                 .takeIf { it.isNotEmpty() }
-                ?.let {
-                    BookInfoSection(R.string.book_section_notes, it)
-                },
-            introBlocks
+                ?.let { BookInfoSection(R.string.book_section_notes, it) },
+            buildBlocks(bwt::getIntro)
                 .takeIf { it.isNotEmpty() }
-                ?.let {
-                    BookInfoSection(R.string.book_section_intro, it)
-                },
+                ?.let { BookInfoSection(R.string.book_section_intro, it) },
         )
     }
 
@@ -136,25 +138,29 @@ private fun Content(bwt: BookWithTranslation) {
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BookInfoHeader(bwt, translationLangCode)
 
         if (sections.isEmpty()) {
             Text(
                 text = stringResource(R.string.book_no_details),
-                style = typography.bodyLarge,
+                style = typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 12.dp),
             )
         } else {
             SelectionContainer {
-                sections.forEach { section ->
-                    BookInfoSectionCard(section)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    sections.forEach { section ->
+                        BookInfoSectionCard(section)
+                    }
                 }
             }
         }
@@ -166,13 +172,13 @@ private fun Content(bwt: BookWithTranslation) {
 private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = shapes.large,
-        color = colorScheme.surfaceContainerHigh,
+        shape = shapes.medium,
+        color = colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             bwt.book.number
                 ?.takeIf { it.isNotEmpty() }
@@ -189,7 +195,7 @@ private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String
                         )
 
                         Text(
-                            text = number,
+                            text = formatNumbering(number, translationLangCode),
                             style = typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.onPrimary,
@@ -197,42 +203,45 @@ private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String
                     }
                 }
 
-            bwt
-                .getTitle("ar")
-                ?.let { arTitle ->
-                    Text(
-                        text = arTitle,
-                        style = typography.headlineSmall.copy(fontFamily = fontUthmani),
-                        color = colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-            bwt
-                .getTitle(translationLangCode)
-                ?.let { enTitle ->
-                    Text(
-                        text = enTitle.toAnnotatedString(),
-                        style = typography.titleMedium,
-                        color = colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                bwt.hadithCount
-                    ?.takeIf { it > 0 }
-                    ?.let { count ->
+                metadataLangCodes(translationLangCode).forEach { langCode ->
+                    bwt.getTitle(langCode)
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { title ->
+                            val isArabic = langCode == "ar"
+                            Text(
+                                text = title.toAnnotatedString(),
+                                style = textStyle(
+                                    langCode = langCode,
+                                    fontSize = if (isArabic) typography.headlineSmall.fontSize else typography.titleMedium.fontSize,
+                                    fontWeight = if (isArabic) FontWeight.Normal else FontWeight.Medium,
+                                ),
+                                color = if (isArabic) colorScheme.onSurface else colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                }
+            }
+
+            bwt.hadithCount
+                ?.takeIf { it > 0 }
+                ?.let { count ->
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp),
+                    ) {
                         MetadataChip(
                             label = stringResource(R.string.hadiths),
-                            value = count.toString(),
+                            value = formatNumbering(count.toString(), translationLangCode),
                         )
                     }
-            }
+                }
         }
     }
 }
@@ -244,93 +253,48 @@ private fun MetadataChip(
 ) {
     Surface(
         shape = shapes.small,
-        color = colorScheme.secondary,
+        color = colorScheme.secondaryContainer,
     ) {
         Text(
             text = "$label: $value",
             style = typography.labelMedium,
-            color = colorScheme.onSecondary,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            color = colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
         )
     }
 }
 
 @Composable
 private fun BookInfoSectionCard(section: BookInfoSection) {
-    Column(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        shape = shapes.medium,
+        color = colorScheme.surfaceContainerLow,
     ) {
-        Text(
-            text = stringResource(section.titleRes),
-            style = typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = colorScheme.primary,
-        )
-
-        HorizontalDivider(color = colorScheme.outline.alpha(0.25f))
-
-        section.blocks.forEachIndexed { index, block ->
-            if (index > 0) {
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = colorScheme.outline.alpha(0.15f))
-                Spacer(Modifier.height(8.dp))
-            }
-
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
-                text = block.text,
-                color = colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(section.titleRes),
+                style = typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
             )
-        }
-    }
-}
 
-@Composable
-private fun rememberBookContentBlocks(
-    bwt: BookWithTranslation,
-    translationLangCode: String,
-    textOption: HadithTextOption,
-    arabicSizePercent: Int,
-    translationSizePercent: Int,
-    isSerifFontStyle: Boolean,
-    getter: (String) -> String?,
-): List<BookContentBlock> {
-    val colors by rememberUpdatedState(colorScheme)
-    val actions = LocalHadithActions.current
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
 
-    return remember(
-        bwt,
-        translationLangCode,
-        textOption,
-        colors,
-        actions,
-        arabicSizePercent,
-        translationSizePercent,
-        isSerifFontStyle,
-    ) {
-        val langCodes = buildList {
-            if (textOption != HadithTextOption.ONLY_ARABIC) {
-                add(translationLangCode)
-            }
+            section.blocks.forEachIndexed { index, block ->
+                if (index > 0) {
+                    HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.2f))
+                }
 
-            if (textOption != HadithTextOption.ONLY_TRANSLATION) {
-                add("ar")
-            }
-        }
-
-        langCodes.mapNotNull { lang ->
-            getter(lang)?.let { raw ->
-                BookContentBlock(
-                    langCode = lang,
-                    text = buildStyledHadithAnnotatedString(
-                        text = raw,
-                        langCode = lang,
-                        colors = colors,
-                        sizePercent = if (lang == "ar") arabicSizePercent else translationSizePercent,
-                        isSerifFontStyle = isSerifFontStyle,
-                        actions = actions,
-                    ),
+                Text(
+                    text = block.text,
+                    color = colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

@@ -2,7 +2,6 @@ package com.alfaazplus.sunnah.ui.theme.colors
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import kotlin.collections.copy
 
 class ThemeAmoledColors : BaseColors() {
     override fun lightColors(): ColorScheme = ThemeDefaultColors().lightColors()
