@@ -40,6 +40,7 @@ private fun Content() {
             predictivePopExitTransition = predictivePopExitTransition,
         ) {
             composable(Routes.HOME) { HomeScreen() }
+            composable(Routes.EXPLORE) { ExploreScreen() }
             composable(Routes.LIBRARY) { LibraryScreen() }
             composable(Routes.SEARCH) { SearchScreen(withBackButton = false) }
         }

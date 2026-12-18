@@ -32,9 +32,11 @@ import com.alfaazplus.sunnah.ui.screens.BooksIndexScreen
 import com.alfaazplus.sunnah.ui.screens.CollectionsScreen
 import com.alfaazplus.sunnah.ui.screens.ReaderScreen
 import com.alfaazplus.sunnah.ui.screens.ReadingHistoryScreen
+import com.alfaazplus.sunnah.ui.screens.ReferenceScreen
 import com.alfaazplus.sunnah.ui.screens.RelatedHadithsScreen
 import com.alfaazplus.sunnah.ui.screens.ScholarInfoScreen
 import com.alfaazplus.sunnah.ui.screens.SingleUserCollectionScreen
+import com.alfaazplus.sunnah.ui.screens.TopicDetailScreen
 import com.alfaazplus.sunnah.ui.screens.main.MainScreen
 import com.alfaazplus.sunnah.ui.screens.main.SearchScreen
 import com.alfaazplus.sunnah.ui.screens.settings.AdvancedSettingsScreen
@@ -196,6 +198,26 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                 ) { bsEntry ->
                     RelatedHadithsScreen(
                         hadithId = bsEntry.savedStateHandle.get<String>(Keys.HADITH_ID) ?: "",
+                    )
+                }
+                route(
+                    Routes.TOPIC_DETAIL(),
+                    arguments = listOf(
+                        navArgument(Keys.TOPIC_ID) { type = NavType.IntType },
+                    ),
+                ) { bsEntry ->
+                    TopicDetailScreen(
+                        topicId = bsEntry.savedStateHandle.get<Int>(Keys.TOPIC_ID) ?: 0,
+                    )
+                }
+                route(
+                    Routes.REFERENCE(),
+                    arguments = listOf(
+                        navArgument(Keys.REFERENCE_KEY) { type = NavType.StringType },
+                    ),
+                ) { bsEntry ->
+                    ReferenceScreen(
+                        refKey = bsEntry.savedStateHandle.get<String>(Keys.REFERENCE_KEY) ?: "",
                     )
                 }
                 route(Routes.ABOUT_US) { AboutScreen() }

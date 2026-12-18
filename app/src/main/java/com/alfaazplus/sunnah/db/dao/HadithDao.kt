@@ -1,5 +1,6 @@
 package com.alfaazplus.sunnah.db.dao
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Query
 import com.alfaazplus.sunnah.db.entities.migration.HadithIdUrnLookup
@@ -16,6 +17,15 @@ import com.alfaazplus.sunnah.db.relations.BookWithHadithCount
 import com.alfaazplus.sunnah.db.relations.HadithNavigationItem
 import com.alfaazplus.sunnah.ui.search.SearchIndexSourceRow
 import kotlinx.coroutines.flow.Flow
+
+data class HadithRefMeta(
+    @ColumnInfo(name = "urn")
+    val urn: Long,
+    @ColumnInfo(name = "id")
+    val hadithId: String,
+    @ColumnInfo(name = "collection_id")
+    val collectionId: String,
+)
 
 @Dao
 interface HadithDao {
@@ -131,6 +141,12 @@ interface HadithDao {
 
     @Query("SELECT urn, id FROM hadiths WHERE urn IN (:urns)")
     suspend fun getHadithIdsByUrns(urns: List<Long>): List<HadithIdUrnLookup>
+
+    @Query("SELECT urn, id, collection_id FROM hadiths WHERE urn IN (:urns)")
+    suspend fun getHadithRefMetaByUrns(urns: List<Long>): List<HadithRefMeta>
+
+    @Query("SELECT urn, id, collection_id FROM hadiths WHERE id IN (:ids)")
+    suspend fun getHadithRefMetaByIds(ids: List<String>): List<HadithRefMeta>
 
     @Query("SELECT id FROM hadiths WHERE collection_id = :collectionId")
     suspend fun getHadithIdsForCollection(collectionId: String): List<String>

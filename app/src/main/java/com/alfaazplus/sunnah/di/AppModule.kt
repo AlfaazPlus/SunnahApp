@@ -11,10 +11,12 @@ import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.db.databases.ScholarsDatabase
 import com.alfaazplus.sunnah.db.databases.SearchIndexDatabase
+import com.alfaazplus.sunnah.db.databases.TopicsDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabaseLegacy
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.hadith.SearchRepository
+import com.alfaazplus.sunnah.repository.topics.TopicsRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import dagger.Module
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +52,17 @@ object AppModule {
             .databaseBuilder(app, ScholarsDatabase::class.java, "scholars_db")
             .createFromAsset("scholars_info.db")
             .setDriver(RecoveringAssetSQLiteDriver(app, "scholars_db", "scholars_info.db"))
+            .fallbackToDestructiveMigration(true)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTopicsDatabase(app: Application): TopicsDatabase {
+        return Room
+            .databaseBuilder(app, TopicsDatabase::class.java, "topics_db")
+            .createFromAsset("topics.db")
+            .setDriver(RecoveringAssetSQLiteDriver(app, "topics_db", "topics.db"))
             .fallbackToDestructiveMigration(true)
             .build()
     }
@@ -98,6 +111,12 @@ object AppModule {
     @Singleton
     fun provideSearchRepository(searchDb: SearchIndexDatabase, hadithRepo: HadithRepository): SearchRepository {
         return SearchRepository( searchDb, hadithRepo)
+    }
+
+    @Provides
+    @Singleton
+    fun provideTopicsRepository(topicsDb: TopicsDatabase, hadithRepo: HadithRepository): TopicsRepository {
+        return TopicsRepository(topicsDb.topicsDao, hadithRepo)
     }
 }
 

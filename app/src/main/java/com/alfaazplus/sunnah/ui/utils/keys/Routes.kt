@@ -31,6 +31,7 @@ data class MultiArgRoute(private val route: String, private val argNames: List<S
 object Routes {
     const val MAIN = "main"
     const val HOME = "home"
+    const val EXPLORE = "explore"
     const val LIBRARY = "library"
     const val SEARCH = "search"
     val SETTINGS = SingleArgRoute(
@@ -71,6 +72,14 @@ object Routes {
     val RELATED_HADITHS = SingleArgRoute(
         "related_hadiths",
         Keys.HADITH_ID
+    )
+    val TOPIC_DETAIL = SingleArgRoute(
+        "topic_detail",
+        Keys.TOPIC_ID
+    )
+    val REFERENCE = SingleArgRoute(
+        "reference",
+        Keys.REFERENCE_KEY
     )
     const val ABOUT_US = "about_us"
 }

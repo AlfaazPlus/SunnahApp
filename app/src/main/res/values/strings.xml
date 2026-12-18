@@ -432,4 +432,23 @@
     <string name="reader_book_number">Book %1$s</string>
     <string name="organizing_collection">Organizing %1$s…</string>
     <string name="hadith_setup_storage_full">Not enough storage space to set up hadith database.</string>
+
+    <string name="explore">Explore</string>
+    <string name="topics">Topics</string>
+    <string name="search_topics">Search topics</string>
+    <string name="subtopics">Subtopics</string>
+    <string name="topic_not_found">Topic not found</string>
+    <string name="no_topics_found">No matching topics found</string>
+    <string name="no_topic_hadiths">No hadiths linked to this topic yet.</string>
+    <string name="next_topic">Next topic</string>
+    <string name="all_collections">All collections</string>
+    <string name="reference_not_found">Reference items could not be loaded.</string>
+    <plurals name="topic_subtopic_count">
+        <item quantity="one">%1$d topic</item>
+        <item quantity="other">%1$d topics</item>
+    </plurals>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$d hadith</item>
+        <item quantity="other">%1$d hadiths</item>
+    </plurals>
 </resources>

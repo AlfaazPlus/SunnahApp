@@ -140,6 +140,31 @@ class HadithRepository(
             .withContents(langCode)
     }
 
+    suspend fun getHadithsByUrns(urns: List<Long>, langCode: String): List<HadithWithContents> {
+        if (urns.isEmpty()) return emptyList()
+
+        val idByUrn = HashMap<Long, String>(urns.size)
+        for (chunk in urns.chunked(SQLITE_BIND_LIMIT)) {
+            for ((urn, hadithId) in dao.getHadithIdsByUrns(chunk)) {
+                idByUrn[urn] = hadithId
+            }
+        }
+
+        val orderedIds = urns.mapNotNull(idByUrn::get).distinct()
+        if (orderedIds.isEmpty()) return emptyList()
+
+        val hadithById = HashMap<String, HadithEntity>(orderedIds.size)
+        for (chunk in orderedIds.chunked(SQLITE_BIND_LIMIT)) {
+            for (entity in dao.getHadithsByIds(chunk)) {
+                hadithById[entity.id] = entity
+            }
+        }
+
+        return orderedIds
+            .mapNotNull(hadithById::get)
+            .withContents(langCode)
+    }
+
     suspend fun getRelatedHadiths(hadithId: String, langCode: String): List<HadithWithContents> {
         val relatedIds = dao.getRelatedHadithIds(hadithId)
         if (relatedIds.isEmpty()) return emptyList()
@@ -484,6 +509,8 @@ class HadithRepository(
         }
     }
 }
+
+private const val SQLITE_BIND_LIMIT = 900
 
 private fun parseSearchNumber(query: String): Pair<String, Int>? {
     val cleaned = query
