@@ -8,8 +8,15 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.observeHadithTranslation
 
+
+data class TranslationCatalogItem(
+    val id: String,
+    val label: String,
+    val isComingSoon: Boolean = false,
+)
 
 enum class HadithTranslation(val langCode: String, val label: String, val isComingSoon: Boolean = false) {
     ENGLISH("en", "English"),
@@ -33,6 +40,55 @@ object TranslationUtils {
 
     val AVAILABLE_TRANSLATIONS = HadithTranslation.entries
 
+    /**
+     * Returns available translations from the cached v2 manifest with built-in English prepended.
+     * Falls back to [AVAILABLE_TRANSLATIONS] when no manifest has been cached yet (e.g. offline first launch).
+     */
+    fun getAvailableTranslations(): List<TranslationCatalogItem> {
+        val manifestPacks = ResourceUpdateManager.getTranslationPacks()
+        if (manifestPacks.isEmpty()) {
+            return AVAILABLE_TRANSLATIONS.map {
+                TranslationCatalogItem(
+                    id = it.langCode,
+                    label = it.label,
+                    isComingSoon = it.isComingSoon,
+                )
+            }
+        }
+
+        val items = ArrayList<TranslationCatalogItem>(manifestPacks.size + 1)
+        val seenIds = HashSet<String>(manifestPacks.size + 1)
+
+        // Built-in English is always available even if omitted from the remote manifest.
+        items.add(
+            TranslationCatalogItem(
+                id = DEFAULT_TRANSLATION.langCode,
+                label = DEFAULT_TRANSLATION.label,
+                isComingSoon = false,
+            )
+        )
+        seenIds.add(DEFAULT_TRANSLATION.langCode)
+
+        for (pack in manifestPacks) {
+            if (seenIds.add(pack.id)) {
+                items.add(
+                    TranslationCatalogItem(
+                        id = pack.id,
+                        label = pack.displayLabel,
+                        isComingSoon = pack.isComingSoon,
+                    )
+                )
+            }
+        }
+
+        return items
+    }
+
+    fun resolveTranslationLabel(id: String): String {
+        return ResourceUpdateManager.getTranslationPack(id)?.displayLabel
+            ?: getHadithTranslation(id).label
+    }
+
     fun isBuiltInTranslation(id: String): Boolean {
         return id == ENGLISH_LANG
     }
@@ -43,7 +99,7 @@ object TranslationUtils {
 
     @Composable
     fun resolveHadithTranslationLabel(): String {
-        return getHadithTranslation(observeHadithTranslation()).label
+        return resolveTranslationLabel(observeHadithTranslation())
     }
 
     fun getNoTranslationMessage(context: Context, langCode: String): AnnotatedString {

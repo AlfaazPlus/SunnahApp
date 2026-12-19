@@ -54,15 +54,15 @@ fun OnboardingTranslationsPage(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(
-                TranslationUtils.AVAILABLE_TRANSLATIONS,
-                key = { it.langCode },
+                TranslationUtils.getAvailableTranslations(),
+                key = { it.id },
             ) { translation ->
                 TranslationRow(
-                    id = translation.langCode,
+                    id = translation.id,
                     title = translation.label,
                     isComingSoon = translation.isComingSoon,
-                    isSelected = translation.langCode == selectedId,
-                    onSelect = { onSelected(translation.langCode) },
+                    isSelected = translation.id == selectedId,
+                    onSelect = { onSelected(translation.id) },
                 )
             }
         }

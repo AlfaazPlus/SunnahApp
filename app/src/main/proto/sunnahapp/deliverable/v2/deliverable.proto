@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package sunnahapp.deliverable.v2;
+
+option java_multiple_files = true;
+option java_package = "com.alfaazplus.sunnah.deliverable.v2";
+
+// Header emitted first in a length-delimited gzipped BundleEnvelope stream.
+// Keep field numbers stable; mark retired numbers/names as `reserved`.
+message BundleHeader {
+    int32 schema_version = 1;
+    string pack_id = 2;
+    string lang = 3;
+    int32 content_version = 4;
+    // Version of the JSON structure inside HadithContentRow.blocks_json.
+    int32 blocks_version = 5;
+    // Per-section versions (e.g. "core" -> 3, "topics" -> 1).
+    map<string, int32> sections = 6;
+}
+
+message CollectionRow {
+    string id = 1;
+    string type = 2;
+    int32 sort_order = 3;
+    bool has_volumes = 4;
+    bool has_books = 5;
+    bool has_chapters = 6;
+    string numbering_source = 7;
+}
+
+message CollectionTranslationRow {
+    string collection_id = 1;
+    string lang = 2;
+    string title = 3;
+    string intro = 4;
+    string description = 5;
+}
+
+message BookRow {
+    string id = 1;
+    string collection_id = 2;
+    string number = 3;
+}
+
+message BookTranslationRow {
+    string book_id = 1;
+    string lang = 2;
+    string title = 3;
+    string intro = 4;
+    string preamble = 5;
+    string notes = 6;
+}
+
+message ChapterRow {
+    string id = 1;
+    string collection_id = 2;
+    string book_id = 3;
+    string number = 4;
+}
+
+message ChapterTranslationRow {
+    string chapter_id = 1;
+    string lang = 2;
+    string title = 3;
+    string intro = 4;
+}
+
+message HadithRow {
+    string id = 1;
+    optional int64 urn = 2;
+    string collection_id = 3;
+    string book_id = 4;
+    optional string chapter_id = 5;
+    string number = 6;
+}
+
+message HadithContentRow {
+    string hadith_id = 1;
+    string lang = 2;
+    string blocks_json = 3;
+}
+
+message HadithReferenceRow {
+    string hadith_id = 1;
+    string type = 2;
+    string value = 3;
+}
+
+// Cross-corpus link: `related_hadith_id` may name a hadith outside this stream.
+// Importers filter edges to rows whose endpoints exist in the current corpus.
+message HadithRelatedRow {
+    string hadith_id = 1;
+    string related_hadith_id = 2;
+}
+
+message HadithGradeRow {
+    string hadith_id = 1;
+    string grade_id = 2;
+    string label = 3;
+    string lang = 4;
+}
+
+message HadithNarratorRow {
+    string hadith_id = 1;
+    string source = 2;
+    int32 narrator_id = 3;
+    int32 position = 4;
+}
+
+message TopicTranslationRow {
+    int32 topic_id = 1;
+    string lang = 2;
+    string name = 3;
+}
+
+message CollectionBatch {
+    repeated CollectionRow rows = 1;
+}
+
+message CollectionTranslationBatch {
+    repeated CollectionTranslationRow rows = 1;
+}
+
+message BookBatch {
+    repeated BookRow rows = 1;
+}
+
+message BookTranslationBatch {
+    repeated BookTranslationRow rows = 1;
+}
+
+message ChapterBatch {
+    repeated ChapterRow rows = 1;
+}
+
+message ChapterTranslationBatch {
+    repeated ChapterTranslationRow rows = 1;
+}
+
+message HadithBatch {
+    repeated HadithRow rows = 1;
+}
+
+message HadithContentBatch {
+    repeated HadithContentRow rows = 1;
+}
+
+message HadithReferenceBatch {
+    repeated HadithReferenceRow rows = 1;
+}
+
+message HadithRelatedBatch {
+    repeated HadithRelatedRow rows = 1;
+}
+
+message HadithGradeBatch {
+    repeated HadithGradeRow rows = 1;
+}
+
+message HadithNarratorBatch {
+    repeated HadithNarratorRow rows = 1;
+}
+
+message TopicTranslationBatch {
+    repeated TopicTranslationRow rows = 1;
+}
+
+// Single streamable envelope for low-RAM imports of both translation packs and base corpora.
+// Write/read with protobuf length-delimited framing (writeDelimitedTo / parseDelimitedFrom).
+// Unknown oneof tags are skipped by readers automatically for forward compatibility.
+// For base corpora, emit parent rows before child rows (collections -> books -> chapters -> hadiths -> dependents).
+message BundleEnvelope {
+    oneof chunk {
+        BundleHeader header = 1;
+        CollectionTranslationBatch collection_translations = 2;
+        BookTranslationBatch book_translations = 3;
+        ChapterTranslationBatch chapter_translations = 4;
+        HadithContentBatch hadith_contents = 5;
+        HadithGradeBatch hadith_grades = 6;
+        TopicTranslationBatch topic_translations = 7;
+        CollectionBatch collections = 8;
+        BookBatch books = 9;
+        ChapterBatch chapters = 10;
+        HadithBatch hadiths = 11;
+        HadithReferenceBatch hadith_references = 12;
+        HadithRelatedBatch hadith_related = 13;
+        HadithNarratorBatch hadith_narrators = 14;
+    }
+}

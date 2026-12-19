@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.storage.StorageManager
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.room3.withWriteTransaction
@@ -12,15 +14,20 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.alfaazplus.sunnah.BuildConfig
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.api.fetchInventoryStreamingResponse
+import com.alfaazplus.sunnah.api.models.InstalledPackState
+import com.alfaazplus.sunnah.api.models.ResourceFormats
+import com.alfaazplus.sunnah.api.models.ResourcePack
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
-import com.alfaazplus.sunnah.deliverable.v1.CorpusBundle
-import com.alfaazplus.sunnah.helpers.insertCorpusImportPayload
-import com.alfaazplus.sunnah.helpers.toImportPayloadOrNull
+import com.alfaazplus.sunnah.helpers.BundleErrorCode
+import com.alfaazplus.sunnah.helpers.BundleImportException
+import com.alfaazplus.sunnah.helpers.importBundleStream
 import com.alfaazplus.sunnah.ui.activities.MainActivity
 import com.alfaazplus.sunnah.ui.search.SearchIndexScheduler
+import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.isGzip
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
@@ -36,6 +43,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
 @HiltWorker
@@ -45,59 +53,147 @@ class TranslationDownloadWorker @AssistedInject constructor(
     @Assisted
     params: WorkerParameters,
     private val database: HadithDatabase,
-) : CoroutineWorker(ctx, params) {
+) : CoroutineWorker(
+    ctx,
+    params
+) {
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val translationId = inputData.getString("id") ?: return createForegroundInfoFallback(ctx)
 
-        return createForegroundInfo(translationId, 0)
+        return createForegroundInfo(
+            translationId,
+            0
+        )
     }
 
     override suspend fun doWork(): Result {
         val translationId = inputData.getString("id") ?: return Result.failure()
 
-        setForeground(createForegroundInfo(translationId, 0))
+        setForeground(
+            createForegroundInfo(
+                translationId,
+                0
+            )
+        )
 
         return try {
             downloadAndStore(translationId)
             Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
+        } catch (e: BundleImportException) {
+            Logger.saveError(
+                e,
+                "TranslationDownloadWorker"
+            )
+            Result.failure(
+                workDataOf(
+                    "error" to e.message,
+                    "error_code" to e.code.key,
+                )
+            )
+        } catch (e: IOException) {
+            Logger.saveError(
+                e,
+                "TranslationDownloadWorker"
+            )
+            Result.failure(
+                workDataOf(
+                    "error" to (e.message ?: "Network error"),
+                    "error_code" to BundleErrorCode.NETWORK_ERROR.key,
+                )
+            )
         } catch (e: Exception) {
-            Logger.saveError(e, "TranslationDownloadWorker")
-            Result.failure(workDataOf("error" to (e.message ?: "Download failed")))
+            Logger.saveError(
+                e,
+                "TranslationDownloadWorker"
+            )
+            Result.failure(
+                workDataOf(
+                    "error" to (e.message ?: "Download failed"),
+                    "error_code" to BundleErrorCode.UNKNOWN.key,
+                )
+            )
         }
     }
 
     private suspend fun downloadAndStore(
         translationId: String,
     ) = withContext(Dispatchers.IO) {
-        val tmpFile = TranslationManager.getTempDownloadFile(ctx, translationId)
-        val url = "ghraw://AlfaazPlus/SunnahAppInventory/master/translations/$translationId.pb.gz"
+        val pack = ResourceUpdateManager.getTranslationPack(translationId)
+            ?: run {
+                ResourceUpdateManager.checkAndPerformUpdates()
+                ResourceUpdateManager.getTranslationPack(translationId)
+            }
+            ?: throw BundleImportException(
+                BundleErrorCode.NETWORK_ERROR,
+                "Translation metadata unavailable for '$translationId'",
+            )
+
+        // Gate compatibility and disk space before spending user bandwidth.
+        validatePackCompatibility(pack)
+
+        val tmpFile = TranslationManager.getTempDownloadFile(
+            ctx,
+            translationId
+        )
+        ensureSufficientStorage(
+            tmpFile.parentFile,
+            pack.sizeBytes
+        )
+
+        val primaryUrl = pack.url
+        val fallbackUrl = pack.fallbackUrl?.takeIf { it.isNotBlank() }
+        val format = pack.format
 
         try {
-            downloadGithubRawContentToFile(
-                url = url,
+            downloadWithFallback(
+                primaryUrl = primaryUrl,
+                fallbackUrl = fallbackUrl,
                 dest = tmpFile,
+                expectedSizeBytes = pack.sizeBytes,
             ) { progress ->
                 if (!isStopped) {
                     setProgressAsync(workDataOf("progress" to (progress ?: 0)))
-                    setForeground(createForegroundInfo(translationId, progress))
+                    setForeground(
+                        createForegroundInfo(
+                            translationId,
+                            progress
+                        )
+                    )
                 }
             }
 
-            val (contentVersion, payload) = parseCorpusBundle(tmpFile)
-
-            database.withWriteTransaction {
-                database.importDao.deleteTranslationData(translationId)
-                database.insertCorpusImportPayload(payload)
-            }
-
-            TranslationManager.saveResourceVersion(
-                context = ctx, id = translationId, version = contentVersion
+            verifyChecksumIfProvided(
+                tmpFile,
+                pack.sha256
             )
 
-            SearchIndexScheduler.enqueueLang(applicationContext, translationId)
+            val installedState = when (format) {
+                ResourceFormats.PB_STREAM_V2 -> importStreamV2(
+                    tmpFile,
+                    translationId,
+                    pack
+                )
+
+                else -> throw BundleImportException(
+                    BundleErrorCode.UNSUPPORTED_FORMAT,
+                    "Unsupported translation bundle format: $format",
+                )
+            }
+
+            // Persist local state only after the Room write transaction commits.
+            TranslationManager.saveInstalledPackState(
+                context = ctx,
+                id = translationId,
+                state = installedState,
+            )
+
+            SearchIndexScheduler.enqueueLang(
+                applicationContext,
+                translationId
+            )
         } finally {
             if (tmpFile.exists()) {
                 tmpFile.delete()
@@ -105,28 +201,207 @@ class TranslationDownloadWorker @AssistedInject constructor(
         }
     }
 
-    private suspend fun parseCorpusBundle(source: File): Pair<Int, com.alfaazplus.sunnah.helpers.CorpusImportPayload> =
-        withContext(Dispatchers.IO) {
-            if (!source.exists()) throw IOException("Source file does not exist")
+    private fun validatePackCompatibility(pack: ResourcePack) {
+        if (pack.deprecated) {
+            throw BundleImportException(
+                BundleErrorCode.APP_UPDATE_REQUIRED,
+                "This translation pack is deprecated",
+            )
+        }
 
-            val stream: InputStream = if (source.isGzip()) {
-                GZIPInputStream(source.inputStream().buffered())
-            } else {
-                source.inputStream().buffered()
+        if (pack.minAppVersion > BuildConfig.VERSION_CODE) {
+            throw BundleImportException(
+                BundleErrorCode.APP_UPDATE_REQUIRED,
+                "App update required (min version ${pack.minAppVersion})",
+            )
+        }
+
+        if (pack.format !in ResourceFormats.SUPPORTED_TRANSLATION_FORMATS) {
+            throw BundleImportException(
+                BundleErrorCode.UNSUPPORTED_FORMAT,
+                "Unsupported format: ${pack.format}",
+            )
+        }
+
+        if (pack.schema !in ResourceFormats.SUPPORTED_SCHEMA_VERSIONS) {
+            throw BundleImportException(
+                BundleErrorCode.UNSUPPORTED_SCHEMA,
+                "Unsupported schema version: ${pack.schema}",
+            )
+        }
+    }
+
+    private fun ensureSufficientStorage(dir: File?, expectedSizeBytes: Long?) {
+        val target = dir ?: return
+        // Reserve 2x the compressed download size to leave headroom for DB writes and temp storage.
+        val requiredBytes = if (expectedSizeBytes != null && expectedSizeBytes > 0L) {
+            expectedSizeBytes * 2L
+        } else {
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val storageManager = ctx.getSystemService(StorageManager::class.java)
+            if (storageManager != null) {
+                try {
+                    val uuid = storageManager.getUuidForPath(target)
+                    if (storageManager.getAllocatableBytes(uuid) < requiredBytes) {
+                        throw BundleImportException(
+                            BundleErrorCode.INSUFFICIENT_STORAGE,
+                            "Not enough storage space to download translation",
+                        )
+                    }
+
+                    if (target.usableSpace < requiredBytes) {
+                        storageManager.allocateBytes(
+                            uuid,
+                            requiredBytes
+                        )
+                    }
+
+                    return
+                } catch (e: BundleImportException) {
+                    throw e
+                } catch (_: IOException) {
+                    // Fall back to usableSpace check when path has no queryable storage UUID.
+                }
+            }
+        }
+
+        if (target.usableSpace in 1 until requiredBytes) {
+            throw BundleImportException(
+                BundleErrorCode.INSUFFICIENT_STORAGE,
+                "Not enough storage space to download translation",
+            )
+        }
+    }
+
+    private suspend fun downloadWithFallback(
+        primaryUrl: String,
+        fallbackUrl: String?,
+        dest: File,
+        expectedSizeBytes: Long?,
+        setProgress: suspend (Int?) -> Unit,
+    ) {
+        try {
+            downloadGithubRawContentToFile(
+                url = primaryUrl,
+                dest = dest,
+                expectedSizeBytes = expectedSizeBytes,
+                setProgress = setProgress,
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (fallbackUrl == null || fallbackUrl == primaryUrl) throw e
+            Logger.d("TranslationDownloadWorker: primary URL failed, trying fallback ($fallbackUrl)")
+            if (dest.exists()) dest.delete()
+            downloadGithubRawContentToFile(
+                url = fallbackUrl,
+                dest = dest,
+                expectedSizeBytes = expectedSizeBytes,
+                setProgress = setProgress,
+            )
+        }
+    }
+
+    private fun verifyChecksumIfProvided(file: File, expectedSha256: String?) {
+        val normalizedExpected = expectedSha256
+            ?.trim()
+            ?.lowercase()
+            ?.takeIf { it.isNotEmpty() } ?: return
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+
+        file
+            .inputStream()
+            .buffered()
+            .use { input ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    digest.update(
+                        buffer,
+                        0,
+                        read
+                    )
+                }
             }
 
-            val bundle = stream.use { CorpusBundle.parseFrom(it) }
-            val payload = bundle.toImportPayloadOrNull() ?: error("")
-            bundle.contentVersion to payload
+        val actual = digest
+            .digest()
+            .joinToString("") { "%02x".format(it) }
+        if (actual != normalizedExpected) {
+            throw BundleImportException(
+                BundleErrorCode.CHECKSUM_MISMATCH,
+                "Downloaded translation failed integrity check",
+            )
         }
+    }
+
+    private suspend fun importStreamV2(
+        source: File,
+        translationId: String,
+        pack: ResourcePack?,
+    ): InstalledPackState = withContext(Dispatchers.IO) {
+        if (!source.exists()) {
+            throw BundleImportException(
+                BundleErrorCode.CORRUPT_BUNDLE,
+                "Source file does not exist"
+            )
+        }
+
+        val metadata = openPossiblyGzippedStream(source).use { stream ->
+            database.withWriteTransaction {
+                database.importBundleStream(
+                    stream,
+                    translationId
+                )
+            }
+        }
+
+        val resolvedSections = metadata.sections.ifEmpty {
+            pack?.sections.orEmpty()
+        }
+
+        InstalledPackState(
+            version = maxOf(
+                metadata.contentVersion,
+                pack?.version ?: 0
+            ),
+            schema = metadata.schemaVersion,
+            format = ResourceFormats.PB_STREAM_V2,
+            sha256 = pack?.sha256,
+            sections = resolvedSections,
+            installedAt = System.currentTimeMillis(),
+        )
+    }
+
+    private fun openPossiblyGzippedStream(source: File): InputStream {
+        return if (source.isGzip()) {
+            GZIPInputStream(
+                source
+                    .inputStream()
+                    .buffered()
+            )
+        } else {
+            source
+                .inputStream()
+                .buffered()
+        }
+    }
 
     private fun createForegroundInfo(
         translationId: String,
         progress: Int?,
     ): ForegroundInfo {
         val channelId = NotificationUtils.CHANNEL_ID_DOWNLOADS
+        val label = TranslationUtils.resolveTranslationLabel(translationId)
         val builder = NotificationCompat
-            .Builder(ctx, channelId)
+            .Builder(
+                ctx,
+                channelId
+            )
             .apply {
                 setAutoCancel(false)
                 setOngoing(true)
@@ -135,14 +410,24 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 setOnlyAlertOnce(true)
                 setSmallIcon(R.drawable.logo_icon)
                 setContentTitle(ctx.getString(R.string.downloading))
-                setContentText(TranslationUtils.getHadithTranslation(translationId).label)
+                setContentText(label)
                 setCategory(NotificationCompat.CATEGORY_PROGRESS)
-                setProgress(100, progress ?: 0, progress == null)
+                setProgress(
+                    100,
+                    progress ?: 0,
+                    progress == null
+                )
             }
 
         val flag = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val activityIntent = Intent(ctx, MainActivity::class.java).apply {
-            putExtra(Keys.NAV_DESTINATION, Routes.SETTINGS_TRANSLATIONS)
+        val activityIntent = Intent(
+            ctx,
+            MainActivity::class.java
+        ).apply {
+            putExtra(
+                Keys.NAV_DESTINATION,
+                Routes.SETTINGS_TRANSLATIONS
+            )
         }
 
         builder.setContentIntent(
@@ -162,11 +447,18 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 .createCancelPendingIntent(id)
         )
 
-        return ForegroundInfo(
-            translationId.hashCode(),
-            builder.build(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-        )
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                translationId.hashCode(),
+                builder.build(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            ForegroundInfo(
+                translationId.hashCode(),
+                builder.build(),
+            )
+        }
     }
 }
 
@@ -174,6 +466,7 @@ class TranslationDownloadWorker @AssistedInject constructor(
 suspend fun downloadGithubRawContentToFile(
     url: String,
     dest: File,
+    expectedSizeBytes: Long? = null,
     setProgress: suspend (Int?) -> Unit,
 ) = withContext(Dispatchers.IO) {
     val response = fetchInventoryStreamingResponse(url)
@@ -183,7 +476,12 @@ suspend fun downloadGithubRawContentToFile(
     }
 
     val body = response.body() ?: throw IOException("Response body is null")
-    val totalBytes = body.contentLength()
+    val headerLength = body.contentLength()
+    val totalBytes = when {
+        headerLength > 0L -> headerLength
+        expectedSizeBytes != null && expectedSizeBytes > 0L -> expectedSizeBytes
+        else -> -1L
+    }
     var downloaded = 0L
 
     body
@@ -202,22 +500,26 @@ suspend fun downloadGithubRawContentToFile(
                         val bytes = input.read(buffer)
                         if (bytes <= 0) break
 
-                        output.write(buffer, 0, bytes)
+                        output.write(
+                            buffer,
+                            0,
+                            bytes
+                        )
                         downloaded += bytes
 
-                        /*if (BuildConfig.DEBUG) {
-                            val delayMs = (bytes * 1000L) / (100 * 1024L) // (~100 KB/s)
-                            if (delayMs > 0L) delay(delayMs)
-                        }*/
-
                         val now = System.currentTimeMillis()
-                        val isFinished = totalBytes > 0L && downloaded == totalBytes
+                        val isFinished = totalBytes in 1..downloaded
 
                         if (now - lastUpdateTime >= 2000L || isFinished) {
                             lastUpdateTime = now
 
-                            val progress = if (totalBytes > 0) {
-                                ((downloaded * 100) / totalBytes).toInt()
+                            val progress = if (totalBytes > 0L) {
+                                ((downloaded * 100) / totalBytes)
+                                    .toInt()
+                                    .coerceIn(
+                                        0,
+                                        100
+                                    )
                             } else {
                                 null
                             }

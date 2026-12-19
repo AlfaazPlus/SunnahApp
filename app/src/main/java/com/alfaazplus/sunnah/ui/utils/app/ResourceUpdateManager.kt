@@ -3,7 +3,9 @@ package com.alfaazplus.sunnah.ui.utils.app
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.api.JsonHelper
 import com.alfaazplus.sunnah.api.RetrofitInstance
-import com.alfaazplus.sunnah.api.models.ResourcesVersions
+import com.alfaazplus.sunnah.api.models.ResourceManifest
+import com.alfaazplus.sunnah.api.models.ResourcePack
+import com.alfaazplus.sunnah.api.models.ResourcePackTypes
 import com.alfaazplus.sunnah.ui.utils.createFile
 import com.alfaazplus.sunnah.ui.utils.getOtherDirectory
 import com.alfaazplus.sunnah.ui.utils.readFileText
@@ -18,7 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.CancellationException as JavaCancellationException
 
 enum class ResourceUpdateState {
     IDLE,
@@ -40,81 +41,100 @@ object ResourceUpdateManager {
         }
     }
 
-    fun getLocalVersions(): ResourcesVersions? {
-        val file = getResourcesVersionsFile()
+    fun getLocalManifest(): ResourceManifest? {
+        val file = getResourceManifestFile()
         if (!file.exists() || file.length() == 0L) return null
 
         return try {
-            JsonHelper.json.decodeFromString<ResourcesVersions>(file.readFileText())
+            JsonHelper.json.decodeFromString<ResourceManifest>(file.readFileText())
         } catch (e: Exception) {
-            Logger.saveError(e, "ResourceUpdateManager.getLocalVersions")
+            Logger.saveError(
+                e,
+                "ResourceUpdateManager.getLocalManifest"
+            )
             null
         }
     }
 
-    private suspend fun checkAndPerformUpdates(force: Boolean = false) = withContext(Dispatchers.IO) {
-        if (_updateState.value == ResourceUpdateState.CHECKING || _updateState.value == ResourceUpdateState.UPDATING) return@withContext
+    fun getTranslationPacks(): List<ResourcePack> {
+        return getLocalManifest()
+            ?.packs
+            ?.filter { it.type == ResourcePackTypes.TRANSLATION && !it.deprecated }
+            .orEmpty()
+    }
+
+    fun getTranslationPack(id: String): ResourcePack? {
+        return getTranslationPacks().firstOrNull { it.id == id }
+    }
+
+    suspend fun checkAndPerformUpdates(force: Boolean = false): ResourceManifest? = withContext(Dispatchers.IO) {
+        if (_updateState.value == ResourceUpdateState.CHECKING || _updateState.value == ResourceUpdateState.UPDATING) {
+            return@withContext getLocalManifest()
+        }
 
         _updateState.value = ResourceUpdateState.CHECKING
 
         try {
-            val remoteVersions = RetrofitInstance.github.getResourcesVersions()
-            val localVersions = getLocalVersions()
+            val remoteManifest = RetrofitInstance.github.getResourceManifest()
+            val localManifest = getLocalManifest()
 
-            if (force || localVersions == null || isAnyUpdateAvailable(
-                    localVersions, remoteVersions
-                )
-            ) {
+            val manifestChanged = force || localManifest == null || isManifestUpdateAvailable(
+                localManifest,
+                remoteManifest
+            )
+
+            if (manifestChanged) {
                 _updateState.value = ResourceUpdateState.UPDATING
-
-                Logger.d("Resources update available: ", remoteVersions)
-                performUpdates(localVersions, remoteVersions, force)
-
-                saveLocalVersions(remoteVersions)
-
+                saveLocalManifest(remoteManifest)
                 _updateState.value = ResourceUpdateState.COMPLETED
             } else {
                 _updateState.value = ResourceUpdateState.IDLE
             }
+            remoteManifest
         } catch (e: Exception) {
-            if (e is CancellationException || e is JavaCancellationException) throw e
-            Logger.saveError(e, "ResourceUpdateManager.checkAndPerformUpdates")
+            if (e is CancellationException) throw e
+            Logger.saveError(
+                e,
+                "ResourceUpdateManager.checkAndPerformUpdates"
+            )
             _updateState.value = ResourceUpdateState.FAILED
+            getLocalManifest()
         }
     }
 
-    private fun isAnyUpdateAvailable(local: ResourcesVersions, remote: ResourcesVersions): Boolean {
-        return remote.translations.any { (id, remoteVersion) ->
-            remoteVersion > (local.translations[id] ?: 0)
+    private fun isManifestUpdateAvailable(
+        local: ResourceManifest,
+        remote: ResourceManifest,
+    ): Boolean {
+        if (remote.manifestVersion != local.manifestVersion) return true
+        if (remote.packs.size != local.packs.size) return true
+
+        // Compare the full pack definition so changes to url, minAppVersion, sha256, or sections persist locally.
+        val localById = local.packs.associateBy { it.id }
+        return remote.packs.any { remotePack ->
+            val localPack = localById[remotePack.id] ?: return@any true
+            remotePack != localPack
         }
     }
 
-    private suspend fun performUpdates(
-        local: ResourcesVersions?,
-        remote: ResourcesVersions,
-        force: Boolean,
-    ) = withContext(Dispatchers.IO) {
-        /*supervisorScope {
-            launch {
-
-            }
-        }*/
-        // nothing to update for now, it will just prompt to the user
-    }
-
-    private fun saveLocalVersions(versions: ResourcesVersions) {
+    private fun saveLocalManifest(manifest: ResourceManifest) {
         try {
-            val file = getResourcesVersionsFile()
-
+            val file = getResourceManifestFile()
             if (file.createFile()) {
-                file.writeFileText(JsonHelper.json.encodeToString(versions))
+                file.writeFileText(JsonHelper.json.encodeToString(manifest))
             }
         } catch (e: Exception) {
-            Logger.saveError(e, "ResourceUpdateManager.saveLocalVersions")
+            Logger.saveError(
+                e,
+                "ResourceUpdateManager.saveLocalManifest"
+            )
         }
     }
 
-    private fun getResourcesVersionsFile(): File {
-        return File(getOtherDirectory(), "resources_versions.json")
+    private fun getResourceManifestFile(): File {
+        return File(
+            getOtherDirectory(),
+            "resource_manifest_v2.json"
+        )
     }
 }

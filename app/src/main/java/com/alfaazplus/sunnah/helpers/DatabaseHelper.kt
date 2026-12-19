@@ -6,24 +6,31 @@ import androidx.room3.withWriteTransaction
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
-import com.alfaazplus.sunnah.deliverable.v1.CorpusBundle
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayInputStream
+import java.io.BufferedInputStream
 import java.io.FileNotFoundException
+import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
-private fun isGzipPayload(bytes: ByteArray): Boolean = bytes.size >= 2 && (bytes[0].toInt() and 0xff) == 0x1f && (bytes[1].toInt() and 0xff) == 0x8b
+private fun openPossiblyGzipped(raw: InputStream): InputStream {
+    val buffered = BufferedInputStream(raw)
+    buffered.mark(2)
+    val b0 = buffered.read()
+    val b1 = buffered.read()
+    buffered.reset()
+    val isGzip = b0 == 0x1f && b1 == 0x8b
+    return if (isGzip) GZIPInputStream(buffered) else buffered
+}
 
-private fun AssetManager.readCorpusAssetBytes(collectionId: String): Pair<String, ByteArray>? {
+private fun AssetManager.openCorpusAssetStream(collectionId: String): Pair<String, InputStream>? {
     val base = "prebuilt-hadiths/$collectionId"
 
     for (name in listOf("corpus.pb.gz", "corpus.pb")) {
         val path = "$base/$name"
-
         try {
-            open(path).use { return path to it.readBytes() }
+            return path to open(path)
         } catch (_: FileNotFoundException) {
         }
     }
@@ -38,7 +45,7 @@ object DatabaseHelper {
         onProgress: ((Int) -> Unit)? = null,
     ) {
         val startTime = System.currentTimeMillis()
-        Logger.d("Hadith v2 corpus import started")
+        Logger.d("Hadith v2 streaming corpus import started")
 
         var importedAny = false
         val assets = context.applicationContext.assets
@@ -47,46 +54,28 @@ object DatabaseHelper {
 
         onProgress?.invoke(0)
 
-        // Collections are processed sequentially so only one corpus lives in memory at a time,
-        // preventing OOM on low-RAM devices. All DB writes are committed in a single write
-        // transaction so the overall import remains fast (one fsync instead of N).
+        // Collections stream sequentially in constant memory inside a single write transaction
+        // so the overall import stays fast (one fsync) without risking OOM on low-RAM devices.
         withContext(Dispatchers.IO) {
             database.withWriteTransaction {
                 collections.forEachIndexed { index, collectionId ->
-                    val [assetPath, rawBytes] = assets.readCorpusAssetBytes(collectionId) ?: run {
-                        Logger.d("DatabaseHelperV2: no corpus asset under prebuilt-hadiths/$collectionId")
+                    val opened = assets.openCorpusAssetStream(collectionId)
+                    if (opened == null) {
+                        Logger.d("DatabaseHelper: no corpus asset under prebuilt-hadiths/$collectionId")
                         onProgress?.invoke(((index + 1) * 100 / totalCollections).coerceIn(0, 100))
                         return@forEachIndexed
                     }
 
-                    val bundle = try {
-                        if (isGzipPayload(rawBytes)) {
-                            GZIPInputStream(ByteArrayInputStream(rawBytes)).use {
-                                CorpusBundle.parseFrom(it)
-                            }
-                        } else {
-                            CorpusBundle.parseFrom(rawBytes)
+                    val [assetPath, rawStream] = opened
+                    try {
+                        openPossiblyGzipped(rawStream).use { stream ->
+                            database.importCorpusStream(stream, collectionId)
                         }
+                        importedAny = true
                     } catch (e: Exception) {
-                        Logger.d("DatabaseHelperV2: invalid protobuf for $assetPath: ${e.message}")
-                        onProgress?.invoke(((index + 1) * 100 / totalCollections).coerceIn(0, 100))
-                        return@forEachIndexed
+                        Logger.saveError(e, "DatabaseHelper:$assetPath")
                     }
 
-                    if (bundle.corpusId.isNotBlank() && bundle.corpusId != collectionId) {
-                        Logger.d(
-                            "DatabaseHelperV2: corpus_id mismatch for $assetPath (folder=$collectionId, bundle=${bundle.corpusId})"
-                        )
-                    }
-
-                    val payload = bundle.toImportPayloadOrNull() ?: run {
-                        onProgress?.invoke(((index + 1) * 100 / totalCollections).coerceIn(0, 100))
-                        return@forEachIndexed
-                    }
-
-                    database.importDao.deleteCollectionData(collectionId)
-                    database.insertCorpusImportPayload(payload)
-                    importedAny = true
                     onProgress?.invoke(((index + 1) * 100 / totalCollections).coerceIn(0, 100))
                 }
             }
@@ -94,9 +83,9 @@ object DatabaseHelper {
 
         if (importedAny) {
             AppPreferences.setAssetHadithsImportedVersion(HadithHelper.PREBUILT_HADITHS_VERSION)
-            Logger.d("Hadith v2 corpus import finished in ${System.currentTimeMillis() - startTime} ms")
+            Logger.d("Hadith v2 streaming corpus import finished in ${System.currentTimeMillis() - startTime} ms")
         } else {
-            Logger.d("Hadith v2 corpus import skipped (no corpus assets loaded)")
+            Logger.d("Hadith v2 streaming corpus import skipped (no corpus assets loaded)")
         }
 
         onProgress?.invoke(100)

@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.alfaazplus.sunnah.helpers.BundleErrorCode
 import com.alfaazplus.sunnah.ui.utils.workers.TranslationDownloadWorker
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -80,7 +81,10 @@ object TranslationDownloadManager {
 
         return when (info.state) {
             WorkInfo.State.SUCCEEDED -> ResourceDownloadStatus.Completed
-            WorkInfo.State.FAILED -> ResourceDownloadStatus.Failed(info.outputData.getString("error"))
+            WorkInfo.State.FAILED -> ResourceDownloadStatus.Failed(
+                error = info.outputData.getString("error"),
+                errorCode = BundleErrorCode.fromKey(info.outputData.getString("error_code")),
+            )
             WorkInfo.State.CANCELLED -> ResourceDownloadStatus.Cancelled
             else -> ResourceDownloadStatus.Failed(null)
         }
@@ -123,7 +127,7 @@ object TranslationDownloadManager {
 
     fun observeDownloadsAsFlow(): Flow<Pair<String, ResourceDownloadStatus>> = callbackFlow {
         val observer = Observer<Map<String, WorkInfo>> { map ->
-            for ((id, workInfo) in map) {
+            for ([id, workInfo] in map) {
                 val status = when (workInfo.state) {
                     WorkInfo.State.ENQUEUED -> ResourceDownloadStatus.Started
                     WorkInfo.State.RUNNING -> {
@@ -138,8 +142,9 @@ object TranslationDownloadManager {
 
                     WorkInfo.State.FAILED -> {
                         val error = workInfo.outputData.getString("error")
+                        val errorCode = BundleErrorCode.fromKey(workInfo.outputData.getString("error_code"))
                         removeState(id)
-                        ResourceDownloadStatus.Failed(error)
+                        ResourceDownloadStatus.Failed(error, errorCode)
                     }
 
                     WorkInfo.State.CANCELLED -> {
@@ -166,6 +171,9 @@ sealed class ResourceDownloadStatus {
     object Started : ResourceDownloadStatus()
     data class InProgress(val progress: Int) : ResourceDownloadStatus()
     object Completed : ResourceDownloadStatus()
-    data class Failed(val error: String?) : ResourceDownloadStatus()
+    data class Failed(
+        val error: String?,
+        val errorCode: BundleErrorCode = BundleErrorCode.UNKNOWN,
+    ) : ResourceDownloadStatus()
     object Cancelled : ResourceDownloadStatus()
 }

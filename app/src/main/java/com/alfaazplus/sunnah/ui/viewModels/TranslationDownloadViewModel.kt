@@ -13,7 +13,6 @@ import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.search.SearchIndexScheduler
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationManager
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
-import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils.AVAILABLE_TRANSLATIONS
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils.DEFAULT_TRANSLATION
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +27,7 @@ data class TranslationUiModel(
     val isDownloaded: Boolean,
     val hasUpdate: Boolean,
     val isComingSoon: Boolean = false,
+    val requiresAppUpdate: Boolean = false,
 )
 
 
@@ -102,21 +102,20 @@ class TranslationDownloadViewModel @Inject constructor(
     }
 
     private suspend fun refreshRows() {
-        val languages = AVAILABLE_TRANSLATIONS
+        val languages = TranslationUtils.getAvailableTranslations()
 
         val downloadedCodes = repo
-            .getDownloadedTranslations(languages.map { it.langCode })
+            .getDownloadedTranslations(languages.map { it.id })
             .toSet()
 
-        val resourceVersions = ResourceUpdateManager.getLocalVersions()
-
         val items = languages.map { translation ->
-            val id = translation.langCode
+            val id = translation.id
             val isDownloaded = downloadedCodes.contains(id)
+            val pack = ResourceUpdateManager.getTranslationPack(id)
+            val requiresAppUpdate = pack != null && TranslationManager.requiresAppUpdate(pack)
             val hasUpdate =
-                isDownloaded && !TranslationUtils.isBuiltInTranslation(id) && resourceVersions != null && TranslationManager.isUpdateAvailable(
-                    context, id, resourceVersions
-                )
+                isDownloaded && !TranslationUtils.isBuiltInTranslation(id) && !requiresAppUpdate &&
+                    pack != null && TranslationManager.isUpdateAvailable(context, pack)
 
             TranslationUiModel(
                 id = id,
@@ -124,6 +123,7 @@ class TranslationDownloadViewModel @Inject constructor(
                 isDownloaded = isDownloaded,
                 hasUpdate = hasUpdate,
                 isComingSoon = translation.isComingSoon,
+                requiresAppUpdate = requiresAppUpdate,
             )
         }
 
@@ -146,7 +146,7 @@ class TranslationDownloadViewModel @Inject constructor(
 
     fun startDownload(id: String) {
         val row = _uiState.value.rows.firstOrNull { it.id == id } ?: return
-        if (row.isComingSoon) return
+        if (row.isComingSoon || row.requiresAppUpdate) return
         val id = row.id
 
         TranslationDownloadManager.startDownload(context, id)
@@ -171,6 +171,7 @@ class TranslationDownloadViewModel @Inject constructor(
 
         viewModelScope.launch {
             repo.deleteTranslationData(id)
+            TranslationManager.clearPackState(context, id)
             SearchIndexScheduler.enqueueRemoveLang(context, id)
             ReaderPreferences.setHadithTranslation(DEFAULT_TRANSLATION.langCode)
             refreshRows()

@@ -177,6 +177,7 @@ private fun ItemRow(
                     )
 
                     downloadStatus is ResourceDownloadStatus.Started -> stringResource(R.string.downloading)
+                    row.requiresAppUpdate -> stringResource(R.string.updateApp)
                     row.hasUpdate -> stringResource(R.string.updateAvailable)
                     isDownloaded -> stringResource(R.string.downloaded)
                     else -> null
@@ -235,11 +236,11 @@ private fun ItemRow(
                 if (!isDownloaded) {
                     AppIconButton(
                         painter = painterResource(R.drawable.ic_download),
-                        enabled = !isAnyDownloading,
+                        enabled = !isAnyDownloading && !row.requiresAppUpdate,
                         onClick = onDownloadOrUpdate,
                     )
                 } else {
-                    if (row.hasUpdate) {
+                    if (row.hasUpdate && !row.requiresAppUpdate) {
                         AppIconButton(
                             painter = painterResource(R.drawable.ic_download),
                             enabled = !isAnyDownloading,

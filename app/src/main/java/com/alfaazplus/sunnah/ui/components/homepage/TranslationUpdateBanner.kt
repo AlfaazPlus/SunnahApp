@@ -87,7 +87,8 @@ private fun isSelectedTranslationUpdateAvailable(
 ): Boolean {
     if (TranslationUtils.isBuiltInTranslation(translationId)) return false
 
-    val resourceVersions = ResourceUpdateManager.getLocalVersions() ?: return false
+    val pack = ResourceUpdateManager.getTranslationPack(translationId) ?: return false
 
-    return TranslationManager.isUpdateAvailable(context, translationId, resourceVersions)
+    return !TranslationManager.requiresAppUpdate(pack) &&
+        TranslationManager.isUpdateAvailable(context, pack)
 }

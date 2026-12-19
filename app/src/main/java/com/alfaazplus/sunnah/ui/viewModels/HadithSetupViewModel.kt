@@ -123,8 +123,8 @@ class HadithSetupViewModel @Inject constructor(
             return
         }
 
-        val isValid = TranslationUtils.AVAILABLE_TRANSLATIONS.any {
-            it.langCode == pendingId && !it.isComingSoon
+        val isValid = TranslationUtils.getAvailableTranslations().any {
+            it.id == pendingId && !it.isComingSoon
         }
 
         if (!isValid) {
