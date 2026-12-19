@@ -35,6 +35,34 @@ android {
 
     }
 
+    val keystorePath = System.getenv("SUNNAHAPP_KEYSTORE_FILE")
+        ?: (project.findProperty("SUNNAHAPP_KEYSTORE_FILE") as String?)
+    val releaseStorePassword = System.getenv("SUNNAHAPP_KEYSTORE_PASSWORD")
+        ?: (project.findProperty("SUNNAHAPP_KEYSTORE_PASSWORD") as String?)
+    val releaseKeyAlias = System.getenv("SUNNAHAPP_KEY_ALIAS")
+        ?: (project.findProperty("SUNNAHAPP_KEY_ALIAS") as String?)
+    val releaseKeyPassword = System.getenv("SUNNAHAPP_KEY_PASSWORD")
+        ?: (project.findProperty("SUNNAHAPP_KEY_PASSWORD") as String?)
+
+    val keystoreFile = keystorePath?.let { rootProject.file(it) }
+
+    val canSignRelease = keystoreFile != null
+        && keystoreFile.exists()
+        && !releaseStorePassword.isNullOrBlank()
+        && !releaseKeyAlias.isNullOrBlank()
+        && !releaseKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (canSignRelease) {
+            create("release") {
+                storeFile = keystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true
@@ -54,6 +82,10 @@ android {
 
             optimization {
                 enable = true
+            }
+
+            if (canSignRelease) {
+                signingConfig = signingConfigs.getByName("release")
             }
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
