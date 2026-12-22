@@ -148,6 +148,7 @@ private fun ReferenceScreenContent(
                 arabicSizePercent = config.txtSizePercentArabic,
                 translationSizePercent = config.txtSizePercentTranslation,
                 isSerifFontStyle = config.isSerifFontStyle,
+                isJustifyText = config.isJustifyText,
             )
         }
     }
@@ -164,6 +165,7 @@ private fun ReferenceScreenContent(
             arabicSizePercent = config.txtSizePercentArabic,
             translationSizePercent = config.txtSizePercentTranslation,
             isSerifFontStyle = config.isSerifFontStyle,
+            isJustifyText = config.isJustifyText,
         )
         viewModel.ensureLoaded(key, params)
     }
@@ -286,7 +288,7 @@ private fun ReferenceScreenContent(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = stringResource(R.string.no_topic_hadiths),
+                                    text = stringResource(R.string.reference_not_found),
                                     style = typography.bodyMedium,
                                     color = colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,

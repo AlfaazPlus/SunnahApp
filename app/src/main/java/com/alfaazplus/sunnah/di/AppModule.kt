@@ -7,16 +7,16 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.db.databases.ScholarsDatabase
 import com.alfaazplus.sunnah.db.databases.SearchIndexDatabase
-import com.alfaazplus.sunnah.db.databases.TopicsDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabaseLegacy
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.hadith.SearchRepository
-import com.alfaazplus.sunnah.repository.topics.TopicsRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import dagger.Module
 import kotlinx.coroutines.Dispatchers
@@ -58,11 +58,9 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTopicsDatabase(app: Application): TopicsDatabase {
+    fun provideExplanationsDatabase(app: Application): ExplanationsDatabase {
         return Room
-            .databaseBuilder(app, TopicsDatabase::class.java, "topics_db")
-            .createFromAsset("topics.db")
-            .setDriver(RecoveringAssetSQLiteDriver(app, "topics_db", "topics.db"))
+            .databaseBuilder(app, ExplanationsDatabase::class.java, "explanations_db")
             .fallbackToDestructiveMigration(true)
             .build()
     }
@@ -109,14 +107,18 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSearchRepository(searchDb: SearchIndexDatabase, hadithRepo: HadithRepository): SearchRepository {
-        return SearchRepository( searchDb, hadithRepo)
+    fun provideSearchRepository(
+        searchDb: SearchIndexDatabase,
+        hadithRepo: HadithRepository,
+        explanationsRepo: ExplanationsRepository,
+    ): SearchRepository {
+        return SearchRepository(searchDb, hadithRepo, explanationsRepo)
     }
 
     @Provides
     @Singleton
-    fun provideTopicsRepository(topicsDb: TopicsDatabase, hadithRepo: HadithRepository): TopicsRepository {
-        return TopicsRepository(topicsDb.topicsDao, hadithRepo)
+    fun provideExplanationsRepository(explanationsDb: ExplanationsDatabase): ExplanationsRepository {
+        return ExplanationsRepository(explanationsDb.explanationsDao)
     }
 }
 

@@ -1,0 +1,360 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "9d8b2e7ca26fc60592ff17e17fc8ab20",
+    "entities": [
+      {
+        "tableName": "explanation_categories",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `parent_id` INTEGER, `count` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`parent_id`) REFERENCES `explanation_categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentId",
+            "columnName": "parent_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "count",
+            "columnName": "count",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_exp_categories_parent",
+            "unique": false,
+            "columnNames": [
+              "parent_id",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_categories_parent` ON `${TABLE_NAME}` (`parent_id`, `id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "explanation_categories",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parent_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "explanation_category_translations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`category_id` INTEGER NOT NULL, `lang` TEXT NOT NULL, `title` TEXT NOT NULL, PRIMARY KEY(`category_id`, `lang`), FOREIGN KEY(`category_id`) REFERENCES `explanation_categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "categoryId",
+            "columnName": "category_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lang",
+            "columnName": "lang",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "category_id",
+            "lang"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_exp_cat_tr_lang",
+            "unique": false,
+            "columnNames": [
+              "lang"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_cat_tr_lang` ON `${TABLE_NAME}` (`lang`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "explanation_categories",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "category_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "explanations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `grade_id` TEXT NOT NULL, `references_raw` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gradeId",
+            "columnName": "grade_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referencesRaw",
+            "columnName": "references_raw",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "explanation_translations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`explanation_id` INTEGER NOT NULL, `lang` TEXT NOT NULL, `title` TEXT NOT NULL, `blocks_json` TEXT NOT NULL, `explanation` TEXT NOT NULL, `hints_json` TEXT NOT NULL, `grade_label` TEXT NOT NULL, `attribution` TEXT NOT NULL, PRIMARY KEY(`explanation_id`, `lang`), FOREIGN KEY(`explanation_id`) REFERENCES `explanations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "explanationId",
+            "columnName": "explanation_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lang",
+            "columnName": "lang",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blocksJson",
+            "columnName": "blocks_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hintsJson",
+            "columnName": "hints_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gradeLabel",
+            "columnName": "grade_label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attribution",
+            "columnName": "attribution",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "explanation_id",
+            "lang"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_exp_tr_lang",
+            "unique": false,
+            "columnNames": [
+              "lang"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_tr_lang` ON `${TABLE_NAME}` (`lang`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "explanations",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "explanation_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "explanation_category_links",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`category_id` INTEGER NOT NULL, `explanation_id` INTEGER NOT NULL, PRIMARY KEY(`category_id`, `explanation_id`), FOREIGN KEY(`category_id`) REFERENCES `explanation_categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`explanation_id`) REFERENCES `explanations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "categoryId",
+            "columnName": "category_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "explanationId",
+            "columnName": "explanation_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "category_id",
+            "explanation_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_exp_cat_links_exp",
+            "unique": false,
+            "columnNames": [
+              "explanation_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_cat_links_exp` ON `${TABLE_NAME}` (`explanation_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "explanation_categories",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "category_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "explanations",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "explanation_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "explanation_hadith_links",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`explanation_id` INTEGER NOT NULL, `hadith_id` TEXT NOT NULL, `urn` INTEGER, PRIMARY KEY(`explanation_id`, `hadith_id`), FOREIGN KEY(`explanation_id`) REFERENCES `explanations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "explanationId",
+            "columnName": "explanation_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadith_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "urn",
+            "columnName": "urn",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "explanation_id",
+            "hadith_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_exp_hadith_links_hadith",
+            "unique": false,
+            "columnNames": [
+              "hadith_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_hadith_links_hadith` ON `${TABLE_NAME}` (`hadith_id`)"
+          },
+          {
+            "name": "idx_exp_hadith_links_urn",
+            "unique": false,
+            "columnNames": [
+              "urn"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_hadith_links_urn` ON `${TABLE_NAME}` (`urn`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "explanations",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "explanation_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9d8b2e7ca26fc60592ff17e17fc8ab20')"
+    ]
+  }
+}

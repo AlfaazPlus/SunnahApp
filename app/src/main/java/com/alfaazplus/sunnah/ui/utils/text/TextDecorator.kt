@@ -9,6 +9,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
@@ -36,16 +37,19 @@ data class TextBuilderParams(
     val arabicSizePercent: Int,
     val translationSizePercent: Int,
     val isSerifFontStyle: Boolean,
+    val isJustifyText: Boolean = false,
 )
 
 data class TranslationTextStyleParams(
     val translationId: String,
     val isSerif: Boolean,
     val sizePercent: Int,
+    val isJustify: Boolean = false,
 )
 
 data class ArabicTextStyleParams(
     val sizePercent: Int,
+    val isJustify: Boolean = false,
 )
 
 private val TranslationBaselineFontSize = 16.sp
@@ -69,6 +73,7 @@ fun getTranslationTextStyle(
 
     return TextStyle(
         fontFamily = fontFamily,
+        textAlign = if (params.isJustify) TextAlign.Justify else TextAlign.Unspecified,
         textDirection = textDirectionForLang(langCode),
         platformStyle = PlatformTextStyle(
             includeFontPadding = true
@@ -87,6 +92,7 @@ fun getArabicTextStyle(
     return TextStyle(
         fontFamily = fontUthmani,
         fontSize = resolvedFontSize,
+        textAlign = if (params.isJustify) TextAlign.Justify else TextAlign.Unspecified,
         textDirection = TextDirection.Rtl,
         lineHeight = resolvedFontSize * 1.8f,
         lineHeightStyle = LineHeightStyle(
@@ -107,11 +113,13 @@ fun textStyleForLang(
     langCode: String,
     sizePercent: Int = 100,
     isSerifFontStyle: Boolean = false,
+    isJustifyText: Boolean = false,
 ): TextStyle {
     return if (langCode == "ar") {
         getArabicTextStyle(
             ArabicTextStyleParams(
                 sizePercent = sizePercent,
+                isJustify = isJustifyText,
             ),
         )
     } else {
@@ -120,6 +128,7 @@ fun textStyleForLang(
                 translationId = langCode,
                 sizePercent = sizePercent,
                 isSerif = isSerifFontStyle,
+                isJustify = isJustifyText,
             ),
         )
     }
@@ -176,6 +185,7 @@ fun buildStyledHadithAnnotatedString(
     sizePercent: Int,
     isSerifFontStyle: Boolean,
     actions: HadithActions,
+    isJustifyText: Boolean = false,
 ): AnnotatedString {
     val raw = buildHadithAnnotatedString(
         text = text,
@@ -187,6 +197,7 @@ fun buildStyledHadithAnnotatedString(
         langCode = langCode,
         sizePercent = sizePercent,
         isSerifFontStyle = isSerifFontStyle,
+        isJustifyText = isJustifyText,
     )
 
     return buildAnnotatedString {

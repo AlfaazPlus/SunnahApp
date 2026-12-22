@@ -39,6 +39,7 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.search.BookSearchResults
+import com.alfaazplus.sunnah.ui.components.search.ExplanationSearchResults
 import com.alfaazplus.sunnah.ui.components.search.GlobalSearchTextField
 import com.alfaazplus.sunnah.ui.components.search.HadithSearchResults
 import com.alfaazplus.sunnah.ui.components.search.ScholarsSearchResults
@@ -61,6 +62,7 @@ fun SearchScreen(
     val hadithListState = rememberLazyListState()
     val bookListState = rememberLazyListState()
     val scholarsListState = rememberLazyListState()
+    val explanationsListState = rememberLazyListState()
 
     val currentFilters by vm.currentFilters.collectAsState()
     val searchQuery by vm.searchQuery.collectAsState()
@@ -72,6 +74,7 @@ fun SearchScreen(
             hadithListState.scrollToItem(0)
             bookListState.scrollToItem(0)
             scholarsListState.scrollToItem(0)
+            explanationsListState.scrollToItem(0)
         }
 
         previousSearchQuery = searchQuery
@@ -161,6 +164,7 @@ fun SearchScreen(
                         SearchResultTab.Hadiths -> HadithSearchResults(vm, hadithListState)
                         SearchResultTab.Books -> BookSearchResults(vm, bookListState)
                         SearchResultTab.Scholars -> ScholarsSearchResults(vm, scholarsListState)
+                        SearchResultTab.Explanations -> ExplanationSearchResults(vm, explanationsListState)
                     }
                 }
             }

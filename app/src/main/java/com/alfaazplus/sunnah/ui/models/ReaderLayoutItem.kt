@@ -23,6 +23,7 @@ sealed class ReaderLayoutItem {
         val parsedTranslationText: AnnotatedString?,
         val hasNarratorsChain: Boolean,
         val hasRelatedHadiths: Boolean,
+        val hasExplanation: Boolean = false,
         val visibleNumbering: AnnotatedString,
         val gradeText: HadithGradeText?,
         val showDivider: Boolean = true,

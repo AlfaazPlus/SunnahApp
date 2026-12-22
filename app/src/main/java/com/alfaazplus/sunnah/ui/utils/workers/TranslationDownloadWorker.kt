@@ -21,6 +21,7 @@ import com.alfaazplus.sunnah.api.fetchInventoryStreamingResponse
 import com.alfaazplus.sunnah.api.models.InstalledPackState
 import com.alfaazplus.sunnah.api.models.ResourceFormats
 import com.alfaazplus.sunnah.api.models.ResourcePack
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.helpers.BundleErrorCode
 import com.alfaazplus.sunnah.helpers.BundleImportException
@@ -53,6 +54,7 @@ class TranslationDownloadWorker @AssistedInject constructor(
     @Assisted
     params: WorkerParameters,
     private val database: HadithDatabase,
+    private val explanationsDatabase: ExplanationsDatabase,
 ) : CoroutineWorker(
     ctx,
     params
@@ -353,10 +355,13 @@ class TranslationDownloadWorker @AssistedInject constructor(
 
         val metadata = openPossiblyGzippedStream(source).use { stream ->
             database.withWriteTransaction {
-                database.importBundleStream(
-                    stream,
-                    translationId
-                )
+                explanationsDatabase.withWriteTransaction {
+                    database.importBundleStream(
+                        stream = stream,
+                        expectedLang = translationId,
+                        explanationsDatabase = explanationsDatabase,
+                    )
+                }
             }
         }
 

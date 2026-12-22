@@ -28,6 +28,7 @@ data class HadithGradeText(
 
 object HadithHelper {
     const val PREBUILT_HADITHS_VERSION = 1
+    const val PREBUILT_EXPLANATIONS_VERSION = 1
 
     val INCLUDED_COLLECTIONS: Set<String> = setOf(
         "bukhari",

@@ -1,4 +1,4 @@
-package com.alfaazplus.sunnah.db.entities.topics
+package com.alfaazplus.sunnah.db.entities.explanations
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
@@ -7,25 +7,25 @@ import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
 @Entity(
-    tableName = "topics",
+    tableName = "explanation_categories",
     foreignKeys = [
         ForeignKey(
-            entity = TopicEntity::class,
+            entity = ExplanationCategoryEntity::class,
             parentColumns = ["id"],
             childColumns = ["parent_id"],
             onDelete = ForeignKey.CASCADE,
         ),
     ],
     indices = [
-        Index(value = ["parent_id", "id"], name = "idx_topics_parent"),
+        Index(value = ["parent_id", "id"], name = "idx_exp_categories_parent"),
     ],
 )
-data class TopicEntity(
+data class ExplanationCategoryEntity(
     @PrimaryKey
     @ColumnInfo(name = "id")
     val id: Int,
     @ColumnInfo(name = "parent_id")
     val parentId: Int?,
-    @ColumnInfo(name = "image")
-    val image: String?,
+    @ColumnInfo(name = "count")
+    val count: Int,
 )

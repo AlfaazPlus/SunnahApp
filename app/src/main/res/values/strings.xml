@@ -151,6 +151,7 @@
     <string name="change_to_vertical_layout">Change to vertical layout</string>
     <string name="text_size_and_style">Text Size &amp; Style</string>
     <string name="serif_font_style">Serif Font Style</string>
+    <string name="justify_text">Justify Text</string>
     <string name="arabic_text_size">Arabic Text Size</string>
     <string name="translation_text_size">Translation Text Size</string>
     <string name="hadith_text_option">Hadith Text Option</string>
@@ -435,19 +436,42 @@
     <string name="hadith_setup_storage_full">Not enough storage space to set up hadith database.</string>
 
     <string name="explore">Explore</string>
-    <string name="topics">Topics</string>
-    <string name="search_topics">Search topics</string>
-    <string name="subtopics">Subtopics</string>
-    <string name="topic_not_found">Topic not found</string>
-    <string name="no_topics_found">No matching topics found</string>
-    <string name="no_topic_hadiths">No hadiths linked to this topic yet.</string>
-    <string name="next_topic">Next topic</string>
+    <string name="explanations">Explanations</string>
+    <string name="explanation">Explanation</string>
+    <string name="explanations_subtitle">Browse hadith explanations by category</string>
+    <string name="no_explanations_found">No explanations found</string>
+    <string name="explore_search_placeholder">Search explanations…</string>
+    <string name="explore_open_global_search">Search hadiths, books &amp; scholars</string>
+    <string name="explore_featured_label">Featured Explanation</string>
+    <string name="explore_continue_reading">Continue reading</string>
+    <string name="explore_filter_all">All</string>
+    <string name="explore_filter_linked_hadith">Has linked hadith</string>
+    <string name="explore_filter_sahih">Authentic (Sahih)</string>
+    <string name="explore_categories">Categories</string>
+    <string name="explore_subcategories">Subcategories</string>
+    <string name="explore_sort_default">Default</string>
+    <string name="explore_sort_title">Title</string>
+    <string name="explore_section_hadith">Hadith</string>
+    <string name="explore_section_explanation">Explanation</string>
+    <string name="explore_section_benefits">Key Takeaways</string>
+    <string name="explore_section_related">Related</string>
+    <string name="explore_section_references">References</string>
+    <string name="explore_tab_arabic" translatable="false">العربية</string>
+    <string name="explore_source_hadeethenc" translatable="false">Source: HadeethEnc</string>
+    <string name="explore_share_explanation">Share explanation</string>
+    <string name="explore_copy_explanation">Copy explanation</string>
+    <string name="explore_view_explanation">Explanation</string>
+    <string name="explore_explanations_for_hadith">Explanations for this hadith</string>
+    <plurals name="explanation_count">
+        <item quantity="one">%1$d explanation</item>
+        <item quantity="other">%1$d explanations</item>
+    </plurals>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$d subcategory</item>
+        <item quantity="other">%1$d subcategories</item>
+    </plurals>
     <string name="all_collections">All collections</string>
     <string name="reference_not_found">Reference items could not be loaded.</string>
-    <plurals name="topic_subtopic_count">
-        <item quantity="one">%1$d topic</item>
-        <item quantity="other">%1$d topics</item>
-    </plurals>
     <plurals name="hadith_count">
         <item quantity="one">%1$d hadith</item>
         <item quantity="other">%1$d hadiths</item>

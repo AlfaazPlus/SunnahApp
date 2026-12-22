@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.db.databases.UserDatabase
@@ -34,6 +35,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HadithSetupViewModel @Inject constructor(
     private val database: HadithDatabase,
+    private val explanationsDatabase: ExplanationsDatabase,
     private val legacy: HadithDatabaseLegacy,
     private val legacyUserDatabase: UserDatabaseLegacy,
     private val userDatabaseV2: UserDatabase,
@@ -56,14 +58,17 @@ class HadithSetupViewModel @Inject constructor(
 
             val currentVersion = HadithHelper.PREBUILT_HADITHS_VERSION
             val storedVersion = AppPreferences.getAssetHadithsImportedVersion()
+            val currentExplanationsVersion = HadithHelper.PREBUILT_EXPLANATIONS_VERSION
+            val storedExplanationsVersion = AppPreferences.getAssetExplanationsImportedVersion()
             val userDataMigrated = AppPreferences.getUserDataV2MigratedVersion()
 
             Logger.d("sunnahapp.db, current:$currentVersion, stored:$storedVersion")
 
             val needsHadithImport = storedVersion != currentVersion
+            val needsExplanationsImport = storedExplanationsVersion != currentExplanationsVersion
             val needsUserDataMigration = !userDataMigrated
 
-            if (needsHadithImport || needsUserDataMigration) {
+            if (needsHadithImport || needsExplanationsImport || needsUserDataMigration) {
                 updateSetupProgress(0)
                 _isSettingUp.value = true
 
@@ -73,6 +78,13 @@ class HadithSetupViewModel @Inject constructor(
                             context = context,
                             database = database,
                             onProgress = ::updateSetupProgress,
+                        )
+                    }
+
+                    if (needsExplanationsImport) {
+                        DatabaseHelper.populateExplanationsDataFromAssets(
+                            context = context,
+                            explanationsDatabase = explanationsDatabase,
                         )
                     }
 

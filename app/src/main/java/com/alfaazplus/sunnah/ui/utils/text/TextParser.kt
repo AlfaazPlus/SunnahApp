@@ -187,10 +187,8 @@ private fun Spanned.toHadithRichTextParts(): List<HadithRichTextPart> {
         val slice = content.substring(start, end)
         if (slice.isEmpty()) continue
 
-        val mid = (start + end) / 2
-
-        getSpans(mid, mid, RefSpan::class.java)
-            .firstOrNull()
+        getSpans(start, end, RefSpan::class.java)
+            .firstOrNull { getSpanStart(it) <= start && getSpanEnd(it) >= end }
             ?.let { span ->
                 appendPart(
                     parts,
@@ -202,8 +200,8 @@ private fun Spanned.toHadithRichTextParts(): List<HadithRichTextPart> {
                 continue
             }
 
-        getSpans(mid, mid, QuranRefSpan::class.java)
-            .firstOrNull()
+        getSpans(start, end, QuranRefSpan::class.java)
+            .firstOrNull { getSpanStart(it) <= start && getSpanEnd(it) >= end }
             ?.let { span ->
                 appendPart(
                     parts,
@@ -216,7 +214,8 @@ private fun Spanned.toHadithRichTextParts(): List<HadithRichTextPart> {
                 continue
             }
 
-        val styleSpans = getSpans(mid, mid, StyleSpan::class.java)
+        val styleSpans = getSpans(start, end, StyleSpan::class.java)
+            .filter { getSpanStart(it) <= start && getSpanEnd(it) >= end }
         val bold = styleSpans.any {
             it.style == Typeface.BOLD || it.style == Typeface.BOLD_ITALIC
         }
@@ -225,8 +224,10 @@ private fun Spanned.toHadithRichTextParts(): List<HadithRichTextPart> {
             it.style == Typeface.ITALIC || it.style == Typeface.BOLD_ITALIC
         }
 
-        val underline = getSpans(mid, mid, UnderlineSpan::class.java).isNotEmpty()
-        val superscript = getSpans(mid, mid, SuperscriptSpan::class.java).isNotEmpty()
+        val underline = getSpans(start, end, UnderlineSpan::class.java)
+            .any { getSpanStart(it) <= start && getSpanEnd(it) >= end }
+        val superscript = getSpans(start, end, SuperscriptSpan::class.java)
+            .any { getSpanStart(it) <= start && getSpanEnd(it) >= end }
 
         appendPart(
             parts,

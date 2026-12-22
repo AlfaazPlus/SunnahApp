@@ -11,6 +11,7 @@ import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 import com.alfaazplus.sunnah.db.relations.ChapterWithTranslation
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.helpers.HadithHelper
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.models.HadithChapterUi
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
@@ -48,8 +49,10 @@ data class ReaderPreparedPage(
 
 private data class BuilderSessionStyle(
     val arParagraphStyle: ParagraphStyle,
+    val arBodyParagraphStyle: ParagraphStyle,
     val arSpanStyle: SpanStyle,
     val trParagraphStyle: ParagraphStyle,
+    val trBodyParagraphStyle: ParagraphStyle,
     val trSpanStyle: SpanStyle,
 )
 
@@ -67,19 +70,35 @@ object ReaderItemsBuilder {
                 sizePercent = params.arabicSizePercent,
             )
         )
+        val arabicBodyStyle = getArabicTextStyle(
+            ArabicTextStyleParams(
+                sizePercent = params.arabicSizePercent,
+                isJustify = params.isJustifyText,
+            )
+        )
 
         val translationTextStyle = getTranslationTextStyle(
             TranslationTextStyleParams(
                 translationId = params.translationId,
                 sizePercent = params.translationSizePercent,
-                isSerif = params.isSerifFontStyle
+                isSerif = params.isSerifFontStyle,
+            )
+        )
+        val translationBodyStyle = getTranslationTextStyle(
+            TranslationTextStyleParams(
+                translationId = params.translationId,
+                sizePercent = params.translationSizePercent,
+                isSerif = params.isSerifFontStyle,
+                isJustify = params.isJustifyText,
             )
         )
 
         return BuilderSessionStyle(
             arParagraphStyle = arabicTextStyle.toParagraphStyle(),
+            arBodyParagraphStyle = arabicBodyStyle.toParagraphStyle(),
             arSpanStyle = arabicTextStyle.toSpanStyle(),
             trParagraphStyle = translationTextStyle.toParagraphStyle(),
+            trBodyParagraphStyle = translationBodyStyle.toParagraphStyle(),
             trSpanStyle = translationTextStyle.toSpanStyle(),
         )
     }
@@ -92,6 +111,7 @@ object ReaderItemsBuilder {
         limit: Int,
         emittedChapterIds: Set<String>,
         gradeFilter: Set<HadithGradeCategory> = emptySet(),
+        explanationsRepo: ExplanationsRepository? = null,
     ): ReaderPreparedPage? = withContext(Dispatchers.IO) {
         val styles = createStyles(params)
 
@@ -142,14 +162,21 @@ object ReaderItemsBuilder {
         }
 
         val hadithIds = hadiths.map { it.hadithId }
+        val urns = hadiths.mapNotNull { it.hadith.urn }
         val narratorIdsDeferred = async {
             repo.dao.getHadithIdsWithNarrators(hadithIds).toSet()
         }
         val relatedIdsDeferred = async {
             repo.dao.getHadithIdsWithRelated(hadithIds).toSet()
         }
+        val explanationLinksDeferred = async {
+            explanationsRepo?.getHadithLinksMatching(hadithIds, urns).orEmpty()
+        }
         val hadithIdsWithNarrators = narratorIdsDeferred.await()
         val hadithIdsWithRelated = relatedIdsDeferred.await()
+        val explanationLinks = explanationLinksDeferred.await()
+        val explanationHadithIds = explanationLinks.mapTo(HashSet()) { it.hadithId }
+        val explanationUrns = explanationLinks.mapNotNullTo(HashSet()) { it.urn }
 
         val items = ArrayList<ReaderLayoutItem>()
         val pageChapterIds = HashSet(emittedChapterIds)
@@ -161,6 +188,9 @@ object ReaderItemsBuilder {
             val chapter = if (chapterId != null && pageChapterIds.add(chapterId)) {
                 chapters[chapterId]
             } else null
+
+            val hasExplanation = hwc.hadithId in explanationHadithIds ||
+                (hwc.hadith.urn != null && hwc.hadith.urn in explanationUrns)
 
             items.add(
                 buildHadithUi(
@@ -181,6 +211,7 @@ object ReaderItemsBuilder {
                     showDivider = true,
                     hasNarratorsChain = hwc.hadithId in hadithIdsWithNarrators,
                     hasRelatedHadiths = hwc.hadithId in hadithIdsWithRelated,
+                    hasExplanation = hasExplanation,
                 )
             )
         }
@@ -264,6 +295,7 @@ object ReaderItemsBuilder {
         showDivider: Boolean,
         hasNarratorsChain: Boolean? = null,
         hasRelatedHadiths: Boolean? = null,
+        hasExplanation: Boolean = false,
     ): ReaderLayoutItem.HadithUI {
         val resolvedHasNarratorsChain = hasNarratorsChain ?: (repo.dao.countNarratorsForHadith(hwc.hadithId) > 0)
         val resolvedHasRelatedHadiths = hasRelatedHadiths ?: (repo.dao.countRelatedHadiths(hwc.hadithId) > 0)
@@ -299,6 +331,7 @@ object ReaderItemsBuilder {
             ),
             hasNarratorsChain = resolvedHasNarratorsChain,
             hasRelatedHadiths = resolvedHasRelatedHadiths,
+            hasExplanation = hasExplanation,
             visibleNumbering = numbering,
             gradeText = gradeText,
             showDivider = showDivider,
@@ -428,7 +461,7 @@ object ReaderItemsBuilder {
 
         val colors = params.uiConfig.colors
         return buildAnnotatedString {
-            paragraph(styles.arParagraphStyle) {
+            paragraph(styles.arBodyParagraphStyle) {
                 span(styles.arSpanStyle) {
                     blocks.forEachIndexed { index, block ->
                         if (block.text.isNullOrEmpty()) {
@@ -517,14 +550,14 @@ object ReaderItemsBuilder {
 
                 when (block.type) {
                     HadithBlockType.NARRATOR -> {
-                        paragraph(styles.trParagraphStyle) {
+                        paragraph(styles.trBodyParagraphStyle) {
                             span(mutedSpanStyle) { append(text) }
                             appendLine()
                         }
                     }
 
                     in translationLineBreakTypes -> {
-                        paragraph(styles.trParagraphStyle) {
+                        paragraph(styles.trBodyParagraphStyle) {
                             appendLine()
                             span(styles.trSpanStyle) { append(text) }
                             appendLine()
@@ -532,7 +565,7 @@ object ReaderItemsBuilder {
                     }
 
                     else -> {
-                        paragraph(styles.trParagraphStyle) {
+                        paragraph(styles.trBodyParagraphStyle) {
                             var hasContent = false
                             var blockIndex = index - 1
 

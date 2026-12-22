@@ -7,8 +7,10 @@ object Keys {
     const val BOOK_ID = "book_id"
     const val HADITH_ID = "hadith_id"
     const val SCHOLAR_ID = "scholar_id"
-    const val TOPIC_ID = "topic_id"
     const val REFERENCE_KEY = "reference_key"
+    const val EXPLORE_CATEGORY_ID = "explore_category_id"
+    const val EXPLORE_FILTER_MODE = "explore_filter_mode"
+    const val EXPLANATION_ID = "explanation_id"
 
     const val DAILY_REMINDER = "daily_reminder"
 

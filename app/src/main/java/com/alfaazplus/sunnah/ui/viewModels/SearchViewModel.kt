@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.alfaazplus.sunnah.db.entities.scholars.Scholar
+import com.alfaazplus.sunnah.repository.hadith.ExplanationSearchResult
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.hadith.SearchRepository
 import com.alfaazplus.sunnah.ui.search.BookSearchQuickResult
@@ -131,6 +132,31 @@ open class SearchViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { query ->
             repo.searchScholars(query)
+        }
+        .cachedIn(viewModelScope)
+        .stateIn(
+            viewModelScope,
+            started = SharingStarted.Lazily,
+            initialValue = PagingData.empty(),
+        )
+
+    val explanationsSearchResults: Flow<PagingData<ExplanationSearchResult>> = combine(
+        _currentFilters,
+        _searchQuery
+            .debounce(300)
+            .distinctUntilChanged(),
+        ReaderPreferences.hadithTranslationFlow(),
+        ftsIndexGeneration,
+    ) { filters, query, langCode, _ ->
+        Triple(filters, query, langCode)
+    }
+        .flatMapLatest { (filters, query, langCode) ->
+            searchRepo.searchExplanations(
+                query = query,
+                matchingStrategy = filters.matchingStrategy,
+                displayLangCode = langCode,
+                highlightColor = primaryColor,
+            )
         }
         .cachedIn(viewModelScope)
         .stateIn(

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateState
@@ -42,6 +43,7 @@ data class TranslationDownloadUiState(
 class TranslationDownloadViewModel @Inject constructor(
     application: Application,
     private val repo: HadithRepository,
+    private val explanationsRepo: ExplanationsRepository,
 ) : AndroidViewModel(application) {
     private val context get() = application
 
@@ -171,6 +173,7 @@ class TranslationDownloadViewModel @Inject constructor(
 
         viewModelScope.launch {
             repo.deleteTranslationData(id)
+            explanationsRepo.deleteTranslationData(id)
             TranslationManager.clearPackState(context, id)
             SearchIndexScheduler.enqueueRemoveLang(context, id)
             ReaderPreferences.setHadithTranslation(DEFAULT_TRANSLATION.langCode)

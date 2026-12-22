@@ -14,11 +14,16 @@ import androidx.paging.PagingState
 import androidx.paging.map
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.api.JsonHelper
+import com.alfaazplus.sunnah.db.dao.ExplanationSearchMatchRow
+import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.db.dao.SearchIndexDao
 import com.alfaazplus.sunnah.db.databases.SearchIndexDatabase
+import com.alfaazplus.sunnah.db.entities.search.ExplanationSearchContentEntity
 import com.alfaazplus.sunnah.db.entities.search.SearchContentEntity
+import com.alfaazplus.sunnah.db.entities.search.SearchIndexMetaEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.ui.search.HadithSearchResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchRow
 import com.alfaazplus.sunnah.ui.search.SearchIndexMatchRow
@@ -36,44 +41,242 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
+data class ExplanationSearchResult(
+    val summary: ExplanationSummaryRow,
+    val snippet: AnnotatedString?,
+)
+
 class SearchRepository(
     private val database: SearchIndexDatabase,
     private val hadithRepo: HadithRepository,
+    private val explanationsRepo: ExplanationsRepository,
 ) {
     private val dao get() = database.searchIndexDao
 
     suspend fun buildIndexForLangIfNeeded(langCode: String, rebuildFts: Boolean = true): Boolean {
         val fingerprint = hadithRepo.getSearchIndexFingerprint(langCode)
-        if (dao.getFingerprint(SearchIndexDao.metaKey(langCode)) == fingerprint) {
+        var updated = false
+        if (dao.getFingerprint(SearchIndexDao.metaKey(langCode)) != fingerprint) {
+            buildIndexForLang(langCode, fingerprint)
+            if (rebuildFts) {
+                dao.rebuildFtsIndex()
+            }
+            updated = true
+        }
+
+        if (buildExplanationIndexForLangIfNeeded(langCode, rebuildFts = rebuildFts)) {
+            updated = true
+        }
+
+        return updated
+    }
+
+    suspend fun buildExplanationIndexForLangIfNeeded(
+        langCode: String,
+        rebuildFts: Boolean = true,
+    ): Boolean {
+        val fingerprint = explanationsRepo.getSearchIndexFingerprint(langCode)
+        if (fingerprint.startsWith("0:")) {
+            dao.removeExplanationLang(langCode)
+            return false
+        }
+        if (dao.getFingerprint(SearchIndexDao.explanationMetaKey(langCode)) == fingerprint) {
             return false
         }
 
-        buildIndexForLang(langCode, fingerprint)
+        buildExplanationIndexForLang(langCode, fingerprint)
 
         if (rebuildFts) {
-            dao.rebuildFtsIndex()
+            dao.rebuildExplanationFtsIndex()
         }
 
         return true
     }
 
     suspend fun buildAllIndexes() {
-        var anyUpdated = false
+        var anyHadithUpdated = false
         hadithRepo
             .getSearchIndexLangCodes()
             .forEach { langCode ->
-                if (buildIndexForLangIfNeeded(langCode, rebuildFts = false)) {
-                    anyUpdated = true
+                val fingerprint = hadithRepo.getSearchIndexFingerprint(langCode)
+                if (dao.getFingerprint(SearchIndexDao.metaKey(langCode)) != fingerprint) {
+                    buildIndexForLang(langCode, fingerprint)
+                    anyHadithUpdated = true
                 }
             }
 
-        if (anyUpdated) {
+        if (anyHadithUpdated) {
             dao.rebuildFtsIndex()
+        }
+
+        var anyExpUpdated = false
+        explanationsRepo
+            .getAvailableLanguages()
+            .forEach { langCode ->
+                if (buildExplanationIndexForLangIfNeeded(langCode, rebuildFts = false)) {
+                    anyExpUpdated = true
+                }
+            }
+
+        if (anyExpUpdated) {
+            dao.rebuildExplanationFtsIndex()
         }
     }
 
     suspend fun removeLang(langCode: String) {
         dao.removeLang(langCode)
+        dao.removeExplanationLang(langCode)
+    }
+
+    fun searchExplanations(
+        query: String,
+        matchingStrategy: SearchMatchingStrategy,
+        displayLangCode: String,
+        highlightColor: Color = Color.Unspecified,
+    ): Flow<PagingData<ExplanationSearchResult>> {
+        val matchQuery = query.toExplanationFtsMatchQuery(matchingStrategy)
+            ?: return kotlinx.coroutines.flow.flow { emit(PagingData.empty()) }
+
+        return Pager(
+            config = PagingConfig(
+                pageSize = 15,
+                initialLoadSize = 15,
+                enablePlaceholders = true,
+                prefetchDistance = 4,
+            ),
+            pagingSourceFactory = {
+                ExplanationFtsPagingSource(
+                    searchRepo = this,
+                    matchQuery = matchQuery,
+                    rawQuery = query,
+                    matchingStrategy = matchingStrategy,
+                    displayLangCode = displayLangCode,
+                    highlightColor = highlightColor,
+                )
+            },
+        ).flow
+    }
+
+    suspend fun searchExplanationsInline(
+        query: String,
+        displayLangCode: String,
+        highlightColor: Color = Color.Unspecified,
+        limit: Int = 20,
+    ): List<ExplanationSearchResult> {
+        val matchQuery = query.toExplanationFtsMatchQuery(SearchMatchingStrategy.ALL_WORDS)
+            ?: return emptyList()
+        val matches = getExplanationMatches(
+            matchQuery = matchQuery,
+            displayLangCode = displayLangCode,
+            limit = limit,
+            offset = 0,
+        )
+        return getExplanationSearchResults(
+            matches = matches,
+            rawQuery = query,
+            matchingStrategy = SearchMatchingStrategy.ALL_WORDS,
+            highlightColor = highlightColor,
+        )
+    }
+
+    suspend fun getExplanationMatches(
+        matchQuery: String,
+        displayLangCode: String,
+        limit: Int,
+        offset: Int,
+    ): List<ExplanationSearchMatchRow> {
+        return dao.searchExplanationMatches(
+            matchQuery = matchQuery,
+            displayLangCode = displayLangCode,
+            limit = limit,
+            offset = offset,
+        )
+    }
+
+    suspend fun countExplanationMatches(matchQuery: String): Int {
+        return dao.countExplanationMatches(matchQuery)
+    }
+
+    suspend fun getExplanationSearchResults(
+        matches: List<ExplanationSearchMatchRow>,
+        rawQuery: String,
+        matchingStrategy: SearchMatchingStrategy,
+        highlightColor: Color,
+    ): List<ExplanationSearchResult> {
+        if (matches.isEmpty()) return emptyList()
+
+        val rowsById = matches
+            .groupBy { it.matchedLang }
+            .flatMap { (matchedLang, group) ->
+                explanationsRepo.getSummariesByIds(group.map { it.explanationId }, matchedLang)
+            }
+            .associateBy { it.id }
+
+        val effectiveHighlight = if (highlightColor != Color.Unspecified) highlightColor else null
+
+        return matches.mapNotNull { match ->
+            val row = rowsById[match.explanationId] ?: return@mapNotNull null
+            val snippet = match.matchedBody
+                .takeIf { it.isNotBlank() }
+                ?.toExplanationSnippet(
+                    query = rawQuery,
+                    strategy = matchingStrategy,
+                    highlightColor = effectiveHighlight,
+                    langCode = match.matchedLang,
+                )
+            ExplanationSearchResult(
+                summary = row,
+                snippet = snippet,
+            )
+        }
+    }
+
+    private suspend fun buildExplanationIndexForLang(langCode: String, fingerprint: String) {
+        dao.removeExplanationLang(langCode)
+
+        val batchSize = 300
+        var offset = 0
+
+        while (true) {
+            val rows = explanationsRepo.getSearchIndexSourceRows(langCode, batchSize, offset)
+            if (rows.isEmpty()) break
+
+            val entities = withContext(Dispatchers.Default) {
+                rows.mapNotNull { row ->
+                    val title = row.title.stripHtml().trim()
+                    val blocksPlain = row.blocksJson.toPlainSearchText()
+                    val expPlain = row.explanation.stripHtml().trim()
+                    val body = buildString {
+                        if (blocksPlain.isNotBlank()) append(blocksPlain)
+                        if (expPlain.isNotBlank()) {
+                            if (isNotEmpty()) append(' ')
+                            append(expPlain)
+                        }
+                    }
+                    if (title.isBlank() && body.isBlank()) null
+                    else ExplanationSearchContentEntity(
+                        explanationId = row.explanationId,
+                        lang = row.lang,
+                        title = title,
+                        body = body,
+                    )
+                }
+            }
+
+            if (entities.isNotEmpty()) {
+                dao.insertExplanationContent(entities)
+            }
+
+            if (rows.size < batchSize) break
+            offset += batchSize
+        }
+
+        dao.upsertMeta(
+            SearchIndexMetaEntity(
+                SearchIndexDao.explanationMetaKey(langCode),
+                fingerprint,
+            )
+        )
     }
 
     fun searchHadiths(
@@ -231,6 +434,119 @@ class SearchRepository(
             snippetText = blocksJson.toSearchSnippet(query, matchingStrategy, highlightColor, matchedLang),
         )
     }
+}
+
+private class ExplanationFtsPagingSource(
+    private val searchRepo: SearchRepository,
+    private val matchQuery: String,
+    private val rawQuery: String,
+    private val matchingStrategy: SearchMatchingStrategy,
+    private val displayLangCode: String,
+    private val highlightColor: Color,
+) : PagingSource<Int, ExplanationSearchResult>() {
+    override fun getRefreshKey(state: PagingState<Int, ExplanationSearchResult>): Int? {
+        val anchor = state.anchorPosition ?: return null
+        val page = state.closestPageToPosition(anchor) ?: return null
+        return page.prevKey?.plus(page.data.size) ?: page.nextKey?.minus(page.data.size)
+    }
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ExplanationSearchResult> {
+        return try {
+            val offset = params.key ?: 0
+            val limit = params.loadSize
+            val matches = searchRepo.getExplanationMatches(
+                matchQuery = matchQuery,
+                displayLangCode = displayLangCode,
+                limit = limit,
+                offset = offset,
+            )
+            val rows = searchRepo.getExplanationSearchResults(
+                matches = matches,
+                rawQuery = rawQuery,
+                matchingStrategy = matchingStrategy,
+                highlightColor = highlightColor,
+            )
+            val totalCount = searchRepo.countExplanationMatches(matchQuery)
+
+            LoadResult.Page(
+                data = rows,
+                prevKey = if (offset == 0) null else (offset - limit).coerceAtLeast(0),
+                nextKey = if (offset + rows.size >= totalCount || rows.size < limit) null else offset + rows.size,
+                itemsBefore = offset,
+                itemsAfter = (totalCount - (offset + rows.size)).coerceAtLeast(0),
+            )
+        } catch (e: Exception) {
+            Logger.e(e, "Explanation FTS search failed", "matchQuery=$matchQuery")
+            LoadResult.Error(e)
+        }
+    }
+}
+
+private fun String.toExplanationSnippet(
+    query: String,
+    strategy: SearchMatchingStrategy,
+    highlightColor: Color?,
+    langCode: String,
+): AnnotatedString {
+    val patterns = getHighlightPatterns(query, strategy)
+    val source = this
+    var earliestStart = -1
+    var earliestLength = 0
+
+    for (pattern in patterns) {
+        val match = pattern.find(source)
+        if (match != null && (earliestStart == -1 || match.range.first < earliestStart)) {
+            earliestStart = match.range.first
+            earliestLength = match.value.length
+        }
+    }
+
+    val snippetBody = when {
+        source.length <= 200 -> source
+        earliestStart == -1 -> source.take(200).trimEnd() + "…"
+        else -> {
+            val end = (earliestStart + earliestLength).coerceAtMost(source.length)
+            val pre = (earliestStart - 60).coerceAtLeast(0)
+            val post = (end + 120).coerceAtMost(source.length)
+            buildString {
+                if (pre > 0) append('…')
+                append(source, pre, post)
+                if (post < source.length) append('…')
+            }
+        }
+    }
+
+    val textStyle = textStyleForLang(langCode)
+    return buildAnnotatedString {
+        withStyle(textStyle.toParagraphStyle()) {
+            append(snippetBody)
+        }
+        if (highlightColor != null) {
+            val highlightStyle = SpanStyle(
+                color = highlightColor,
+                fontWeight = FontWeight.Bold,
+                background = highlightColor.alpha(0.15f),
+            )
+            for (pattern in patterns) {
+                pattern.findAll(snippetBody).forEach { match ->
+                    addStyle(highlightStyle, match.range.first, match.range.last + 1)
+                }
+            }
+        }
+    }
+}
+
+private fun String.toExplanationFtsMatchQuery(strategy: SearchMatchingStrategy): String? {
+    val terms = Regex("""[\p{L}\p{N}\p{M}_]+""")
+        .findAll(this)
+        .map { it.value.trim() }
+        .filter { it.isNotEmpty() }
+        .toList()
+
+    if (terms.isEmpty()) return null
+
+    val operator = if (strategy == SearchMatchingStrategy.ANY_WORD) " OR " else " AND "
+    return terms.joinToString(operator) { term -> "$term*" }
 }
 
 private class HadithFtsPagingSource(

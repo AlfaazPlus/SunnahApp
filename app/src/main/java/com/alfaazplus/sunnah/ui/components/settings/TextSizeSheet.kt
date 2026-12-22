@@ -20,6 +20,7 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.SwitchItem
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_IS_JUSTIFY_TEXT
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_IS_SERIF_FONT_STYLE
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_TEXT_SIZE_PER_ARABIC
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_TEXT_SIZE_PER_TRANSLATION
@@ -38,6 +39,7 @@ fun TextSizeSheet(isOpen: Boolean, onDismiss: () -> Unit) {
 
     val translationId = ReaderPreferences.observeHadithTranslation()
     val isSerifFontStyle = ReaderPreferences.observeIsSerifFontStyle()
+    val isJustifyText = ReaderPreferences.observeIsJustifyText()
 
     BottomSheet(
         isOpen = isOpen,
@@ -55,6 +57,7 @@ fun TextSizeSheet(isOpen: Boolean, onDismiss: () -> Unit) {
                 R.string.translation_text_size,
                 translationId,
                 isSerifFontStyle,
+                isJustifyText,
             )
 
             if (translationId == "en") {
@@ -69,17 +72,34 @@ fun TextSizeSheet(isOpen: Boolean, onDismiss: () -> Unit) {
                 }
             }
 
+            SwitchItem(
+                modifier = Modifier.padding(top = 8.dp),
+                title = R.string.justify_text,
+                checked = isJustifyText,
+            ) {
+                coroutineScope.launch {
+                    DataStoreManager.write(KEY_IS_JUSTIFY_TEXT, it)
+                }
+            }
+
             TextSizeSlider(
                 KEY_TEXT_SIZE_PER_ARABIC,
                 R.string.arabic_text_size,
                 translationId,
+                isJustify = isJustifyText,
             )
         }
     }
 }
 
 @Composable
-private fun TextSizeSlider(key: PrefKey<Int>, title: Int, translationId: String, isSerif: Boolean = false) {
+private fun TextSizeSlider(
+    key: PrefKey<Int>,
+    title: Int,
+    translationId: String,
+    isSerif: Boolean = false,
+    isJustify: Boolean = false,
+) {
     val coroutineScope = rememberCoroutineScope()
     val textSizePercent = DataStoreManager.observe(key)
 
@@ -122,6 +142,7 @@ private fun TextSizeSlider(key: PrefKey<Int>, title: Int, translationId: String,
             textSizePercent,
             key == KEY_TEXT_SIZE_PER_ARABIC,
             isSerif,
+            isJustify,
         )
     }
 }
@@ -132,6 +153,7 @@ fun HadithTextPreview(
     sizePercent: Int,
     isArabic: Boolean,
     isSerif: Boolean,
+    isJustify: Boolean = false,
 ) {
     // hadith id = nasai_urn_1122120
     val previewText = when {
@@ -149,6 +171,7 @@ fun HadithTextPreview(
         getArabicTextStyle(
             params = ArabicTextStyleParams(
                 sizePercent = sizePercent,
+                isJustify = isJustify,
             )
         )
     } else {
@@ -157,6 +180,7 @@ fun HadithTextPreview(
                 translationId = translationId,
                 sizePercent = sizePercent,
                 isSerif = isSerif,
+                isJustify = isJustify,
             )
         )
     }

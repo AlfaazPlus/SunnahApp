@@ -40,6 +40,7 @@ data class ReferenceRenderKey(
     val arabicSizePercent: Int,
     val translationSizePercent: Int,
     val isSerifFontStyle: Boolean,
+    val isJustifyText: Boolean = false,
 )
 
 data class ReferenceUiState(

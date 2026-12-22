@@ -10,10 +10,22 @@ import com.alfaazplus.sunnah.ui.utils.shared_preference.PrefKey
 
 object AppPreferences {
     private val KEY_ASSET_HADITHS_IMPORTED_VERSION = PrefKey(intPreferencesKey("asset_hadiths_imported_version"), 0)
+    private val KEY_ASSET_EXPLANATIONS_IMPORTED_VERSION = PrefKey(intPreferencesKey("asset_explanations_imported_version"), 0)
     private val KEY_USER_DATA_MIGRATED = PrefKey(booleanPreferencesKey("user_data_v2_migrated"), false)
     private val KEY_DOWNLOAD_PROXY = PrefKey(stringPreferencesKey("resource_download_proxy"), ResourceDownloadProxy.DEFAULT.value)
     private val KEY_ACTIVE_DOWNLOAD_PROXY = PrefKey(stringPreferencesKey("active_resource_download_proxy"), "")
     private val KEY_PROXY_FALLBACK_REASON = PrefKey(stringPreferencesKey("proxy_fallback_reason"), "")
+    private val KEY_LAST_EXPLANATION_ID = PrefKey(intPreferencesKey("last_explanation_id"), -1)
+
+    suspend fun getLastExplanationId(): Int? {
+        return DataStoreManager.readFirst(KEY_LAST_EXPLANATION_ID).takeIf { it > 0 }
+    }
+
+    suspend fun setLastExplanationId(id: Int) {
+        DataStoreManager.write(KEY_LAST_EXPLANATION_ID, id)
+    }
+
+    fun lastExplanationIdFlow() = DataStoreManager.flow(KEY_LAST_EXPLANATION_ID)
 
     suspend fun getAssetHadithsImportedVersion(): Int {
         return DataStoreManager.readFirst(KEY_ASSET_HADITHS_IMPORTED_VERSION)
@@ -21,6 +33,14 @@ object AppPreferences {
 
     suspend fun setAssetHadithsImportedVersion(imported: Int) {
         DataStoreManager.write(KEY_ASSET_HADITHS_IMPORTED_VERSION, imported)
+    }
+
+    suspend fun getAssetExplanationsImportedVersion(): Int {
+        return DataStoreManager.readFirst(KEY_ASSET_EXPLANATIONS_IMPORTED_VERSION)
+    }
+
+    suspend fun setAssetExplanationsImportedVersion(imported: Int) {
+        DataStoreManager.write(KEY_ASSET_EXPLANATIONS_IMPORTED_VERSION, imported)
     }
 
     suspend fun getUserDataV2MigratedVersion(): Boolean {

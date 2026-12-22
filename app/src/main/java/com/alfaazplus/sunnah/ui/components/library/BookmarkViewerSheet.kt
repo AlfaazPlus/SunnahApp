@@ -397,6 +397,7 @@ private fun BookmarkHadithTab(
                                     hadithTextOption = config.hadithTextOption,
                                     isSanadEnabled = config.isSanadEnabled,
                                     isSerifFontStyle = config.isSerifFontStyle,
+                                    isJustifyText = config.isJustifyText,
                                 ),
                             )
                             .firstOrNull()

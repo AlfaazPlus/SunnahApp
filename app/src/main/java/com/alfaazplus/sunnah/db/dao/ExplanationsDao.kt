@@ -1,0 +1,329 @@
+package com.alfaazplus.sunnah.db.dao
+
+import androidx.room3.ColumnInfo
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationCategoryEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationCategoryLinkEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationCategoryTranslationEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationHadithLinkEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationTranslationEntity
+
+data class ExplanationSummaryRow(
+    @ColumnInfo(name = "id")
+    val id: Int,
+    @ColumnInfo(name = "grade_id")
+    val gradeId: String,
+    @ColumnInfo(name = "title")
+    val title: String,
+    @ColumnInfo(name = "lang")
+    val lang: String,
+    @ColumnInfo(name = "grade_label")
+    val gradeLabel: String,
+)
+
+data class ExplanationSearchSourceRow(
+    @ColumnInfo(name = "explanation_id")
+    val explanationId: Int,
+    @ColumnInfo(name = "lang")
+    val lang: String,
+    @ColumnInfo(name = "title")
+    val title: String,
+    @ColumnInfo(name = "blocks_json")
+    val blocksJson: String,
+    @ColumnInfo(name = "explanation")
+    val explanation: String,
+)
+
+@Dao
+interface ExplanationsDao {
+    // --- Queries ---
+
+    @Query("SELECT * FROM explanation_categories ORDER BY id ASC")
+    suspend fun getAllCategories(): List<ExplanationCategoryEntity>
+
+    @Query("SELECT * FROM explanation_category_translations WHERE lang IN (:langCodes)")
+    suspend fun getCategoryTranslationsForLanguages(langCodes: List<String>): List<ExplanationCategoryTranslationEntity>
+
+    @Query("SELECT * FROM explanations WHERE id = :explanationId LIMIT 1")
+    suspend fun getExplanationById(explanationId: Int): ExplanationEntity?
+
+    @Query("SELECT * FROM explanation_translations WHERE explanation_id = :explanationId AND lang IN (:langCodes)")
+    suspend fun getTranslationsForExplanation(
+        explanationId: Int,
+        langCodes: List<String>,
+    ): List<ExplanationTranslationEntity>
+
+    @Query("SELECT COUNT(*) FROM explanations")
+    suspend fun getTotalExplanationCount(): Int
+
+    @Query("SELECT id FROM explanations ORDER BY id ASC LIMIT 1 OFFSET :offset")
+    suspend fun getExplanationIdByOffset(offset: Int): Int?
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanations e " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
+            "  SELECT t2.lang FROM explanation_translations t2 " +
+            "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
+            "  LIMIT 1" +
+            ") " +
+            "WHERE e.id = :explanationId LIMIT 1"
+    )
+    suspend fun getSummaryById(
+        explanationId: Int,
+        preferredLang: String,
+        fallbackLang: String,
+    ): ExplanationSummaryRow?
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanation_category_links l " +
+            "INNER JOIN explanations e ON e.id = l.explanation_id " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
+            "  SELECT t2.lang FROM explanation_translations t2 " +
+            "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
+            "  LIMIT 1" +
+            ") " +
+            "WHERE l.category_id = :categoryId " +
+            "AND (:hasGradeFilter = 0 OR e.grade_id IN (:gradeIds)) " +
+            "ORDER BY " +
+            "  CASE WHEN :sortByTitle = 1 THEN t.title ELSE '' END COLLATE NOCASE ASC, " +
+            "  e.id ASC " +
+            "LIMIT :limit OFFSET :offset"
+    )
+    suspend fun getSummariesForCategoryPagedFiltered(
+        categoryId: Int,
+        preferredLang: String,
+        fallbackLang: String,
+        gradeIds: List<String>,
+        hasGradeFilter: Int,
+        sortByTitle: Int,
+        limit: Int,
+        offset: Int,
+    ): List<ExplanationSummaryRow>
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanations e " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
+            "  SELECT t2.lang FROM explanation_translations t2 " +
+            "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
+            "  LIMIT 1" +
+            ") " +
+            "WHERE (:onlyWithHadithLink = 0 OR EXISTS (" +
+            "  SELECT 1 FROM explanation_hadith_links hl WHERE hl.explanation_id = e.id" +
+            ")) " +
+            "AND (:hasGradeFilter = 0 OR e.grade_id IN (:gradeIds)) " +
+            "ORDER BY " +
+            "  CASE WHEN :sortByTitle = 1 THEN t.title ELSE '' END COLLATE NOCASE ASC, " +
+            "  e.id ASC " +
+            "LIMIT :limit OFFSET :offset"
+    )
+    suspend fun getAllSummariesPagedFiltered(
+        preferredLang: String,
+        fallbackLang: String,
+        onlyWithHadithLink: Int,
+        gradeIds: List<String>,
+        hasGradeFilter: Int,
+        sortByTitle: Int,
+        limit: Int,
+        offset: Int,
+    ): List<ExplanationSummaryRow>
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanation_category_links l " +
+            "INNER JOIN explanations e ON e.id = l.explanation_id " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
+            "  SELECT t2.lang FROM explanation_translations t2 " +
+            "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
+            "  LIMIT 1" +
+            ") " +
+            "WHERE l.category_id IN (" +
+            "  SELECT l2.category_id FROM explanation_category_links l2 WHERE l2.explanation_id = :explanationId" +
+            ") " +
+            "AND e.id != :explanationId " +
+            "GROUP BY e.id " +
+            "ORDER BY e.id ASC " +
+            "LIMIT :limit"
+    )
+    suspend fun getRelatedSummaries(
+        explanationId: Int,
+        preferredLang: String,
+        fallbackLang: String,
+        limit: Int,
+    ): List<ExplanationSummaryRow>
+
+    @Query(
+        "SELECT * FROM explanation_hadith_links " +
+            "WHERE hadith_id IN (:hadithIds) OR (:hasUrns = 1 AND urn IN (:urns))"
+    )
+    suspend fun getHadithLinksMatching(
+        hadithIds: List<String>,
+        urns: List<Long>,
+        hasUrns: Int,
+    ): List<ExplanationHadithLinkEntity>
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanation_category_links l " +
+            "INNER JOIN explanations e ON e.id = l.explanation_id " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
+            "  SELECT t2.lang FROM explanation_translations t2 " +
+            "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
+            "  LIMIT 1" +
+            ") " +
+            "WHERE l.category_id = :categoryId " +
+            "ORDER BY e.id ASC LIMIT :limit OFFSET :offset"
+    )
+    suspend fun getSummariesForCategoryPaged(
+        categoryId: Int,
+        preferredLang: String,
+        fallbackLang: String,
+        limit: Int,
+        offset: Int,
+    ): List<ExplanationSummaryRow>
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanation_hadith_links l " +
+            "INNER JOIN explanations e ON e.id = l.explanation_id " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
+            "  SELECT t2.lang FROM explanation_translations t2 " +
+            "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
+            "  LIMIT 1" +
+            ") " +
+            "WHERE l.hadith_id = :hadithId OR (:urn IS NOT NULL AND l.urn = :urn) " +
+            "GROUP BY e.id " +
+            "ORDER BY e.id ASC"
+    )
+    suspend fun getSummariesForHadith(
+        hadithId: String,
+        urn: Long?,
+        preferredLang: String,
+        fallbackLang: String,
+    ): List<ExplanationSummaryRow>
+
+    @Query("SELECT * FROM explanation_hadith_links WHERE explanation_id = :explanationId ORDER BY hadith_id ASC")
+    suspend fun getHadithLinksForExplanation(explanationId: Int): List<ExplanationHadithLinkEntity>
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanations e " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id " +
+            "WHERE t.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "AND (t.title LIKE :pattern OR t.explanation LIKE :pattern) " +
+            "GROUP BY e.id " +
+            "ORDER BY CASE t.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END, e.id ASC " +
+            "LIMIT :limit OFFSET :offset"
+    )
+    suspend fun searchExplanationsPaged(
+        pattern: String,
+        preferredLang: String,
+        fallbackLang: String,
+        limit: Int,
+        offset: Int,
+    ): List<ExplanationSummaryRow>
+
+    @Query("SELECT DISTINCT lang FROM explanation_translations ORDER BY lang ASC")
+    suspend fun getAvailableLanguages(): List<String>
+
+    @Query(
+        "SELECT COUNT(*) || ':' || COALESCE(SUM(LENGTH(title) + LENGTH(explanation)), 0) " +
+            "FROM explanation_translations WHERE lang = :lang"
+    )
+    suspend fun getSearchIndexFingerprint(lang: String): String
+
+    @Query(
+        "SELECT explanation_id, lang, title, blocks_json, explanation " +
+            "FROM explanation_translations " +
+            "WHERE lang = :lang " +
+            "ORDER BY explanation_id ASC LIMIT :limit OFFSET :offset"
+    )
+    suspend fun getSearchIndexSourceRows(
+        lang: String,
+        limit: Int,
+        offset: Int,
+    ): List<ExplanationSearchSourceRow>
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanations e " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = :matchedLang " +
+            "WHERE e.id IN (:ids)"
+    )
+    suspend fun getSummariesByIds(
+        ids: List<Int>,
+        matchedLang: String,
+    ): List<ExplanationSummaryRow>
+
+    // --- Streaming import ---
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCategories(rows: List<ExplanationCategoryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCategoryTranslations(rows: List<ExplanationCategoryTranslationEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertExplanations(rows: List<ExplanationEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTranslations(rows: List<ExplanationTranslationEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCategoryLinks(rows: List<ExplanationCategoryLinkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHadithLinks(rows: List<ExplanationHadithLinkEntity>)
+
+    // --- Cleanup ---
+
+    @Query("DELETE FROM explanation_category_translations WHERE lang = :lang")
+    suspend fun deleteCategoryTranslationsForLang(lang: String)
+
+    @Query("DELETE FROM explanation_translations WHERE lang = :lang")
+    suspend fun deleteTranslationsForLang(lang: String)
+
+    suspend fun deleteTranslationData(lang: String) {
+        deleteCategoryTranslationsForLang(lang)
+        deleteTranslationsForLang(lang)
+    }
+
+    @Query("DELETE FROM explanation_hadith_links")
+    suspend fun deleteAllHadithLinks()
+
+    @Query("DELETE FROM explanation_category_links")
+    suspend fun deleteAllCategoryLinks()
+
+    @Query("DELETE FROM explanation_translations")
+    suspend fun deleteAllTranslations()
+
+    @Query("DELETE FROM explanation_category_translations")
+    suspend fun deleteAllCategoryTranslations()
+
+    @Query("DELETE FROM explanations")
+    suspend fun deleteAllExplanations()
+
+    @Query("DELETE FROM explanation_categories")
+    suspend fun deleteAllCategories()
+
+    suspend fun deleteAllBaseData() {
+        deleteAllHadithLinks()
+        deleteAllCategoryLinks()
+        deleteAllTranslations()
+        deleteAllCategoryTranslations()
+        deleteAllExplanations()
+        deleteAllCategories()
+    }
+}

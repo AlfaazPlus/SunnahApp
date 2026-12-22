@@ -107,10 +107,44 @@ message HadithNarratorRow {
     int32 position = 4;
 }
 
-message TopicTranslationRow {
-    int32 topic_id = 1;
+message ExplanationCategoryRow {
+    int32 id = 1;
+    optional int32 parent_id = 2;
+    int32 count = 3;
+}
+
+message ExplanationCategoryTranslationRow {
+    int32 category_id = 1;
     string lang = 2;
-    string name = 3;
+    string title = 3;
+}
+
+message ExplanationRow {
+    int32 id = 1;
+    string grade_id = 2;
+    string references_raw = 3;
+}
+
+message ExplanationTranslationRow {
+    int32 explanation_id = 1;
+    string lang = 2;
+    string title = 3;
+    string blocks_json = 4;
+    string explanation = 5;
+    string hints_json = 6;
+    string grade_label = 7;
+    string attribution = 8;
+}
+
+message ExplanationCategoryLinkRow {
+    int32 category_id = 1;
+    int32 explanation_id = 2;
+}
+
+message ExplanationHadithLinkRow {
+    int32 explanation_id = 1;
+    string hadith_id = 2;
+    optional int64 urn = 3;
 }
 
 message CollectionBatch {
@@ -161,14 +195,35 @@ message HadithNarratorBatch {
     repeated HadithNarratorRow rows = 1;
 }
 
-message TopicTranslationBatch {
-    repeated TopicTranslationRow rows = 1;
+message ExplanationCategoryBatch {
+    repeated ExplanationCategoryRow rows = 1;
+}
+
+message ExplanationCategoryTranslationBatch {
+    repeated ExplanationCategoryTranslationRow rows = 1;
+}
+
+message ExplanationBatch {
+    repeated ExplanationRow rows = 1;
+}
+
+message ExplanationTranslationBatch {
+    repeated ExplanationTranslationRow rows = 1;
+}
+
+message ExplanationCategoryLinkBatch {
+    repeated ExplanationCategoryLinkRow rows = 1;
+}
+
+message ExplanationHadithLinkBatch {
+    repeated ExplanationHadithLinkRow rows = 1;
 }
 
 // Single streamable envelope for low-RAM imports of both translation packs and base corpora.
 // Write/read with protobuf length-delimited framing (writeDelimitedTo / parseDelimitedFrom).
 // Unknown oneof tags are skipped by readers automatically for forward compatibility.
-// For base corpora, emit parent rows before child rows (collections -> books -> chapters -> hadiths -> dependents).
+// For base corpora, emit parent rows before child rows (collections -> books -> chapters -> hadiths -> dependents;
+// explanation_categories -> explanations -> explanation_*_links -> explanation_*_translations).
 message BundleEnvelope {
     oneof chunk {
         BundleHeader header = 1;
@@ -177,13 +232,18 @@ message BundleEnvelope {
         ChapterTranslationBatch chapter_translations = 4;
         HadithContentBatch hadith_contents = 5;
         HadithGradeBatch hadith_grades = 6;
-        TopicTranslationBatch topic_translations = 7;
-        CollectionBatch collections = 8;
-        BookBatch books = 9;
-        ChapterBatch chapters = 10;
-        HadithBatch hadiths = 11;
-        HadithReferenceBatch hadith_references = 12;
-        HadithRelatedBatch hadith_related = 13;
-        HadithNarratorBatch hadith_narrators = 14;
+        CollectionBatch collections = 7;
+        BookBatch books = 8;
+        ChapterBatch chapters = 9;
+        HadithBatch hadiths = 10;
+        HadithReferenceBatch hadith_references = 11;
+        HadithRelatedBatch hadith_related = 12;
+        HadithNarratorBatch hadith_narrators = 13;
+        ExplanationCategoryBatch explanation_categories = 14;
+        ExplanationCategoryTranslationBatch explanation_category_translations = 15;
+        ExplanationBatch explanations = 16;
+        ExplanationTranslationBatch explanation_translations = 17;
+        ExplanationCategoryLinkBatch explanation_category_links = 18;
+        ExplanationHadithLinkBatch explanation_hadith_links = 19;
     }
 }

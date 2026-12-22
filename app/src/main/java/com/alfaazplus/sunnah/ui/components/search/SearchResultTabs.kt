@@ -15,7 +15,8 @@ import com.alfaazplus.sunnah.R
 enum class SearchResultTab(val type: Int) {
     Hadiths(0),
     Books(1),
-    Scholars(2);
+    Scholars(2),
+    Explanations(3);
 
     companion object {
         fun fromType(type: Int): SearchResultTab {
@@ -39,6 +40,7 @@ fun SearchResultTabs(
         SearchResultTab.Hadiths to R.string.hadiths,
         SearchResultTab.Books to R.string.books,
         SearchResultTab.Scholars to R.string.scholars,
+        SearchResultTab.Explanations to R.string.explanations,
     )
 
     SecondaryTabRow(

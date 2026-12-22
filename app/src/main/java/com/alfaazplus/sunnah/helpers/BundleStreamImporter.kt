@@ -2,7 +2,14 @@ package com.alfaazplus.sunnah.helpers
 
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.api.models.ResourceFormats
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationCategoryEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationCategoryLinkEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationCategoryTranslationEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationHadithLinkEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.BookEntity
 import com.alfaazplus.sunnah.db.entities.v2.BookTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.ChapterEntity
@@ -72,12 +79,182 @@ private fun String?.nullIfBlank(): String? = this?.takeIf { it.isNotBlank() }
 suspend fun HadithDatabase.importBundleStream(
     stream: InputStream,
     expectedLang: String,
+    explanationsDatabase: ExplanationsDatabase? = null,
 ): BundleStreamMetadata {
     return importEnvelopeStream(
         stream = stream,
         label = "lang=$expectedLang",
         allowBaseTables = false,
+        explanationsDatabase = explanationsDatabase,
+        explanationsLangToClear = expectedLang,
         onHeaderValidated = { importDao.deleteTranslationData(expectedLang) },
+    )
+}
+
+/**
+ * Imports the bundled base explanations [BundleEnvelope] stream into [ExplanationsDatabase].
+ * Emitted rows arrive parent-before-child so SQLite foreign-key constraints hold.
+ * Must be called inside a Room write transaction on this database.
+ */
+suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
+    stream: InputStream,
+): BundleStreamMetadata {
+    val dao = explanationsDao
+    var header: BundleHeader? = null
+
+    while (true) {
+        val envelope = BundleEnvelope.parseDelimitedFrom(stream) ?: break
+
+        if (header == null) {
+            if (envelope.chunkCase != BundleEnvelope.ChunkCase.HEADER) {
+                throw BundleImportException(
+                    BundleErrorCode.CORRUPT_BUNDLE,
+                    "Explanations stream did not begin with BundleHeader",
+                )
+            }
+
+            val parsedHeader = envelope.header
+            validateHeader(parsedHeader)
+            header = parsedHeader
+            dao.deleteAllBaseData()
+            continue
+        }
+
+        when (envelope.chunkCase) {
+            BundleEnvelope.ChunkCase.EXPLANATION_CATEGORIES -> {
+                val rows = envelope.explanationCategories.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationCategoryEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationCategoryEntity(
+                                id = row.id,
+                                parentId = if (row.hasParentId()) row.parentId else null,
+                                count = row.count,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_WIDE)) {
+                        dao.insertCategories(chunk)
+                    }
+                }
+            }
+
+            BundleEnvelope.ChunkCase.EXPLANATIONS -> {
+                val rows = envelope.explanations.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationEntity(
+                                id = row.id,
+                                gradeId = row.gradeId,
+                                referencesRaw = row.referencesRaw,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_HADITH)) {
+                        dao.insertExplanations(chunk)
+                    }
+                }
+            }
+
+            BundleEnvelope.ChunkCase.EXPLANATION_CATEGORY_LINKS -> {
+                val rows = envelope.explanationCategoryLinks.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationCategoryLinkEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationCategoryLinkEntity(
+                                categoryId = row.categoryId,
+                                explanationId = row.explanationId,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_WIDE)) {
+                        dao.insertCategoryLinks(chunk)
+                    }
+                }
+            }
+
+            BundleEnvelope.ChunkCase.EXPLANATION_HADITH_LINKS -> {
+                val rows = envelope.explanationHadithLinks.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationHadithLinkEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationHadithLinkEntity(
+                                explanationId = row.explanationId,
+                                hadithId = row.hadithId,
+                                urn = if (row.hasUrn()) row.urn else null,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_WIDE)) {
+                        dao.insertHadithLinks(chunk)
+                    }
+                }
+            }
+
+            BundleEnvelope.ChunkCase.EXPLANATION_CATEGORY_TRANSLATIONS -> {
+                val rows = envelope.explanationCategoryTranslations.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationCategoryTranslationEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationCategoryTranslationEntity(
+                                categoryId = row.categoryId,
+                                lang = row.lang,
+                                title = row.title,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_WIDE)) {
+                        dao.insertCategoryTranslations(chunk)
+                    }
+                }
+            }
+
+            BundleEnvelope.ChunkCase.EXPLANATION_TRANSLATIONS -> {
+                val rows = envelope.explanationTranslations.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationTranslationEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationTranslationEntity(
+                                explanationId = row.explanationId,
+                                lang = row.lang,
+                                title = row.title,
+                                blocksJson = row.blocksJson,
+                                explanation = row.explanation,
+                                hintsJson = row.hintsJson,
+                                gradeLabel = row.gradeLabel,
+                                attribution = row.attribution,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_CONTENT)) {
+                        dao.insertTranslations(chunk)
+                    }
+                }
+            }
+
+            else -> {
+                Logger.d("BundleStreamImporter: skipping chunk ${envelope.chunkCase} (corpus=explanations)")
+            }
+        }
+    }
+
+    val validHeader = header ?: throw BundleImportException(
+        BundleErrorCode.CORRUPT_BUNDLE,
+        "Empty explanations bundle stream",
+    )
+
+    return BundleStreamMetadata(
+        schemaVersion = validHeader.schemaVersion,
+        contentVersion = validHeader.contentVersion,
+        blocksVersion = validHeader.blocksVersion,
+        sections = validHeader.sectionsMap,
     )
 }
 
@@ -104,9 +281,13 @@ private suspend fun HadithDatabase.importEnvelopeStream(
     stream: InputStream,
     label: String,
     allowBaseTables: Boolean,
+    explanationsDatabase: ExplanationsDatabase? = null,
+    explanationsLangToClear: String? = null,
     onHeaderValidated: suspend (BundleHeader) -> Unit,
 ): BundleStreamMetadata {
     val dao = importDao
+    val expDao = explanationsDatabase?.explanationsDao
+    var clearedExplanationsLang = false
     var header: BundleHeader? = null
     val hadithIds = if (allowBaseTables) HashSet<String>() else null
 
@@ -380,11 +561,63 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                 }
             }
 
-            BundleEnvelope.ChunkCase.TOPIC_TRANSLATIONS -> {
-                // Wire-compatible placeholder: topics tables are not yet attached to HadithDatabase.
-                Logger.d(
-                    "BundleStreamImporter: skipping ${envelope.topicTranslations.rowsCount} topic_translations rows ($label)"
-                )
+            BundleEnvelope.ChunkCase.EXPLANATION_CATEGORY_TRANSLATIONS -> if (expDao != null) {
+                if (!clearedExplanationsLang && explanationsLangToClear != null) {
+                    expDao.deleteTranslationData(explanationsLangToClear)
+                    clearedExplanationsLang = true
+                }
+                val rows = envelope.explanationCategoryTranslations.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationCategoryTranslationEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationCategoryTranslationEntity(
+                                categoryId = row.categoryId,
+                                lang = row.lang,
+                                title = row.title,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_WIDE)) {
+                        expDao.insertCategoryTranslations(chunk)
+                    }
+                }
+            }
+
+            BundleEnvelope.ChunkCase.EXPLANATION_TRANSLATIONS -> if (expDao != null) {
+                if (!clearedExplanationsLang && explanationsLangToClear != null) {
+                    expDao.deleteTranslationData(explanationsLangToClear)
+                    clearedExplanationsLang = true
+                }
+                val rows = envelope.explanationTranslations.rowsList
+                if (rows.isNotEmpty()) {
+                    val entities = ArrayList<ExplanationTranslationEntity>(rows.size)
+                    for (row in rows) {
+                        entities.add(
+                            ExplanationTranslationEntity(
+                                explanationId = row.explanationId,
+                                lang = row.lang,
+                                title = row.title,
+                                blocksJson = row.blocksJson,
+                                explanation = row.explanation,
+                                hintsJson = row.hintsJson,
+                                gradeLabel = row.gradeLabel,
+                                attribution = row.attribution,
+                            )
+                        )
+                    }
+                    for (chunk in entities.chunked(STREAM_BATCH_CONTENT)) {
+                        expDao.insertTranslations(chunk)
+                    }
+                }
+            }
+
+            BundleEnvelope.ChunkCase.EXPLANATION_CATEGORIES,
+            BundleEnvelope.ChunkCase.EXPLANATIONS,
+            BundleEnvelope.ChunkCase.EXPLANATION_CATEGORY_LINKS,
+            BundleEnvelope.ChunkCase.EXPLANATION_HADITH_LINKS,
+            -> {
+                Logger.d("BundleStreamImporter: skipping base explanation chunk ${envelope.chunkCase} ($label)")
             }
 
             BundleEnvelope.ChunkCase.HEADER -> {

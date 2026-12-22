@@ -20,6 +20,7 @@ data class ChangeConfig(
     val txtSizePercentArabic: Int,
     val txtSizePercentTranslation: Int,
     val isSerifFontStyle: Boolean,
+    val isJustifyText: Boolean,
     val themeKey: String,
 )
 
@@ -33,6 +34,7 @@ object ReaderChangeManager {
             ReaderPreferences.textSizePercentArabicFlow(),
             ReaderPreferences.textSizePercentTranslationFlow(),
             ReaderPreferences.isSerifFontStyleFlow(),
+            ReaderPreferences.isJustifyTextFlow(),
             ThemeUtils.themeFlow(),
         ) { values ->
             ChangeConfig(
@@ -43,7 +45,8 @@ object ReaderChangeManager {
                 txtSizePercentArabic = values[4] as Int,
                 txtSizePercentTranslation = values[5] as Int,
                 isSerifFontStyle = values[6] as Boolean,
-                themeKey = values[7] as String,
+                isJustifyText = values[7] as Boolean,
+                themeKey = values[8] as String,
             )
         }.distinctUntilChanged()
     }

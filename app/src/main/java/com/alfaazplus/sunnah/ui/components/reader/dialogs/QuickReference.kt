@@ -130,6 +130,7 @@ private fun QuickReferenceContent(
                         hadithTextOption = config.hadithTextOption,
                         isSanadEnabled = config.isSanadEnabled,
                         isSerifFontStyle = config.isSerifFontStyle,
+                        isJustifyText = config.isJustifyText,
                     )
 
                     items = ReaderItemsBuilder.buildQuickReferenceItems(

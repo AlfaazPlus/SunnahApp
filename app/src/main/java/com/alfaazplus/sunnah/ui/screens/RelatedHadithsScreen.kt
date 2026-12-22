@@ -138,6 +138,7 @@ private fun RelatedHadithsContent(
                 arabicSizePercent = config.txtSizePercentArabic,
                 translationSizePercent = config.txtSizePercentTranslation,
                 isSerifFontStyle = config.isSerifFontStyle,
+                isJustifyText = config.isJustifyText,
             )
         }
     }

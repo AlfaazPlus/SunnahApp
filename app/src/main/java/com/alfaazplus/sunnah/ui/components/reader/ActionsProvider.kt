@@ -15,6 +15,8 @@ import com.alfaazplus.sunnah.ui.components.NoQuranAppAlert
 import com.alfaazplus.sunnah.ui.components.library.AddToCollectionSheet
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerData
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerSheet
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithExplanationRequest
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithExplanationsSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithGradeInfoSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithReferenceSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.NarratorsChainSheet
@@ -37,6 +39,7 @@ data class HadithActions(
     val onQuranReferenceRequest: (QuranReference) -> Unit,
     val showGradeInfo: (gradeText: HadithGradeText) -> Unit,
     val showNarratorsChain: (hadithId: String) -> Unit,
+    val onExplanationRequest: (hadithId: String, urn: Long?) -> Unit = { _, _ -> },
 )
 
 val LocalHadithActions = staticCompositionLocalOf<HadithActions> {
@@ -57,6 +60,7 @@ fun ActionsProvider(
     var activeQuickReference by remember { mutableStateOf<QuickReferenceData?>(null) }
     var addToCollectionRequest by remember { mutableStateOf<String?>(null) }
     var bookmarkViewerData by remember { mutableStateOf<BookmarkViewerData?>(null) }
+    var activeExplanationRequest by remember { mutableStateOf<HadithExplanationRequest?>(null) }
 
     CompositionLocalProvider(
         LocalHadithActions provides HadithActions(
@@ -94,6 +98,12 @@ fun ActionsProvider(
             },
             showNarratorsChain = {
                 activeNarratorsChainHadithId = it
+            },
+            onExplanationRequest = { hadithId, urn ->
+                activeExplanationRequest = HadithExplanationRequest(
+                    hadithId = hadithId,
+                    urn = urn,
+                )
             },
         )
     ) {
@@ -136,5 +146,9 @@ fun ActionsProvider(
 
     AddToCollectionSheet(addToCollectionRequest) {
         addToCollectionRequest = null
+    }
+
+    HadithExplanationsSheet(activeExplanationRequest) {
+        activeExplanationRequest = null
     }
 }

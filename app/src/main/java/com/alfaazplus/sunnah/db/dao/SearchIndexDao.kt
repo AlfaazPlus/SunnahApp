@@ -1,14 +1,25 @@
 package com.alfaazplus.sunnah.db.dao
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import com.alfaazplus.sunnah.db.entities.search.ExplanationSearchContentEntity
 import com.alfaazplus.sunnah.db.entities.search.SearchContentEntity
 import com.alfaazplus.sunnah.db.entities.search.SearchIndexMetaEntity
 import com.alfaazplus.sunnah.ui.search.SearchIndexMatchRow
+
+data class ExplanationSearchMatchRow(
+    @ColumnInfo(name = "explanation_id")
+    val explanationId: Int,
+    @ColumnInfo(name = "matched_lang")
+    val matchedLang: String,
+    @ColumnInfo(name = "matched_body")
+    val matchedBody: String,
+)
 
 @Dao
 interface SearchIndexDao {
@@ -32,6 +43,81 @@ interface SearchIndexDao {
 
     @Query("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
     suspend fun rebuildFtsIndex()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertExplanationContent(entities: List<ExplanationSearchContentEntity>)
+
+    @Query("DELETE FROM explanation_search_fts WHERE rowid IN (SELECT id FROM explanation_search_content WHERE lang = :langCode)")
+    suspend fun deleteExplanationFtsForLang(langCode: String)
+
+    @Query("DELETE FROM explanation_search_content WHERE lang = :langCode")
+    suspend fun deleteExplanationContentForLang(langCode: String)
+
+    @Query("INSERT INTO explanation_search_fts(explanation_search_fts) VALUES('rebuild')")
+    suspend fun rebuildExplanationFtsIndex()
+
+    @Transaction
+    suspend fun removeExplanationLang(langCode: String) {
+        deleteExplanationFtsForLang(langCode)
+        deleteExplanationContentForLang(langCode)
+        deleteMeta(explanationMetaKey(langCode))
+    }
+
+    @Query(
+        """
+        SELECT COUNT(*)
+        FROM (
+            SELECT c.explanation_id
+            FROM explanation_search_fts
+            INNER JOIN explanation_search_content AS c ON c.id = explanation_search_fts.rowid
+            WHERE explanation_search_fts MATCH :matchQuery
+            GROUP BY c.explanation_id
+        )
+        """
+    )
+    suspend fun countExplanationMatches(matchQuery: String): Int
+
+    @Query(
+        """
+        SELECT explanation_id, matched_lang, matched_body
+        FROM (
+            SELECT
+                c.explanation_id AS explanation_id,
+                c.lang AS matched_lang,
+                substr(c.body, 1, 600) AS matched_body,
+                bm25(explanation_search_fts, 0.0, 0.0, 5.0, 1.0) AS relevance,
+                ROW_NUMBER() OVER (
+                    PARTITION BY c.explanation_id
+                    ORDER BY bm25(explanation_search_fts, 0.0, 0.0, 5.0, 1.0),
+                        CASE c.lang
+                            WHEN :displayLangCode THEN 0
+                            WHEN 'en' THEN 1
+                            WHEN 'ar' THEN 2
+                            ELSE 3
+                        END
+                ) AS row_num
+            FROM explanation_search_fts
+            INNER JOIN explanation_search_content AS c ON c.id = explanation_search_fts.rowid
+            WHERE explanation_search_fts MATCH :matchQuery
+        ) AS ranked
+        WHERE row_num = 1
+        ORDER BY relevance,
+            CASE matched_lang
+                WHEN :displayLangCode THEN 0
+                WHEN 'en' THEN 1
+                WHEN 'ar' THEN 2
+                ELSE 3
+            END,
+            explanation_id
+        LIMIT :limit OFFSET :offset
+        """
+    )
+    suspend fun searchExplanationMatches(
+        matchQuery: String,
+        displayLangCode: String,
+        limit: Int,
+        offset: Int,
+    ): List<ExplanationSearchMatchRow>
 
     @Transaction
     suspend fun replaceLang(
@@ -119,5 +205,6 @@ interface SearchIndexDao {
 
     companion object {
         fun metaKey(langCode: String): String = "lang:$langCode"
+        fun explanationMetaKey(langCode: String): String = "exp:$langCode"
     }
 }

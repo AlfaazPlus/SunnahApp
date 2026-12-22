@@ -415,6 +415,31 @@ private fun HadithActionBar(
                 }
             }
 
+            if (hadithUi.hasExplanation) {
+                SimpleTooltip(
+                    text = stringResource(R.string.explore_view_explanation)
+                ) {
+                    IconButton(
+                        modifier = Modifier
+                            .padding(0.dp)
+                            .size(32.dp),
+                        onClick = {
+                            actions.onExplanationRequest(
+                                hadithUi.hadithId,
+                                hadithUi.hwc.hadith.urn,
+                            )
+                        },
+                    ) {
+                        Icon(
+                            modifier = Modifier.padding(6.dp),
+                            painter = painterResource(R.drawable.col_book_open),
+                            tint = colorScheme.primary,
+                            contentDescription = stringResource(R.string.explore_view_explanation),
+                        )
+                    }
+                }
+            }
+
         }
 
         HadithNumberReferenceCard(

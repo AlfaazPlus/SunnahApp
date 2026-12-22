@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 import com.alfaazplus.sunnah.db.entities.v2.toQueryArgs
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
@@ -43,6 +44,7 @@ private const val READER_PREFETCH_DISTANCE = 8
 class ReaderViewModel @Inject constructor(
     private val repo: HadithRepository,
     private val userRepo: UserRepository,
+    private val explanationsRepo: ExplanationsRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -189,6 +191,7 @@ class ReaderViewModel @Inject constructor(
                 hadithTextOption = config.hadithTextOption,
                 isSanadEnabled = config.isSanadEnabled,
                 isSerifFontStyle = config.isSerifFontStyle,
+                isJustifyText = config.isJustifyText,
             )
 
             if (bookId == null) return@collectLatest
@@ -383,6 +386,7 @@ class ReaderViewModel @Inject constructor(
             limit = READER_PAGE_SIZE,
             emittedChapterIds = emittedChapterIds,
             gradeFilter = gradeFilter,
+            explanationsRepo = explanationsRepo,
         )
 
         if (page == null) {
