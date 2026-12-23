@@ -1,12 +1,13 @@
 package com.alfaazplus.sunnah.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,13 +15,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -32,8 +32,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -50,15 +50,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -66,8 +66,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
@@ -88,7 +91,10 @@ import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.accentColor
 import com.alfaazplus.sunnah.ui.safeNavigate
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
+import com.alfaazplus.sunnah.ui.utils.StringUtils
+import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.browseLink
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
@@ -103,6 +109,7 @@ import com.alfaazplus.sunnah.ui.viewModels.ExplanationDetailViewModel
 import com.alfaazplus.sunnah.ui.viewModels.ParsedDetailContent
 import com.alfaazplus.sunnah.ui.viewModels.ParsedHadithBlock
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
 fun ExplanationDetailScreen(
@@ -122,6 +129,8 @@ private fun ExplanationDetailContent(
     explanationId: Int,
     viewModel: ExplanationDetailViewModel,
 ) {
+    Logger.d(explanationId)
+
     val navController = LocalNavHostController.current
     val context = LocalContext.current
     val hadithActions = LocalHadithActions.current
@@ -139,8 +148,7 @@ private fun ExplanationDetailContent(
     val primary = state.primary
     val arabic = state.arabic
     val pages = remember(
-        primary,
-        arabic
+        primary, arabic
     ) {
         buildList {
             if (primary != null) add(primary)
@@ -167,7 +175,7 @@ private fun ExplanationDetailContent(
     }
 
     Scaffold(
-        containerColor = colorScheme.background,
+        containerColor = colorScheme.surface,
         topBar = {
             AppBar(
                 title = stringResource(R.string.explanation),
@@ -178,8 +186,7 @@ private fun ExplanationDetailContent(
                         SimpleTooltip(text = shareLabel) {
                             IconButton(onClick = {
                                 sharePlainText(
-                                    context,
-                                    shareText
+                                    context, shareText
                                 )
                             }) {
                                 Icon(
@@ -207,6 +214,21 @@ private fun ExplanationDetailContent(
             )
         },
     ) { paddingValues ->
+        val onOpenRelated: (Int) -> Unit = { id ->
+            navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id)) {
+                launchSingleTop = false
+                restoreState = false
+            }
+        }
+
+        val onOpenAdjacent: (Int) -> Unit = { id ->
+            navController.popBackStack()
+            navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id)) {
+                launchSingleTop = false
+                restoreState = false
+            }
+        }
+
         when {
             state.isLoading -> {
                 Box(
@@ -240,7 +262,7 @@ private fun ExplanationDetailContent(
                         .fillMaxSize()
                         .padding(paddingValues),
                 ) {
-                    SecondaryTabRow(
+                    PrimaryTabRow(
                         selectedTabIndex = pagerState.currentPage,
                         containerColor = colorScheme.surfaceContainer,
                         divider = {
@@ -280,23 +302,28 @@ private fun ExplanationDetailContent(
                         modifier = Modifier.weight(1f),
                     ) { pageIndex ->
                         val page = pages[pageIndex]
+
                         ExplanationDetailPage(
                             content = page,
                             showFallbackBadge = pageIndex == 0 && page.model.lang != state.preferredLang,
                             connectedHadiths = page.connectedHadiths,
-                            relatedExplanations = state.relatedExplanations,
+                            relatedExplanations = if (page.model.lang == "ar") {
+                                state.arabicRelatedExplanations
+                            } else {
+                                state.relatedExplanations
+                            },
+                            previousExplanationId = state.previousExplanationId,
+                            nextExplanationId = state.nextExplanationId,
                             arabicSizePercent = arabicSizePercent,
                             translationSizePercent = translationSizePercent,
                             isSerif = isSerif,
                             isJustify = isJustify,
                             hadithActions = hadithActions,
-                            onOpenRelated = { id ->
-                                navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id))
-                            },
+                            onOpenRelated = onOpenRelated,
+                            onOpenAdjacent = onOpenAdjacent,
                             onOpenSource = { url ->
                                 browseLink(
-                                    context,
-                                    url
+                                    context, url
                                 )
                             },
                         )
@@ -315,18 +342,18 @@ private fun ExplanationDetailContent(
                         showFallbackBadge = primary.model.lang != state.preferredLang,
                         connectedHadiths = primary.connectedHadiths,
                         relatedExplanations = state.relatedExplanations,
+                        previousExplanationId = state.previousExplanationId,
+                        nextExplanationId = state.nextExplanationId,
                         arabicSizePercent = arabicSizePercent,
                         translationSizePercent = translationSizePercent,
                         isSerif = isSerif,
                         isJustify = isJustify,
                         hadithActions = hadithActions,
-                        onOpenRelated = { id ->
-                            navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id))
-                        },
+                        onOpenRelated = onOpenRelated,
+                        onOpenAdjacent = onOpenAdjacent,
                         onOpenSource = { url ->
                             browseLink(
-                                context,
-                                url
+                                context, url
                             )
                         },
                     )
@@ -342,28 +369,67 @@ private fun ExplanationDetailPage(
     showFallbackBadge: Boolean,
     connectedHadiths: List<ConnectedHadithUi>,
     relatedExplanations: List<ExplanationSummaryRow>,
+    previousExplanationId: Int?,
+    nextExplanationId: Int?,
     arabicSizePercent: Int,
     translationSizePercent: Int,
     isSerif: Boolean,
     isJustify: Boolean,
     hadithActions: HadithActions,
     onOpenRelated: (Int) -> Unit,
+    onOpenAdjacent: (Int) -> Unit,
     onOpenSource: (String) -> Unit,
 ) {
     val lang = content.model.lang
     val direction = layoutDirectionForLang(lang)
+    val context = LocalContext.current
+    val resources = LocalResources.current
+
+    val localizedResources = remember(
+        lang, resources
+    ) {
+        if (lang == "ar") {
+            val config = Configuration(resources.configuration).apply {
+                setLocale(Locale.forLanguageTag("ar"))
+            }
+            context.createConfigurationContext(config).resources
+        } else {
+            null
+        }
+    }
+
+    val explanationLabel = localizedResources?.getString(R.string.explore_section_explanation) ?: stringResource(
+        R.string.explore_section_explanation
+    )
+    val benefitsLabel = localizedResources?.getString(R.string.explore_section_benefits) ?: stringResource(
+        R.string.explore_section_benefits
+    )
+    val relatedLabel = localizedResources?.getString(R.string.explore_section_related) ?: stringResource(
+        R.string.explore_section_related
+    )
+    val referencesLabel = localizedResources?.getString(R.string.explore_section_references) ?: stringResource(
+        R.string.explore_section_references
+    )
+    val previousLabel = localizedResources?.getString(R.string.previous) ?: stringResource(
+        R.string.previous
+    )
+    val nextLabel = localizedResources?.getString(R.string.next) ?: stringResource(
+        R.string.next
+    )
+    // Reading fontRevision once here updates the page if a remote font pack finishes installing.
+    val fontRevision = LanguageFontRegistry.fontRevision
+    val headerTitleFont = remember(
+        lang, fontRevision
+    ) { LanguageFontRegistry.titleFont(lang) }
     val scheme = colorScheme
     val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
     val listState = rememberLazyListState()
 
     val bodyStyle = remember(
-        lang,
-        arabicSizePercent,
-        translationSizePercent,
-        isSerif,
-        isJustify
+        lang, arabicSizePercent, translationSizePercent, isSerif, isJustify
     ) {
         val sizePercent = if (lang == "ar") arabicSizePercent else translationSizePercent
+
         textStyleForLang(
             langCode = lang,
             sizePercent = sizePercent,
@@ -413,66 +479,104 @@ private fun ExplanationDetailPage(
         }
     }
 
+    val hintNumberStyle = remember(bodyStyle, scheme.primary) {
+        val numberFontSize = if (bodyStyle.fontSize.isSpecified) {
+            bodyStyle.fontSize * 0.8f
+        } else {
+            13.sp
+        }
+
+        TextStyle(
+            color = scheme.primary,
+            fontFamily = bodyStyle.fontFamily,
+            fontSize = numberFontSize,
+            lineHeight = numberFontSize,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            fontFeatureSettings = "tnum",
+        )
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 56.dp),
+        contentPadding = PaddingValues(
+            bottom = 64.dp, start = 16.dp, end = 16.dp
+        ),
     ) {
         item(key = "header") {
-            val gradeAccent = gradeCategoryForId(content.model.gradeId)?.accentColor(colorScheme.onSurfaceVariant)
-                ?: colorScheme.onSurfaceVariant
+            val gradeAccent = gradeCategoryForId(content.model.gradeId)?.accentColor(
+                colorScheme.onSurfaceVariant
+            ) ?: colorScheme.onSurfaceVariant
             val gradeText = content.model.gradeLabel
 
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(colorScheme.surfaceContainer)
                         .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
                         .padding(
-                            start = 16.dp,
-                            end = 16.dp,
                             top = 20.dp,
                             bottom = 10.dp,
                         ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     SelectionContainer {
+                        val headerTitleStyle = typography.titleLarge
+
                         Text(
                             text = content.model.title,
-                            style = typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = if (headerTitleFont != null) {
+                                headerTitleStyle.copy(
+                                    fontFamily = headerTitleFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            } else {
+                                headerTitleStyle.copy(fontWeight = FontWeight.SemiBold)
+                            },
                             color = colorScheme.onSurface,
                             modifier = Modifier.semantics { heading() },
                         )
                     }
 
-                    if (content.model.attribution.isNotBlank() || gradeText.isNotBlank() || showFallbackBadge) {
+                    val attribution = content.model.attribution
+                    if (attribution.isNotBlank() || gradeText.isNotBlank() || showFallbackBadge) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (content.model.attribution.isNotBlank()) {
-                                Text(
-                                    text = content.model.attribution,
-                                    style = typography.bodyMedium,
-                                    color = colorScheme.onSurfaceVariant,
-                                )
-                            }
+                            if (attribution.isNotBlank() || gradeText.isNotBlank()) {
+                                val metaText = remember(
+                                    attribution,
+                                    gradeText,
+                                    gradeAccent,
+                                    scheme.onSurfaceVariant,
+                                ) {
+                                    buildAnnotatedString {
+                                        if (attribution.isNotBlank()) {
+                                            withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.75f))) {
+                                                append(attribution)
+                                            }
+                                        }
 
-                            if (content.model.attribution.isNotBlank() && gradeText.isNotBlank()) {
-                                Text(
-                                    text = "•",
-                                    style = typography.bodyMedium,
-                                    color = colorScheme.onSurfaceVariant.alpha(0.6f),
-                                )
-                            }
+                                        if (attribution.isNotBlank() && gradeText.isNotBlank()) {
+                                            withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.6f))) {
+                                                append(" • ")
+                                            }
+                                        }
 
-                            if (gradeText.isNotBlank()) {
+                                        if (gradeText.isNotBlank()) {
+                                            withStyle(SpanStyle(color = gradeAccent.alpha(0.9f))) {
+                                                append(gradeText)
+                                            }
+                                        }
+                                    }
+                                }
+
                                 Text(
-                                    text = gradeText,
-                                    style = typography.bodyMedium,
-                                    color = gradeAccent.alpha(0.9f),
+                                    text = metaText,
+                                    style = typography.bodySmall,
                                 )
                             }
 
@@ -486,7 +590,6 @@ private fun ExplanationDetailPage(
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             connectedHadiths.forEach { item ->
                                 HadithQuickLinkChip(
@@ -502,100 +605,120 @@ private fun ExplanationDetailPage(
             }
         }
 
-        if (hadithText.isNotEmpty()) {
-            item(key = "hadith") {
-                CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    SelectionContainer {
-                        Text(
-                            text = hadithText,
-                            color = colorScheme.onSurface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    horizontal = 16.dp,
-                                    vertical = 20.dp
-                                ),
-                        )
-                    }
-                }
-            }
-        }
-
-        if (explanationText.isNotEmpty()) {
-            item(key = "explanation") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = 16.dp,
-                            vertical = 8.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SectionLabel(stringResource(R.string.explore_section_explanation))
-
-                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                        SelectionContainer {
-                            Text(
-                                text = explanationText,
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (hintsText.isNotEmpty()) {
-            item(key = "benefits") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 28.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SectionLabel(stringResource(R.string.explore_section_benefits))
-
-                    GroupedListContainer {
-                        hintsText.forEachIndexed { index, hintText ->
+        if (hadithText.isNotEmpty() || explanationText.isNotEmpty() || hintsText.isNotEmpty()) {
+            item(key = "content") {
+                SelectionContainer {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (hadithText.isNotEmpty()) {
                             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                                Row(
+                                Text(
+                                    text = hadithText,
+                                    color = colorScheme.onSurface,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(
-                                            horizontal = 14.dp,
-                                            vertical = 12.dp
-                                        ),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.Top,
+                                        .padding(top = 28.dp),
+                                )
+                            }
+                        }
+
+                        if (explanationText.isNotEmpty()) {
+                            SectionLabel(
+                                text = explanationLabel,
+                                lang = lang,
+                                modifier = Modifier.padding(top = 28.dp, bottom = 16.dp),
+                            )
+
+                            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                                Text(
+                                    text = explanationText,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = colorScheme.onSurface,
+                                )
+                            }
+                        }
+
+                        if (hintsText.isNotEmpty()) {
+                            SectionLabel(
+                                text = benefitsLabel,
+                                lang = lang,
+                                modifier = Modifier.padding(top = 28.dp, bottom = 16.dp),
+                            )
+
+                            val badgeBackground = colorScheme.primary.alpha(0.10f)
+                            val badgeBorder = colorScheme.primary.alpha(0.20f)
+                            val badgeShape = shapes.small
+
+                            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    Text(
-                                        text = "${index + 1}.",
-                                        style = bodyStyle.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colorScheme.primary,
-                                        ),
-                                        modifier = Modifier.width(26.dp),
-                                    )
-                                    SelectionContainer(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = hintText,
-                                            color = colorScheme.onSurface,
-                                        )
+                                    hintsText.forEachIndexed { index, hintText ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.Top,
+                                        ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .padding(top = 2.dp)
+                                                    .defaultMinSize(
+                                                        minWidth = 26.dp,
+                                                        minHeight = 26.dp,
+                                                    )
+                                                    .background(
+                                                        color = badgeBackground,
+                                                        shape = badgeShape,
+                                                    )
+                                                    .border(
+                                                        width = 1.dp,
+                                                        color = badgeBorder,
+                                                        shape = badgeShape,
+                                                    )
+                                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                            ) {
+                                                Text(
+                                                    text = StringUtils.formatNumbering(
+                                                        "${index + 1}", lang
+                                                    ),
+                                                    style = hintNumberStyle,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+
+                                            Text(
+                                                text = hintText,
+                                                color = colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
                                     }
                                 }
                             }
-                            if (index < hintsText.lastIndex) {
-                                HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.4f))
-                            }
                         }
                     }
                 }
+            }
+        }
+
+
+
+        if (previousExplanationId != null || nextExplanationId != null) {
+            item(key = "navigation") {
+                NavigationFooter(
+                    modifier = Modifier.padding(
+                        top = 28.dp,
+                    ),
+                    previousId = previousExplanationId,
+                    nextId = nextExplanationId,
+                    previousLabel = previousLabel,
+                    nextLabel = nextLabel,
+                    lang = lang,
+                    onOpenAdjacent = onOpenAdjacent,
+                )
             }
         }
 
@@ -605,25 +728,25 @@ private fun ExplanationDetailPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = 16.dp,
-                            end = 16.dp,
                             top = 28.dp,
-                            bottom = 8.dp
                         ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SectionLabel(stringResource(R.string.explore_section_related))
+                    SectionLabel(
+                        text = relatedLabel,
+                        lang = lang,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
 
-                    GroupedListContainer {
-                        relatedExplanations.forEachIndexed { index, related ->
-                            CompactRelatedRow(
-                                item = related,
-                                isSerif = isSerif,
-                                onClick = { onOpenRelated(related.id) },
-                            )
-                            if (index < relatedExplanations.lastIndex) {
-                                HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.4f))
-                            }
+                    relatedExplanations.forEachIndexed { index, related ->
+                        CompactRelatedRow(
+                            item = related,
+                            sizePercent = if (related.lang == "ar") arabicSizePercent else translationSizePercent,
+                            isSerif = isSerif,
+                            onClick = { onOpenRelated(related.id) },
+                        )
+
+                        if (index < relatedExplanations.lastIndex) {
+                            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.4f))
                         }
                     }
                 }
@@ -634,10 +757,10 @@ private fun ExplanationDetailPage(
             ReferencesAndSourceFooter(
                 content = content,
                 lang = lang,
+                referencesLabel = referencesLabel,
                 onOpenSource = onOpenSource,
                 modifier = Modifier.padding(
-                    horizontal = 16.dp,
-                    vertical = 14.dp
+                    top = 28.dp,
                 ),
             )
         }
@@ -646,10 +769,16 @@ private fun ExplanationDetailPage(
 
 @Composable
 private fun SectionLabel(
-    text: String,
     modifier: Modifier = Modifier,
+    text: String,
+    lang: String = LocalAppLocale.current.platformLocale.language,
 ) {
-    val ornamentTint = colorScheme.primary
+    val fontRevision = LanguageFontRegistry.fontRevision
+    val titleFont = remember(
+        lang, fontRevision
+    ) { LanguageFontRegistry.titleFont(lang) }
+
+    val labelStyle = typography.titleLarge
 
     Row(
         modifier = modifier
@@ -658,76 +787,51 @@ private fun SectionLabel(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Image(
-            painter = painterResource(R.drawable.vector_1),
-            contentDescription = null,
-            modifier = Modifier.height(24.dp),
-            colorFilter = ColorFilter.tint(ornamentTint),
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = colorScheme.outlineVariant,
         )
 
         Text(
             text = text,
-            style = typography.titleMedium,
+            color = colorScheme.onSurface.alpha(0.75f),
+            style = if (titleFont != null) labelStyle.copy(fontFamily = titleFont) else labelStyle,
             fontWeight = FontWeight.Bold,
-            color = ornamentTint,
             textAlign = TextAlign.Center,
             modifier = Modifier
-                .padding(horizontal = 10.dp)
+                .padding(horizontal = 12.dp)
                 .semantics { heading() },
         )
 
-        Image(
-            painter = painterResource(R.drawable.vector_1),
-            contentDescription = null,
-            modifier = Modifier
-                .height(24.dp)
-                .scale(
-                    -1f,
-                    1f
-                ),
-            colorFilter = ColorFilter.tint(ornamentTint),
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = colorScheme.outlineVariant,
         )
-    }
-}
-
-@Composable
-private fun GroupedListContainer(
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shapes.medium,
-        color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            colorScheme.outlineVariant.alpha(0.45f)
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        ) {
-            content()
-        }
     }
 }
 
 @Composable
 private fun CompactRelatedRow(
     item: ExplanationSummaryRow,
+    sizePercent: Int,
     isSerif: Boolean,
     onClick: () -> Unit,
 ) {
+    val fontRevision = LanguageFontRegistry.fontRevision
     val titleStyle = remember(
         item.lang,
-        isSerif
+        sizePercent,
+        isSerif,
+        fontRevision,
     ) {
-        textStyleForLang(
+        val base = textStyleForLang(
             langCode = item.lang,
-            sizePercent = 100,
+            sizePercent = sizePercent,
             isSerifFontStyle = isSerif,
         )
+
+        val customFont = LanguageFontRegistry.titleFont(item.lang)
+        if (customFont != null) base.copy(fontFamily = customFont) else base
     }
 
     Row(
@@ -736,8 +840,7 @@ private fun CompactRelatedRow(
             .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(
-                horizontal = 14.dp,
-                vertical = 10.dp
+                horizontal = 14.dp, vertical = 10.dp
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -765,14 +868,14 @@ private fun CompactRelatedRow(
 @Composable
 private fun ReferencesAndSourceFooter(
     content: ParsedDetailContent,
+    referencesLabel: String,
     onOpenSource: (String) -> Unit,
     modifier: Modifier = Modifier,
     lang: String,
 ) {
     val referencesRaw = content.model.referencesRaw
     val sourceUrl = ExplanationsRepository.sourceUrl(
-        content.model.id,
-        lang
+        content.model.id, lang
     )
 
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -784,53 +887,65 @@ private fun ReferencesAndSourceFooter(
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (referencesRaw.isNotBlank()) {
-            GroupedListContainer {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable { expanded = !expanded }
-                        .padding(
-                            horizontal = 14.dp,
-                            vertical = 10.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = shapes.medium,
+                color = colorScheme.surfaceContainerLow,
+                border = BorderStroke(
+                    1.dp, colorScheme.outlineVariant.alpha(0.45f)
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = stringResource(R.string.explore_section_references),
-                        style = typography.labelLarge,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.ic_chevron_down),
-                        contentDescription = null,
-                        tint = colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .rotate(rotation),
-                    )
-                }
+                    CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(lang)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { expanded = !expanded }
+                                .padding(
+                                    horizontal = 16.dp, vertical = 12.dp
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = referencesLabel,
+                                style = typography.titleSmall,
+                                color = colorScheme.onSurfaceVariant,
+                            )
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron_down),
+                                contentDescription = null,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .rotate(rotation),
+                            )
+                        }
+                    }
 
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandVertically(),
-                    exit = shrinkVertically(),
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
-                        CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang("ar")) {
-                            SelectionContainer {
-                                Text(
-                                    text = referencesRaw,
-                                    style = typography.bodyMedium,
-                                    color = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                )
+                    AnimatedVisibility(
+                        visible = expanded,
+                        enter = expandVertically(),
+                        exit = shrinkVertically(),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                            CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang("ar")) {
+                                SelectionContainer {
+                                    Text(
+                                        text = referencesRaw,
+                                        style = typography.bodyMedium,
+                                        color = colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -840,23 +955,19 @@ private fun ReferencesAndSourceFooter(
 
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
                 .clip(shapes.small)
                 .clickable { onOpenSource(sourceUrl) }
                 .padding(
-                    horizontal = 6.dp,
-                    vertical = 8.dp
+                    horizontal = 12.dp, vertical = 8.dp
                 ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(
-                6.dp,
-                Alignment.CenterHorizontally
+                6.dp, Alignment.CenterHorizontally
             ),
         ) {
             Text(
                 text = stringResource(R.string.explore_source_hadeethenc),
-                style = typography.labelMedium,
+                style = typography.labelSmall,
                 color = colorScheme.onSurfaceVariant,
             )
 
@@ -866,6 +977,104 @@ private fun ReferencesAndSourceFooter(
                 tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun NavigationFooter(
+    modifier: Modifier = Modifier,
+    previousId: Int?,
+    nextId: Int?,
+    previousLabel: String,
+    nextLabel: String,
+    lang: String,
+    onOpenAdjacent: (Int) -> Unit,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(lang)) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (previousId != null) {
+                AdjacentNavButton(
+                    label = previousLabel,
+                    iconRes = R.drawable.ic_chevron_left,
+                    iconFirst = true,
+                    onClick = { onOpenAdjacent(previousId) },
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Box(modifier = Modifier.weight(1f))
+            }
+
+            if (nextId != null) {
+                AdjacentNavButton(
+                    label = nextLabel,
+                    iconRes = R.drawable.ic_chevron_right,
+                    iconFirst = false,
+                    onClick = { onOpenAdjacent(nextId) },
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Box(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdjacentNavButton(
+    label: String,
+    iconRes: Int,
+    iconFirst: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = shapes.medium,
+        color = colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            width = 1.dp,
+            color = colorScheme.outlineVariant.alpha(0.45f),
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (iconFirst) {
+                Arrangement.spacedBy(8.dp, Alignment.Start)
+            } else {
+                Arrangement.spacedBy(8.dp, Alignment.End)
+            },
+        ) {
+            if (iconFirst) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+
+            Text(
+                text = label,
+                style = typography.labelLarge,
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (!iconFirst) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

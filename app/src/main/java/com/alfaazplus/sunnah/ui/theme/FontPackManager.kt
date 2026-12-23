@@ -48,7 +48,8 @@ class ResolvedFontFile(
  */
 @Singleton
 class FontPackManager @Inject constructor(
-    @ApplicationContext private val appContext: Context,
+    @ApplicationContext
+    private val appContext: Context,
 ) {
 
     private val syncMutex = Mutex()
@@ -69,7 +70,9 @@ class FontPackManager @Inject constructor(
 
         val missing = ArrayList<String>()
 
-        for (fontId in pack.fonts.values.filterNotNull().distinct()) {
+        for (fontId in pack.fonts.values
+            .filterNotNull()
+            .distinct()) {
             val asset = manifest.assets.fonts[fontId] ?: continue
             if (!isFontInstalledAtVersion(fontId, asset)) {
                 missing.add(fontId)
@@ -91,7 +94,9 @@ class FontPackManager @Inject constructor(
     ): Boolean = withContext(Dispatchers.IO) {
         if (pack.fonts.isEmpty()) return@withContext true
 
-        val fontIds = pack.fonts.values.filterNotNull().distinct()
+        val fontIds = pack.fonts.values
+            .filterNotNull()
+            .distinct()
         var allSucceeded = true
         var anyUpdated = false
 
@@ -125,9 +130,11 @@ class FontPackManager @Inject constructor(
 
         syncMutex.withLock {
             val neededFontIds = LinkedHashSet<String>()
+
             for (pack in manifest.packs) {
                 if (pack.type != ResourcePackTypes.TRANSLATION || pack.fonts.isEmpty()) continue
                 if (versionStore.getPackState(pack.id) == null) continue
+
                 neededFontIds.addAll(pack.fonts.values.filterNotNull())
             }
 
@@ -156,20 +163,22 @@ class FontPackManager @Inject constructor(
         if (targets.isEmpty()) return true to false
 
         if (targets.size == 1) {
-            val (fontId, asset) = targets[0]
+            val [fontId, asset] = targets[0]
             val ok = downloadAndInstallFont(fontId, asset)
             return ok to ok
         }
 
         val semaphore = Semaphore(MAX_CONCURRENT_DOWNLOADS)
         val results = coroutineScope {
-            targets.map { (fontId, asset) ->
-                async {
-                    semaphore.withPermit {
-                        downloadAndInstallFont(fontId, asset)
+            targets
+                .map { [fontId, asset] ->
+                    async {
+                        semaphore.withPermit {
+                            downloadAndInstallFont(fontId, asset)
+                        }
                     }
                 }
-            }.awaitAll()
+                .awaitAll()
         }
 
         return results.all { it } to results.any { it }
@@ -186,13 +195,17 @@ class FontPackManager @Inject constructor(
         if (manifest == null) return@withContext
 
         val deletedPack = manifest.packs.firstOrNull { it.id == deletedPackId } ?: return@withContext
-        val candidateFontIds = deletedPack.fonts.values.filterNotNull().toSet()
+        val candidateFontIds = deletedPack.fonts.values
+            .filterNotNull()
+            .toSet()
         if (candidateFontIds.isEmpty()) return@withContext
 
         val stillUsed = HashSet<String>()
+
         for (pack in manifest.packs) {
             if (pack.id == deletedPackId || pack.type != ResourcePackTypes.TRANSLATION) continue
             if (versionStore.getPackState(pack.id) == null) continue
+
             stillUsed.addAll(pack.fonts.values.filterNotNull())
         }
 
@@ -220,7 +233,7 @@ class FontPackManager @Inject constructor(
         if (manifest.assets.fonts.isEmpty()) return emptyMap()
 
         val installed = HashMap<String, List<ResolvedFontFile>>(manifest.assets.fonts.size)
-        for ((fontId, asset) in manifest.assets.fonts) {
+        for ([fontId, asset] in manifest.assets.fonts) {
             val state = versionStore.getPackState(VERSION_KEY_PREFIX + fontId) ?: continue
             if (state.version < asset.version) continue
 
@@ -233,6 +246,7 @@ class FontPackManager @Inject constructor(
 
     suspend fun refreshRegistry(manifest: ResourceManifest) {
         val installed = withContext(Dispatchers.IO) { scanInstalledFonts(manifest) }
+
         LanguageFontRegistry.updateIndex(
             manifest = manifest,
             resolvedFonts = installed,
@@ -241,6 +255,7 @@ class FontPackManager @Inject constructor(
 
     fun initializeRegistry(manifest: ResourceManifest?) {
         val installed = if (manifest != null) scanInstalledFonts(manifest) else emptyMap()
+
         LanguageFontRegistry.updateIndex(
             manifest = manifest,
             resolvedFonts = installed,
@@ -262,7 +277,9 @@ class FontPackManager @Inject constructor(
                 isValidFontFile(File(dir, variant.file))
             }
         } else {
-            dir.listFiles()?.any { isSupportedFontFileName(it.name) && isValidFontFile(it) } == true
+            dir
+                .listFiles()
+                ?.any { isSupportedFontFileName(it.name) && isValidFontFile(it) } == true
         }
     }
 
@@ -324,6 +341,7 @@ class FontPackManager @Inject constructor(
             streamToFile(primaryUrl, dest)
         } catch (e: Exception) {
             if (fallbackUrl.isNullOrBlank()) throw e
+
             Logger.d("FontPackManager: primary URL failed, trying fallback ($fallbackUrl)")
             streamToFile(fallbackUrl, dest)
         }
@@ -333,11 +351,15 @@ class FontPackManager @Inject constructor(
         val response = fetchInventoryStreamingResponse(url)
         val body = response.body() ?: error("Empty response body for $url")
 
-        body.byteStream().use { input ->
-            dest.outputStream().use { output ->
-                input.copyTo(output)
+        body
+            .byteStream()
+            .use { input ->
+                dest
+                    .outputStream()
+                    .use { output ->
+                        input.copyTo(output)
+                    }
             }
-        }
     }
 
     private fun extractAndValidateZip(
@@ -350,11 +372,17 @@ class FontPackManager @Inject constructor(
         } else {
             null
         }
+
         val canonicalDest = destDir.canonicalPath
         var extractedCount = 0
 
-        ZipInputStream(zipFile.inputStream().buffered()).use { zis ->
+        ZipInputStream(
+            zipFile
+                .inputStream()
+                .buffered()
+        ).use { zis ->
             var entry = zis.nextEntry
+
             while (entry != null) {
                 if (!entry.isDirectory) {
                     val fileName = entry.name.substringAfterLast('/')
@@ -369,13 +397,19 @@ class FontPackManager @Inject constructor(
                         if (!outFile.canonicalPath.startsWith(canonicalDest + File.separator)) {
                             error("Invalid zip entry path: ${entry.name}")
                         }
-                        outFile.outputStream().use { output ->
-                            zis.copyTo(output)
-                        }
+
+                        outFile
+                            .outputStream()
+                            .use { output ->
+                                zis.copyTo(output)
+                            }
+
                         extractedCount++
                     }
                 }
+
                 zis.closeEntry()
+
                 entry = zis.nextEntry
             }
         }
@@ -383,14 +417,17 @@ class FontPackManager @Inject constructor(
         if (asset.variants.isNotEmpty()) {
             for (variant in asset.variants) {
                 val file = File(destDir, variant.file)
+
                 if (!isValidFontFile(file)) {
                     error("Missing or invalid font file '${variant.file}' in archive")
                 }
             }
         } else {
-            val validFiles = destDir.listFiles()
+            val validFiles = destDir
+                .listFiles()
                 ?.filter { isSupportedFontFileName(it.name) && isValidFontFile(it) }
                 .orEmpty()
+
             if (extractedCount == 0 || validFiles.isEmpty()) {
                 error("No valid .ttf/.otf font files found in archive")
             }
@@ -401,16 +438,21 @@ class FontPackManager @Inject constructor(
         if (expectedHex.isNullOrBlank()) return true
 
         val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered().use { input ->
-            val buffer = ByteArray(8 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read <= 0) break
-                digest.update(buffer, 0, read)
+
+        file
+            .inputStream()
+            .buffered()
+            .use { input ->
+                val buffer = ByteArray(8 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    digest.update(buffer, 0, read)
+                }
             }
-        }
 
         val actualHex = toHexString(digest.digest())
+
         return actualHex.equals(expectedHex.trim(), ignoreCase = true)
     }
 
@@ -438,6 +480,7 @@ class FontPackManager @Inject constructor(
             if (variants.isEmpty()) return null
 
             val fonts = ArrayList<Font>(variants.size)
+
             for (i in variants.indices) {
                 val variant = variants[i]
                 fonts.add(
@@ -460,11 +503,12 @@ class FontPackManager @Inject constructor(
 
             return if (asset.variants.isNotEmpty()) {
                 val resolved = ArrayList<ResolvedFontFile>(asset.variants.size)
-                for (variant in asset.variants) {
-                    val file = File(dir, variant.file)
+
+                for ((file, weight, style) in asset.variants) {
+                    val file = File(dir, file)
                     if (!isValidFontFile(file)) return null
 
-                    val style = if (variant.style.equals("italic", ignoreCase = true)) {
+                    val style = if (style.equals("italic", ignoreCase = true)) {
                         FontStyle.Italic
                     } else {
                         FontStyle.Normal
@@ -473,14 +517,16 @@ class FontPackManager @Inject constructor(
                     resolved.add(
                         ResolvedFontFile(
                             file = file,
-                            weight = FontWeight(variant.weight.coerceIn(100, 900)),
+                            weight = FontWeight(weight.coerceIn(100, 900)),
                             style = style,
                         ),
                     )
                 }
+
                 resolved
             } else {
-                val files = dir.listFiles()
+                val files = dir
+                    .listFiles()
                     ?.filter { isSupportedFontFileName(it.name) && isValidFontFile(it) }
                     ?.sortedBy { it.name }
                     .orEmpty()
@@ -497,12 +543,12 @@ class FontPackManager @Inject constructor(
         }
 
         private fun isSupportedFontFileName(fileName: String): Boolean {
-            return fileName.endsWith(".ttf", ignoreCase = true) ||
-                fileName.endsWith(".otf", ignoreCase = true)
+            return fileName.endsWith(".ttf", ignoreCase = true) || fileName.endsWith(".otf", ignoreCase = true)
         }
 
         private fun inferStyleFromFileName(fileName: String): FontStyle {
             val lower = fileName.lowercase()
+
             return if (lower.contains("italic") || lower.contains("oblique")) {
                 FontStyle.Italic
             } else {
@@ -512,6 +558,7 @@ class FontPackManager @Inject constructor(
 
         private fun inferWeightFromFileName(fileName: String): Int {
             val lower = fileName.lowercase()
+
             return when {
                 lower.contains("extralight") || lower.contains("ultralight") -> 200
                 lower.contains("extrabold") || lower.contains("ultrabold") -> 800
@@ -529,20 +576,22 @@ class FontPackManager @Inject constructor(
             if (!file.exists() || file.length() < 4L) return false
 
             return runCatching {
-                file.inputStream().use { input ->
-                    val b0 = input.read()
-                    val b1 = input.read()
-                    val b2 = input.read()
-                    val b3 = input.read()
-                    if (b0 < 0 || b1 < 0 || b2 < 0 || b3 < 0) return@use false
+                file
+                    .inputStream()
+                    .use { input ->
+                        val b0 = input.read()
+                        val b1 = input.read()
+                        val b2 = input.read()
+                        val b3 = input.read()
+                        if (b0 < 0 || b1 < 0 || b2 < 0 || b3 < 0) return@use false
 
-                    // TrueType (0x00010000), OpenType CFF ("OTTO"), or Apple TrueType ("true" / "typ1")
-                    val isTtf = b0 == 0x00 && b1 == 0x01 && b2 == 0x00 && b3 == 0x00
-                    val isOtf = b0 == 'O'.code && b1 == 'T'.code && b2 == 'T'.code && b3 == 'O'.code
-                    val isTrue = b0 == 't'.code && b1 == 'r'.code && b2 == 'u'.code && b3 == 'e'.code
-                    val isTyp1 = b0 == 't'.code && b1 == 'y'.code && b2 == 'p'.code && b3 == '1'.code
-                    isTtf || isOtf || isTrue || isTyp1
-                }
+                        // TrueType (0x00010000), OpenType CFF ("OTTO"), or Apple TrueType ("true" / "typ1")
+                        val isTtf = b0 == 0x00 && b1 == 0x01 && b2 == 0x00 && b3 == 0x00
+                        val isOtf = b0 == 'O'.code && b1 == 'T'.code && b2 == 'T'.code && b3 == 'O'.code
+                        val isTrue = b0 == 't'.code && b1 == 'r'.code && b2 == 'u'.code && b3 == 'e'.code
+                        val isTyp1 = b0 == 't'.code && b1 == 'y'.code && b2 == 'p'.code && b3 == '1'.code
+                        isTtf || isOtf || isTrue || isTyp1
+                    }
             }.getOrDefault(false)
         }
     }

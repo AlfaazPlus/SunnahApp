@@ -29,7 +29,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,14 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.relations.BookWithTranslation
@@ -97,7 +92,7 @@ fun rememberCurrentHadith(readerVm: ReaderViewModel): ReaderLayoutItem.HadithUI?
 fun ReaderAppBar(
     readerVm: ReaderViewModel,
     isWideScreen: Boolean,
-    scrollBehavior: TopAppBarScrollBehavior,
+    modifier: Modifier = Modifier,
 ) {
     val gradeFilter by readerVm.gradeFilter.collectAsStateWithLifecycle()
     val gradeCounts by readerVm.bookGradeCounts.collectAsStateWithLifecycle()
@@ -113,33 +108,15 @@ fun ReaderAppBar(
     val currentBook = rememberCurrentBook(readerVm)
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp)
-            .clipToBounds()
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(
-                    constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-                )
-                val fullHeight = placeable.height
-                val limit = -fullHeight.toFloat()
-
-                if (scrollBehavior.state.heightOffsetLimit != limit) {
-                    scrollBehavior.state.heightOffsetLimit = limit
-                }
-
-                val visibleHeight = (fullHeight + scrollBehavior.state.heightOffset.roundToInt())
-                    .coerceIn(0, fullHeight)
-
-                layout(placeable.width, visibleHeight) {
-                    placeable.placeRelative(0, visibleHeight - fullHeight)
-                }
-            },
+            .shadow(4.dp),
         shadowElevation = if (isWideScreen) 4.dp else 0.dp,
         color = colorScheme.surfaceContainer,
     ) {
         Column {
             CenterAlignedTopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = colorScheme.surfaceContainer,
                     scrolledContainerColor = colorScheme.surfaceContainer,

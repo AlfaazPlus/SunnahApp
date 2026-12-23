@@ -12,8 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.screens.LocalReaderScaffoldController
@@ -39,7 +38,7 @@ fun resolveReaderItemIndex(items: List<ReaderLayoutItem>, hadithId: String?): In
 fun HorizontalReader(
     readerVm: ReaderViewModel,
     preparedData: ReaderPreparedData,
-    nestedScrollConnection: NestedScrollConnection,
+    topContentPadding: Dp,
 ) {
     val scaffoldController = LocalReaderScaffoldController.current
     val readerItems = preparedData.items
@@ -99,9 +98,9 @@ fun HorizontalReader(
             when (item) {
                 is ReaderLayoutItem.HadithUI -> {
                     HadithItemView(
-                        modifier = Modifier.nestedScroll(nestedScrollConnection),
                         hadithUi = item,
                         isVertical = false,
+                        topContentPadding = topContentPadding,
                     )
                 }
             }

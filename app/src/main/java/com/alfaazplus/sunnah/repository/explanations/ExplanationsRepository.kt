@@ -167,14 +167,23 @@ class ExplanationsRepository(
         )
     }
 
+    suspend fun getPreviousExplanationId(explanationId: Int): Int? {
+        return dao.getPreviousExplanationId(explanationId)
+    }
+
+    suspend fun getNextExplanationId(explanationId: Int): Int? {
+        return dao.getNextExplanationId(explanationId)
+    }
+
     suspend fun getHadithLinksMatching(
         hadithIds: List<String>,
         urns: List<Long>,
     ): List<ExplanationHadithLinkEntity> {
         if (hadithIds.isEmpty()) return emptyList()
+
         return dao.getHadithLinksMatching(
             hadithIds = hadithIds,
-            urns = if (urns.isEmpty()) listOf(-1L) else urns,
+            urns = urns.ifEmpty { listOf(-1L) },
             hasUrns = if (urns.isEmpty()) 0 else 1,
         )
     }

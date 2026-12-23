@@ -44,7 +44,6 @@ private const val READER_PREFETCH_DISTANCE = 8
 class ReaderViewModel @Inject constructor(
     private val repo: HadithRepository,
     private val userRepo: UserRepository,
-    private val explanationsRepo: ExplanationsRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -102,7 +101,7 @@ class ReaderViewModel @Inject constructor(
         Triple(bookId, langCode, filter)
     }
         .distinctUntilChanged()
-        .map { (bookId, langCode, filter) ->
+        .map { [bookId, langCode, filter] ->
             if (bookId != null) {
                 val items = if (filter.isEmpty()) {
                     repo.dao.getHadithNavigationItemsForBook(bookId)
@@ -181,7 +180,7 @@ class ReaderViewModel @Inject constructor(
             _gradeFilter,
         ) { bookId, config, filter ->
             Triple(bookId, config, filter)
-        }.collectLatest { (bookId, config, filter) ->
+        }.collectLatest { [bookId, config, filter] ->
             val params = TextBuilderParams(
                 translationId = config.selectedTranslationLangCode,
                 uiConfig = uiConfig,
@@ -386,7 +385,6 @@ class ReaderViewModel @Inject constructor(
             limit = READER_PAGE_SIZE,
             emittedChapterIds = emittedChapterIds,
             gradeFilter = gradeFilter,
-            explanationsRepo = explanationsRepo,
         )
 
         if (page == null) {

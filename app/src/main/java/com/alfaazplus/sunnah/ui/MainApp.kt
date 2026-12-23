@@ -21,6 +21,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDeepLink
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -76,10 +77,15 @@ val predictivePopEnterTransition: AnimatedContentTransitionScope<NavBackStackEnt
 val predictivePopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition =
     { _ -> popExitTransition }
 
-fun NavController.safeNavigate(route: String) {
+fun NavController.safeNavigate(
+    route: String,
+    builder: NavOptionsBuilder.() -> Unit = {},
+) {
     navigate(route) {
         launchSingleTop = true
         restoreState = true
+
+        builder()
     }
 }
 
@@ -90,14 +96,9 @@ private fun NavGraphBuilder.route(
     content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable(
-        route = route,
-        arguments = arguments,
-        deepLinks = deepLinks,
-        enterTransition = { enterTransition },
-        exitTransition = { exitTransition },
-        popEnterTransition = { popEnterTransition },
-        popExitTransition = { popExitTransition },
-        content = content
+        route = route, arguments = arguments, deepLinks = deepLinks, enterTransition = { enterTransition },
+               exitTransition = { exitTransition }, popEnterTransition = { popEnterTransition },
+               popExitTransition = { popExitTransition }, content = content
     )
 }
 
@@ -119,13 +120,12 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
 
     CompositionLocalProvider(LocalNavHostController provides navController) {
         Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
+            modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background
         ) {
             NavHost(
                 navController = navController,
-//                startDestination = Routes.MAIN,
-                startDestination = Routes.EXPLANATION_DETAIL.arg(3377),
+                startDestination = Routes.MAIN,
+//                startDestination = Routes.EXPLANATION_DETAIL.arg(3410),
 //                startDestination = Routes.READER.args("ibnmajah_b4"),
 //                startDestination = Routes.RELATED_HADITHS.arg("ibnmajah_urn_1304610"),
                 predictivePopEnterTransition = predictivePopEnterTransition,
@@ -134,8 +134,7 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                 route(Routes.MAIN) { MainScreen() }
                 route(Routes.SEARCH) { SearchScreen() }
                 route(
-                    Routes.SETTINGS(),
-                    arguments = listOf(
+                    Routes.SETTINGS(), arguments = listOf(
                         navArgument(Keys.SHOW_READER_SETTINGS_ONLY) { type = NavType.BoolType },
                     )
                 ) { rsEntry ->

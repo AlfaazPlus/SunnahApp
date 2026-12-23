@@ -60,7 +60,7 @@ fun BottomSheetMenu(
                     bottom = 20.dp
                 )
                 .clip(shapes.large)
-                .background(colorScheme.surfaceContainerLowest),
+                .background(colorScheme.surfaceContainerLow),
         ) {
             if (isLoading) {
                 Box(

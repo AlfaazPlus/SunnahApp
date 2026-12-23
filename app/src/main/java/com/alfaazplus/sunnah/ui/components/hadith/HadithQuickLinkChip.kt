@@ -30,13 +30,11 @@ fun HadithQuickLinkChip(
 ) {
     Surface(
         shape = shapes.small,
-        color = colorScheme.surfaceContainerLow,
         border = BorderStroke(
             1.dp,
-            colorScheme.outlineVariant.alpha(0.55f)
+            colorScheme.outlineVariant.alpha(0.4f)
         ),
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 36.dp),
     ) {
         Row(
             modifier = Modifier.padding(
@@ -49,14 +47,13 @@ fun HadithQuickLinkChip(
             Icon(
                 painter = painterResource(R.drawable.ic_hash),
                 contentDescription = null,
-                tint = colorScheme.primary,
+                tint = colorScheme.onSurface.alpha(0.55f),
                 modifier = Modifier.size(14.dp),
             )
 
             Text(
                 text = numberingLabel,
                 style = typography.labelMedium,
-                fontWeight = FontWeight.Medium,
                 color = colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

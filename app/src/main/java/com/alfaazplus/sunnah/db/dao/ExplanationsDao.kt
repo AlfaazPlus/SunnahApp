@@ -138,21 +138,59 @@ interface ExplanationsDao {
     ): List<ExplanationSummaryRow>
 
     @Query(
-        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
-            "FROM explanation_category_links l " +
-            "INNER JOIN explanations e ON e.id = l.explanation_id " +
+        "WITH " +
+            "cat_scores AS (" +
+            "  SELECT l.explanation_id, SUM(1.0 / (c.count + 1.0)) AS cat_score " +
+            "  FROM explanation_category_links l " +
+            "  INNER JOIN explanation_categories c ON c.id = l.category_id " +
+            "  WHERE l.category_id IN (" +
+            "    SELECT l2.category_id FROM explanation_category_links l2 " +
+            "    WHERE l2.explanation_id = :explanationId" +
+            "  ) " +
+            "  AND l.explanation_id != :explanationId " +
+            "  GROUP BY l.explanation_id" +
+            "), " +
+            "hadith_scores AS (" +
+            "  SELECT h.explanation_id, COUNT(*) AS hadith_matches " +
+            "  FROM explanation_hadith_links h " +
+            "  WHERE h.explanation_id != :explanationId " +
+            "  AND (" +
+            "    h.hadith_id IN (" +
+            "      SELECT h2.hadith_id FROM explanation_hadith_links h2 " +
+            "      WHERE h2.explanation_id = :explanationId" +
+            "    ) " +
+            "    OR (" +
+            "      h.urn IS NOT NULL AND h.urn IN (" +
+            "        SELECT h3.urn FROM explanation_hadith_links h3 " +
+            "        WHERE h3.explanation_id = :explanationId AND h3.urn IS NOT NULL" +
+            "      )" +
+            "    )" +
+            "  ) " +
+            "  GROUP BY h.explanation_id" +
+            "), " +
+            "candidates AS (" +
+            "  SELECT explanation_id, 0.0 AS hadith_score, cat_score FROM cat_scores " +
+            "  UNION ALL " +
+            "  SELECT explanation_id, hadith_matches * 100.0 AS hadith_score, 0.0 AS cat_score FROM hadith_scores" +
+            "), " +
+            "ranked AS (" +
+            "  SELECT explanation_id, SUM(hadith_score + cat_score) AS total_score " +
+            "  FROM candidates " +
+            "  GROUP BY explanation_id" +
+            ") " +
+            "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM ranked r " +
+            "INNER JOIN explanations e ON e.id = r.explanation_id " +
             "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
             "  SELECT t2.lang FROM explanation_translations t2 " +
             "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
             "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
             "  LIMIT 1" +
             ") " +
-            "WHERE l.category_id IN (" +
-            "  SELECT l2.category_id FROM explanation_category_links l2 WHERE l2.explanation_id = :explanationId" +
-            ") " +
-            "AND e.id != :explanationId " +
-            "GROUP BY e.id " +
-            "ORDER BY e.id ASC " +
+            "ORDER BY " +
+            "  r.total_score DESC, " +
+            "  CASE t.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END ASC, " +
+            "  ABS(e.id - :explanationId) ASC " +
             "LIMIT :limit"
     )
     suspend fun getRelatedSummaries(
@@ -161,6 +199,12 @@ interface ExplanationsDao {
         fallbackLang: String,
         limit: Int,
     ): List<ExplanationSummaryRow>
+
+    @Query("SELECT id FROM explanations WHERE id < :explanationId ORDER BY id DESC LIMIT 1")
+    suspend fun getPreviousExplanationId(explanationId: Int): Int?
+
+    @Query("SELECT id FROM explanations WHERE id > :explanationId ORDER BY id ASC LIMIT 1")
+    suspend fun getNextExplanationId(explanationId: Int): Int?
 
     @Query(
         "SELECT * FROM explanation_hadith_links " +

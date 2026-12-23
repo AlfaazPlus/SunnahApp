@@ -42,7 +42,7 @@ object ReaderPreferences {
     val KEY_TEXT_SIZE_PER_TRANSLATION = PrefKey(intPreferencesKey("text_size_translation"), 100)
     val KEY_IS_SANAD_ENABLED = PrefKey(booleanPreferencesKey("show_sanad"), true)
     val KEY_IS_SERIF_FONT_STYLE = PrefKey(booleanPreferencesKey("serif_font_style"), false)
-    val KEY_IS_JUSTIFY_TEXT = PrefKey(booleanPreferencesKey("justify_text"), false)
+    val KEY_IS_JUSTIFY_TEXT = PrefKey(booleanPreferencesKey("justify_text"), true)
     val KEY_HADITH_TRANSLATION = PrefKey(stringPreferencesKey("hadith_translation"), DEFAULT_TRANSLATION.langCode)
 
     @Composable

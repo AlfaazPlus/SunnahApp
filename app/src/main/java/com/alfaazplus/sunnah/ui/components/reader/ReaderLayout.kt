@@ -15,9 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
@@ -29,7 +29,7 @@ import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 @Composable
 fun ReaderLayout(
     readerVm: ReaderViewModel,
-    nestedScrollConnection: NestedScrollConnection,
+    topContentPadding: Dp,
 ) {
     val currentBookId by readerVm.activeBookId.collectAsStateWithLifecycle()
     val gradeFilter by readerVm.gradeFilter.collectAsStateWithLifecycle()
@@ -90,7 +90,7 @@ fun ReaderLayout(
                 HorizontalReader(
                     readerVm,
                     preparedData,
-                    nestedScrollConnection
+                    topContentPadding,
                 )
             }
 
@@ -98,7 +98,7 @@ fun ReaderLayout(
                 VerticalReader(
                     readerVm,
                     preparedData,
-                    nestedScrollConnection
+                    topContentPadding,
                 )
             }
         }

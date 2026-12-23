@@ -19,6 +19,8 @@ import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextPart
 import com.alfaazplus.sunnah.ui.utils.text.parseHadithText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,6 +57,16 @@ data class ExplanationDetailUiState(
     val primary: ParsedDetailContent? = null,
     val arabic: ParsedDetailContent? = null,
     val relatedExplanations: List<ExplanationSummaryRow> = emptyList(),
+    val arabicRelatedExplanations: List<ExplanationSummaryRow> = emptyList(),
+    val previousExplanationId: Int? = null,
+    val nextExplanationId: Int? = null,
+)
+
+private data class NavMetadata(
+    val related: List<ExplanationSummaryRow>,
+    val arabicRelated: List<ExplanationSummaryRow>,
+    val previousId: Int?,
+    val nextId: Int?,
 )
 
 @HiltViewModel
@@ -75,11 +87,10 @@ class ExplanationDetailViewModel @Inject constructor(
                 ReaderPreferences.hadithTranslationFlow(),
             ) { id, preferredLang ->
                 id to preferredLang
-            }.collectLatest { (id, preferredLang) ->
+            }.collectLatest { [id, preferredLang] ->
                 val explanationId = id ?: return@collectLatest
                 loadDetail(
-                    explanationId,
-                    preferredLang
+                    explanationId, preferredLang
                 )
             }
         }
@@ -96,66 +107,117 @@ class ExplanationDetailViewModel @Inject constructor(
         preferredLang: String,
     ) {
         _state.value = _state.value.copy(
-            isLoading = true,
-            preferredLang = preferredLang
+            isLoading = true, preferredLang = preferredLang
         )
 
-        val result = withContext(Dispatchers.IO) {
-            val pair = explanationsRepo.getDetailPair(
-                explanationId = explanationId,
-                preferredLang = preferredLang,
-            ) ?: return@withContext ExplanationDetailUiState(
+        val result = coroutineScope {
+            val pair = withContext(Dispatchers.IO) {
+                explanationsRepo.getDetailPair(
+                    explanationId = explanationId,
+                    preferredLang = preferredLang,
+                )
+            } ?: return@coroutineScope ExplanationDetailUiState(
                 isLoading = false,
                 preferredLang = preferredLang,
             )
 
             AppPreferences.setLastExplanationId(explanationId)
 
-            val [hadithsById, collectionsById, ids] = loadConnectedHadithSources(
-                detail = pair.primary,
-                langCode = pair.primary.lang,
-            )
+            val hadithSourcesDeferred = async(Dispatchers.IO) {
+                val [hadithsById, collectionsById, ids] = loadConnectedHadithSources(
+                    detail = pair.primary,
+                    langCode = pair.primary.lang,
+                )
 
-            val primaryConnected = buildConnectedHadiths(
-                ids = ids,
-                hadithsById = hadithsById,
-                collectionsById = collectionsById,
-                langCode = pair.primary.lang,
-            )
-
-            val arabicConnected = pair.arabic?.let {
-                buildConnectedHadiths(
+                val primaryConnected = buildConnectedHadiths(
                     ids = ids,
                     hadithsById = hadithsById,
                     collectionsById = collectionsById,
-                    langCode = it.lang,
+                    langCode = pair.primary.lang,
                 )
-            } ?: emptyList()
 
-            val related = explanationsRepo.getRelatedSummaries(
-                explanationId = explanationId,
-                preferredLang = preferredLang,
-                limit = 5,
-            )
+                val arabicConnected = pair.arabic?.let {
+                    buildConnectedHadiths(
+                        ids = ids,
+                        hadithsById = hadithsById,
+                        collectionsById = collectionsById,
+                        langCode = it.lang,
+                    )
+                } ?: emptyList()
 
-            val [primaryParsed, arabicParsed] = withContext(Dispatchers.Default) {
+                primaryConnected to arabicConnected
+            }
+
+            // Keep related + adjacent queries on the same explanations_db coroutine
+            // to avoid SQLite connection contention on low-end devices.
+            val navMetadataDeferred = async(Dispatchers.IO) {
+                val related = explanationsRepo.getRelatedSummaries(
+                    explanationId = explanationId,
+                    preferredLang = preferredLang,
+                    fallbackLang = if (preferredLang == "ar") "ar" else "en",
+                    limit = 5,
+                )
+
+                val arabicRelated = if (pair.arabic != null) {
+                    explanationsRepo.getRelatedSummaries(
+                        explanationId = explanationId,
+                        preferredLang = "ar",
+                        fallbackLang = "ar",
+                        limit = 5,
+                    )
+                } else {
+                    emptyList()
+                }
+
+                val previousExplanationId = explanationsRepo.getPreviousExplanationId(explanationId)
+                val nextExplanationId = explanationsRepo.getNextExplanationId(explanationId)
+
+                NavMetadata(
+                    related = related,
+                    arabicRelated = arabicRelated,
+                    previousId = previousExplanationId,
+                    nextId = nextExplanationId,
+                )
+            }
+
+            val primaryParsedDeferred = async(Dispatchers.Default) {
                 parseModel(
-                    pair.primary,
-                    primaryConnected
-                ) to pair.arabic?.let {
+                    model = pair.primary,
+                    connectedHadiths = emptyList(),
+                )
+            }
+
+            val arabicParsedDeferred = pair.arabic?.let { arabicModel ->
+                async(Dispatchers.Default) {
                     parseModel(
-                        it,
-                        arabicConnected
+                        model = arabicModel,
+                        connectedHadiths = emptyList(),
                     )
                 }
             }
+
+            val [primaryConnected, arabicConnected] = hadithSourcesDeferred.await()
+            val navMetadata = navMetadataDeferred.await()
+            val primaryParsed = primaryParsedDeferred
+                .await()
+                .copy(
+                    connectedHadiths = primaryConnected,
+                )
+            val arabicParsed = arabicParsedDeferred
+                ?.await()
+                ?.copy(
+                    connectedHadiths = arabicConnected,
+                )
 
             ExplanationDetailUiState(
                 isLoading = false,
                 preferredLang = preferredLang,
                 primary = primaryParsed,
                 arabic = arabicParsed,
-                relatedExplanations = related,
+                relatedExplanations = navMetadata.related,
+                arabicRelatedExplanations = navMetadata.arabicRelated,
+                previousExplanationId = navMetadata.previousId,
+                nextExplanationId = navMetadata.nextId,
             )
         }
 
@@ -173,8 +235,7 @@ class ExplanationDetailViewModel @Inject constructor(
                 .orEmpty()
             if (text.isEmpty()) null
             else ParsedHadithBlock(
-                block,
-                parseHadithText(text)
+                block, parseHadithText(text)
             )
         }
         val expParts = parseHadithText(model.explanation.trim())
@@ -199,19 +260,14 @@ class ExplanationDetailViewModel @Inject constructor(
             .map { it.hadithId }
             .distinct()
         if (ids.isEmpty()) return Triple(
-            emptyMap(),
-            emptyMap(),
-            emptyList()
+            emptyMap(), emptyMap(), emptyList()
         )
 
         val hadiths = hadithRepo.getHadithsByIds(
-            ids,
-            langCode
+            ids, langCode
         )
         if (hadiths.isEmpty()) return Triple(
-            emptyMap(),
-            emptyMap(),
-            emptyList()
+            emptyMap(), emptyMap(), emptyList()
         )
 
         val collectionIds = hadiths
@@ -219,15 +275,12 @@ class ExplanationDetailViewModel @Inject constructor(
             .distinct()
         val collectionsById = hadithRepo
             .getCollectionsByIds(
-                collectionIds,
-                langCode
+                collectionIds, langCode
             )
             .associateBy { it.collection.id }
 
         return Triple(
-            hadiths.associateBy { it.hadithId },
-            collectionsById,
-            ids
+            hadiths.associateBy { it.hadithId }, collectionsById, ids
         )
     }
 
@@ -241,8 +294,10 @@ class ExplanationDetailViewModel @Inject constructor(
 
         return ids.mapNotNull { hadithId ->
             val hwc = hadithsById[hadithId] ?: return@mapNotNull null
-            val colName = collectionsById[hwc.collectionId]?.getTitle(langCode)
-                ?: collectionsById[hwc.collectionId]?.getTitle("ar") ?: hwc.collectionId
+            val colName =
+                collectionsById[hwc.collectionId]?.getTitle(langCode) ?: collectionsById[hwc.collectionId]?.getTitle(
+                    "ar"
+                ) ?: hwc.collectionId
 
             ConnectedHadithUi(
                 hadithId = hwc.hadithId,

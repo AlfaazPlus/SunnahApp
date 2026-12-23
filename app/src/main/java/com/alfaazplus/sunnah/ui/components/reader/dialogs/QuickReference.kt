@@ -2,6 +2,7 @@ package com.alfaazplus.sunnah.ui.components.reader.dialogs
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -207,6 +208,7 @@ private fun QuickReferenceContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
+                    contentPadding = PaddingValues(bottom = 64.dp),
                 ) {
                     items(
                         items = items,

@@ -38,14 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +50,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.LocalNavHostController
@@ -75,15 +73,16 @@ fun HadithItemView(
     hadithUi: ReaderLayoutItem.HadithUI,
     isVertical: Boolean,
     actionBarMode: HadithActionBarMode = HadithActionBarMode.Full,
+    topContentPadding: Dp = 0.dp,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxHeight()
             .then(
                 if (!isVertical) Modifier
+                    .fillMaxHeight()
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 120.dp)
+                    .padding(top = topContentPadding, bottom = 120.dp)
                 else Modifier
             )
             .then(
@@ -102,6 +101,8 @@ fun HadithItemView(
             actionBarMode
         )
 
+        val fadeColor = LocalReader.current.containerColor
+
         SelectionContainer {
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -111,6 +112,7 @@ fun HadithItemView(
                     HadithText(
                         text = hadithUi.parsedTranslationText,
                         shouldTrim = isVertical,
+                        fadeColor = fadeColor,
                     )
                 }
 
@@ -119,6 +121,7 @@ fun HadithItemView(
                         text = hadithUi.parsedArabicText,
                         shouldTrim = isVertical,
                         maxLines = 15,
+                        fadeColor = fadeColor,
                     )
                 }
             }
@@ -127,7 +130,12 @@ fun HadithItemView(
 }
 
 @Composable
-fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int = 15) {
+fun HadithText(
+    text: AnnotatedString,
+    shouldTrim: Boolean,
+    maxLines: Int = 15,
+    fadeColor: Color = colorScheme.background,
+) {
     val interactionSource = remember { MutableInteractionSource() }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowing by remember { mutableStateOf(false) }
@@ -137,19 +145,17 @@ fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int = 15) {
     val isMeasured = trimEndOffset > 0
     val showFade = isTrimmed && isOverflowing && isMeasured
 
-    val displayText = if (isTrimmed && isMeasured && trimEndOffset < text.length) {
-        text.subSequence(
-            0,
-            trimEndOffset
-        )
-    } else {
-        text
+    val displayText = remember(text, isTrimmed, isMeasured, trimEndOffset) {
+        if (isTrimmed && isMeasured && trimEndOffset < text.length) {
+            text.subSequence(0, trimEndOffset)
+        } else {
+            text
+        }
     }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { clip = false }
             .clickable(
                 enabled = shouldTrim,
                 interactionSource = interactionSource,
@@ -165,41 +171,38 @@ fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int = 15) {
     ) {
         Text(
             text = displayText,
+            // Cap maxLines only on the initial unmeasured pass to avoid a full-height -> 15-line
+            // layout jump during scroll, then switch to subSequence + clip=false for tall Urdu glyphs.
+            maxLines = if (isTrimmed && !isMeasured) maxLines else Int.MAX_VALUE,
             modifier = Modifier
                 .fillMaxWidth()
-                .graphicsLayer {
-                    clip = false
-                    compositingStrategy = CompositingStrategy.Offscreen
-                }
-                .drawWithContent {
-                    drawContent()
-
-                    if (showFade) {
-                        val fadeHeight = size.height * 0.25f
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Black,
-                                    Color.Transparent
-                                ),
-                                startY = size.height - fadeHeight,
-                                endY = size.height,
-                            ),
-                            topLeft = Offset(
-                                0f,
-                                size.height - fadeHeight
-                            ),
-                            size = Size(
-                                size.width,
-                                fadeHeight
-                            ),
-                            blendMode = BlendMode.DstIn,
+                .graphicsLayer { clip = false }
+                .drawWithCache {
+                    val fadeHeight = size.height * 0.25f
+                    val fadeTop = size.height - fadeHeight
+                    val fadeBrush = if (showFade) {
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, fadeColor),
+                            startY = fadeTop,
+                            endY = size.height,
                         )
+                    } else {
+                        null
+                    }
+
+                    onDrawWithContent {
+                        drawContent()
+
+                        if (fadeBrush != null) {
+                            drawRect(
+                                brush = fadeBrush,
+                                topLeft = Offset(0f, fadeTop),
+                                size = Size(size.width, fadeHeight),
+                            )
+                        }
                     }
                 },
             onTextLayout = { result ->
-                // All these to prevent Urdu glyph clipping
-
                 if (!isTrimmed) {
                     isOverflowing = false
                     trimEndOffset = -1
@@ -208,10 +211,10 @@ fun HadithText(text: AnnotatedString, shouldTrim: Boolean, maxLines: Int = 15) {
 
                 if (trimEndOffset > 0) return@Text
 
-                if (result.lineCount > maxLines) {
+                if (result.hasVisualOverflow || result.lineCount > maxLines) {
                     isOverflowing = true
                     trimEndOffset = result.getLineEnd(
-                        maxLines - 1,
+                        (maxLines - 1).coerceAtMost(result.lineCount - 1).coerceAtLeast(0),
                         visibleEnd = true
                     )
                 } else {
@@ -279,7 +282,7 @@ private fun ChapterInfo(chapterUi: HadithChapterUi) {
                 contentDescription = stringResource(R.string.show_chapter),
                 modifier = Modifier
                     .size(18.dp)
-                    .rotate(chevronRotation)
+                    .graphicsLayer { rotationZ = chevronRotation }
                     .alpha(0.7f),
                 tint = contentColor,
             )
@@ -414,32 +417,6 @@ private fun HadithActionBar(
                     )
                 }
             }
-
-            if (hadithUi.hasExplanation) {
-                SimpleTooltip(
-                    text = stringResource(R.string.explore_view_explanation)
-                ) {
-                    IconButton(
-                        modifier = Modifier
-                            .padding(0.dp)
-                            .size(32.dp),
-                        onClick = {
-                            actions.onExplanationRequest(
-                                hadithUi.hadithId,
-                                hadithUi.hwc.hadith.urn,
-                            )
-                        },
-                    ) {
-                        Icon(
-                            modifier = Modifier.padding(6.dp),
-                            painter = painterResource(R.drawable.col_book_open),
-                            tint = colorScheme.primary,
-                            contentDescription = stringResource(R.string.explore_view_explanation),
-                        )
-                    }
-                }
-            }
-
         }
 
         HadithNumberReferenceCard(

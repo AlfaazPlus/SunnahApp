@@ -10,14 +10,11 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
@@ -32,17 +29,16 @@ import kotlinx.coroutines.launch
 fun VerticalReader(
     readerVm: ReaderViewModel,
     preparedData: ReaderPreparedData,
-    nestedScrollConnection: NestedScrollConnection,
+    topContentPadding: Dp,
 ) {
     val coroutineScope = rememberCoroutineScope()
 
     val readerItems = preparedData.items
 
-    val activeHadithId by readerVm.activeHadithId.collectAsStateWithLifecycle()
     val navigateToHadith by readerVm.navigateToHadith.collectAsStateWithLifecycle()
 
-    val initialIndex = remember(readerItems, activeHadithId) {
-        resolveReaderItemIndex(readerItems, activeHadithId) ?: 0
+    val initialIndex = remember {
+        resolveReaderItemIndex(readerItems, readerVm.activeHadithId.value) ?: 0
     }
 
     val listState = rememberLazyListState(
@@ -84,14 +80,17 @@ fun VerticalReader(
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = 120.dp),
+        contentPadding = PaddingValues(top = topContentPadding, bottom = 120.dp),
         state = listState,
     ) {
-        items(readerItems, key = { it.key }) { item ->
+        items(
+            items = readerItems,
+            key = { it.key },
+            contentType = { "hadith" },
+        ) { item ->
             when (item) {
                 is ReaderLayoutItem.HadithUI -> {
                     HadithItemView(
-                        modifier = Modifier.nestedScroll(nestedScrollConnection),
                         hadithUi = item,
                         isVertical = true,
                     )

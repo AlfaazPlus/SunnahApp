@@ -23,11 +23,11 @@ import com.alfaazplus.sunnah.ui.utils.text.ArabicTextStyleParams
 import com.alfaazplus.sunnah.ui.utils.text.TextBuilderParams
 import com.alfaazplus.sunnah.ui.utils.text.TranslationTextStyleParams
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
-import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.getArabicTextStyle
 import com.alfaazplus.sunnah.ui.utils.text.getTranslationTextStyle
 import com.alfaazplus.sunnah.ui.utils.text.parseHadithText
 import com.alfaazplus.sunnah.ui.utils.text.textDirectionForLang
+import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
@@ -112,7 +112,6 @@ object ReaderItemsBuilder {
         limit: Int,
         emittedChapterIds: Set<String>,
         gradeFilter: Set<HadithGradeCategory> = emptySet(),
-        explanationsRepo: ExplanationsRepository? = null,
     ): ReaderPreparedPage? = withContext(Dispatchers.IO) {
         val styles = createStyles(params)
 
@@ -137,8 +136,7 @@ object ReaderItemsBuilder {
         val chaptersDeferred = async {
             repo
                 .getChaptersForBook(
-                    bookId,
-                    params.translationId
+                    bookId, params.translationId
                 )
                 .associateBy { it.chapter.id }
         }
@@ -163,21 +161,18 @@ object ReaderItemsBuilder {
         }
 
         val hadithIds = hadiths.map { it.hadithId }
-        val urns = hadiths.mapNotNull { it.hadith.urn }
         val narratorIdsDeferred = async {
-            repo.dao.getHadithIdsWithNarrators(hadithIds).toSet()
+            repo.dao
+                .getHadithIdsWithNarrators(hadithIds)
+                .toSet()
         }
         val relatedIdsDeferred = async {
-            repo.dao.getHadithIdsWithRelated(hadithIds).toSet()
-        }
-        val explanationLinksDeferred = async {
-            explanationsRepo?.getHadithLinksMatching(hadithIds, urns).orEmpty()
+            repo.dao
+                .getHadithIdsWithRelated(hadithIds)
+                .toSet()
         }
         val hadithIdsWithNarrators = narratorIdsDeferred.await()
         val hadithIdsWithRelated = relatedIdsDeferred.await()
-        val explanationLinks = explanationLinksDeferred.await()
-        val explanationHadithIds = explanationLinks.mapTo(HashSet()) { it.hadithId }
-        val explanationUrns = explanationLinks.mapNotNullTo(HashSet()) { it.urn }
 
         val items = ArrayList<ReaderLayoutItem>()
         val pageChapterIds = HashSet(emittedChapterIds)
@@ -189,9 +184,6 @@ object ReaderItemsBuilder {
             val chapter = if (chapterId != null && pageChapterIds.add(chapterId)) {
                 chapters[chapterId]
             } else null
-
-            val hasExplanation = hwc.hadithId in explanationHadithIds ||
-                (hwc.hadith.urn != null && hwc.hadith.urn in explanationUrns)
 
             items.add(
                 buildHadithUi(
@@ -212,7 +204,6 @@ object ReaderItemsBuilder {
                     showDivider = true,
                     hasNarratorsChain = hwc.hadithId in hadithIdsWithNarrators,
                     hasRelatedHadiths = hwc.hadithId in hadithIdsWithRelated,
-                    hasExplanation = hasExplanation,
                 )
             )
         }
@@ -236,16 +227,19 @@ object ReaderItemsBuilder {
         val styles = createStyles(params)
 
         val hadiths = repo.getHadithsByIds(
-            ids,
-            params.translationId
+            ids, params.translationId
         )
 
         val hadithMap = hadiths.associateBy { it.hadithId }
         val narratorIdsDeferred = async {
-            repo.dao.getHadithIdsWithNarrators(hadithIds).toSet()
+            repo.dao
+                .getHadithIdsWithNarrators(hadithIds)
+                .toSet()
         }
         val relatedIdsDeferred = async {
-            repo.dao.getHadithIdsWithRelated(hadithIds).toSet()
+            repo.dao
+                .getHadithIdsWithRelated(hadithIds)
+                .toSet()
         }
 
         val collectionsIds = hadiths
@@ -254,8 +248,7 @@ object ReaderItemsBuilder {
 
         val collectionNameMap = repo
             .getCollectionsByIds(
-                collectionsIds,
-                params.translationId
+                collectionsIds, params.translationId
             )
             .associateBy {
                 it.collection.id
@@ -296,7 +289,6 @@ object ReaderItemsBuilder {
         showDivider: Boolean,
         hasNarratorsChain: Boolean? = null,
         hasRelatedHadiths: Boolean? = null,
-        hasExplanation: Boolean = false,
     ): ReaderLayoutItem.HadithUI {
         val resolvedHasNarratorsChain = hasNarratorsChain ?: (repo.dao.countNarratorsForHadith(hwc.hadithId) > 0)
         val resolvedHasRelatedHadiths = hasRelatedHadiths ?: (repo.dao.countRelatedHadiths(hwc.hadithId) > 0)
@@ -305,15 +297,13 @@ object ReaderItemsBuilder {
             .firstOrNull { it.lang == params.translationId }
             ?.let {
                 HadithHelper.getHadithGradeText(
-                    params.uiConfig.context,
-                    it
+                    params.uiConfig.context, it
                 )
             } ?: hwc.grades
             .firstOrNull()
             ?.let {
                 HadithHelper.getHadithGradeText(
-                    params.uiConfig.context,
-                    it
+                    params.uiConfig.context, it
                 )
             }
 
@@ -332,7 +322,6 @@ object ReaderItemsBuilder {
             ),
             hasNarratorsChain = resolvedHasNarratorsChain,
             hasRelatedHadiths = resolvedHasRelatedHadiths,
-            hasExplanation = hasExplanation,
             visibleNumbering = numbering,
             gradeText = gradeText,
             showDivider = showDivider,
@@ -376,9 +365,7 @@ object ReaderItemsBuilder {
             if (params.hadithTextOption != HadithTextOption.ONLY_ARABIC) {
                 add(
                     Triple(
-                        params.translationId,
-                        styles.trParagraphStyle,
-                        styles.trSpanStyle
+                        params.translationId, styles.trParagraphStyle, styles.trSpanStyle
                     )
                 )
             }
@@ -386,9 +373,7 @@ object ReaderItemsBuilder {
             if (params.hadithTextOption != HadithTextOption.ONLY_TRANSLATION) {
                 add(
                     Triple(
-                        "ar",
-                        styles.arParagraphStyle,
-                        styles.arSpanStyle
+                        "ar", styles.arParagraphStyle, styles.arSpanStyle
                     )
                 )
             }
@@ -519,10 +504,10 @@ object ReaderItemsBuilder {
     ): AnnotatedString? {
         if (params.hadithTextOption == HadithTextOption.ONLY_ARABIC) return null
 
-        val content = hwc.contents.firstOrNull { it.lang == params.translationId } ?: return TranslationUtils.getNoTranslationMessage(
-            params.uiConfig.context,
-            params.translationId
-        )
+        val content =
+            hwc.contents.firstOrNull { it.lang == params.translationId } ?: return TranslationUtils.getNoTranslationMessage(
+                params.uiConfig.context, params.translationId
+            )
 
         val blocks = content.blocks
 

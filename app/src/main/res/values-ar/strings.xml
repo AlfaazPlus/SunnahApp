@@ -478,5 +478,11 @@
     <string name="organizing_collection">جارٍ تنظيم %1$s…</string>
     <string name="hadith_setup_storage_full">لا توجد مساحة تخزين كافية لإعداد قاعدة بيانات الحديث.</string>
 
+    <string name="explore_section_hadith">الحديث</string>
+    <string name="explore_section_explanation">الشرح</string>
+    <string name="explore_section_benefits">الفوائد</string>
+    <string name="explore_section_related">ذات صلة</string>
+    <string name="explore_section_references">المراجع</string>
+
     <!-- Notification channel labels -->
 </resources>
