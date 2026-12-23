@@ -2,7 +2,6 @@ package com.alfaazplus.sunnah.ui.components.explore
 
 import android.content.Context
 import android.content.Intent
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -49,18 +48,6 @@ import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import java.util.Locale
 
-@DrawableRes
-fun rootCategoryIconRes(categoryId: Int): Int = when (categoryId) {
-    1 -> R.drawable.col_book_open      // Noble Qur'an and Qur'anic Sciences
-    2 -> R.drawable.col_graduation     // Hadith and Hadith Sciences
-    3 -> R.drawable.col_shield_check   // The Creed
-    4 -> R.drawable.col_moon_star      // Jurisprudence and Juristic Principles
-    5 -> R.drawable.col_heart          // Virtues and Manners
-    6 -> R.drawable.col_mic_vocal      // Da'wah and Hisbah
-    7 -> R.drawable.col_sun            // Seerah and History
-    else -> R.drawable.col_folder_open
-}
-
 fun gradeCategoryForId(gradeId: String): HadithGradeCategory? {
     if (gradeId.isBlank()) return null
     val gradeType = HadithGradeType.fromValue(gradeId)
@@ -73,9 +60,14 @@ fun layoutDirectionForLang(langCode: String): LayoutDirection {
 
 fun resolveLanguageDisplayName(langCode: String): String {
     val locale = Locale.forLanguageTag(langCode)
-    return locale.getDisplayLanguage(Locale.ENGLISH)
-        .takeIf { it.isNotBlank() && !it.equals(langCode, ignoreCase = true) }
-        ?: langCode.uppercase(Locale.US)
+    return locale
+        .getDisplayLanguage(Locale.ENGLISH)
+        .takeIf {
+            it.isNotBlank() && !it.equals(
+                langCode,
+                ignoreCase = true
+            )
+        } ?: langCode.uppercase(Locale.US)
 }
 
 @Composable
@@ -86,7 +78,9 @@ fun ExplanationGradePill(
 ) {
     val category = gradeCategoryForId(gradeId)
     val label = gradeLabel.ifBlank {
-        category?.let { stringResource(it.labelRes()) }.orEmpty()
+        category
+            ?.let { stringResource(it.labelRes()) }
+            .orEmpty()
     }
     if (label.isBlank()) return
 
@@ -98,7 +92,10 @@ fun ExplanationGradePill(
         modifier = modifier
             .clip(shapes.small)
             .background(bgColor)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(
+                horizontal = 8.dp,
+                vertical = 3.dp
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -127,12 +124,14 @@ fun LanguageBadgeChip(
     Text(
         text = langCode.uppercase(Locale.US),
         style = typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = colorScheme.onSecondaryContainer,
+        color = colorScheme.onSurface,
         modifier = modifier
             .clip(shapes.extraSmall)
-            .background(colorScheme.secondaryContainer)
-            .padding(horizontal = 6.dp, vertical = 3.dp),
+            .background(colorScheme.surfaceContainer)
+            .padding(
+                horizontal = 6.dp,
+                vertical = 3.dp
+            ),
     )
 }
 
@@ -170,7 +169,10 @@ fun ExplanationSummaryCard(
             containerColor = containerColor,
             contentColor = colorScheme.onSurface,
         ),
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.4f)),
+        border = BorderStroke(
+            1.dp,
+            colorScheme.outlineVariant.alpha(0.4f)
+        ),
         onClick = onClick,
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
@@ -231,7 +233,8 @@ fun parseExplanationBlocks(blocksJson: String): List<HadithBlock> {
 fun parseExplanationHints(hintsJson: String): List<String> {
     if (hintsJson.isBlank()) return emptyList()
     return try {
-        JsonHelper.json.decodeFromString<List<String>>(hintsJson)
+        JsonHelper.json
+            .decodeFromString<List<String>>(hintsJson)
             .map { it.trim() }
             .filter { it.isNotEmpty() }
     } catch (_: Exception) {
@@ -249,24 +252,39 @@ fun formatExplanationShareText(
     displayedLang: String,
 ): String = buildString {
     if (title.isNotBlank()) {
-        appendLine(title.stripHtml().trim())
+        appendLine(
+            title
+                .stripHtml()
+                .trim()
+        )
         appendLine()
     }
 
     if (blocks.isNotEmpty()) {
         blocks.forEach { block ->
-            val text = block.text?.stripHtml()?.trim().orEmpty()
+            val text = block.text
+                ?.stripHtml()
+                ?.trim()
+                .orEmpty()
             if (text.isNotEmpty()) {
                 appendLine(text)
             }
         }
         if (attribution.isNotBlank()) {
-            appendLine("— ${attribution.stripHtml().trim()}")
+            appendLine(
+                "— ${
+                    attribution
+                        .stripHtml()
+                        .trim()
+                }"
+            )
         }
         appendLine()
     }
 
-    val expPlain = explanation.stripHtml().trim()
+    val expPlain = explanation
+        .stripHtml()
+        .trim()
     if (expPlain.isNotEmpty()) {
         appendLine("Explanation:")
         appendLine(expPlain)
@@ -276,21 +294,38 @@ fun formatExplanationShareText(
     if (hints.isNotEmpty()) {
         appendLine("Key Takeaways:")
         hints.forEachIndexed { index, hint ->
-            appendLine("${index + 1}. ${hint.stripHtml().trim()}")
+            appendLine(
+                "${index + 1}. ${
+                    hint
+                        .stripHtml()
+                        .trim()
+                }"
+            )
         }
         appendLine()
     }
 
     append("Source: ")
-    append(ExplanationsRepository.sourceUrl(explanationId, displayedLang))
+    append(
+        ExplanationsRepository.sourceUrl(
+            explanationId,
+            displayedLang
+        )
+    )
 }
 
 fun sharePlainText(context: Context, text: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
+        putExtra(
+            Intent.EXTRA_TEXT,
+            text
+        )
     }
     context.startActivity(
-        Intent.createChooser(intent, context.getString(R.string.share_via))
+        Intent.createChooser(
+            intent,
+            context.getString(R.string.share_via)
+        )
     )
 }

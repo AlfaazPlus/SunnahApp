@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
@@ -177,21 +178,17 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
                     targetValue = (progress / 100f).coerceIn(0f, 1f),
                     label = "setup_progress",
                 )
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp),
-                    strokeCap = StrokeCap.Round,
+                        .fillMaxWidth(),
                     color = colorScheme.primary,
                     trackColor = colorScheme.surfaceVariant,
                 )
             } else {
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp),
-                    strokeCap = StrokeCap.Round,
+                        .fillMaxWidth(),
                     color = colorScheme.primary,
                     trackColor = colorScheme.surfaceVariant,
                 )

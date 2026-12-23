@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -52,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -84,6 +82,7 @@ import com.alfaazplus.sunnah.ui.components.explore.gradeCategoryForId
 import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
 import com.alfaazplus.sunnah.ui.components.explore.resolveLanguageDisplayName
 import com.alfaazplus.sunnah.ui.components.explore.sharePlainText
+import com.alfaazplus.sunnah.ui.components.hadith.HadithQuickLinkChip
 import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
@@ -94,9 +93,11 @@ import com.alfaazplus.sunnah.ui.utils.browseLink
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextPart
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
 import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
+import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.viewModels.ConnectedHadithUi
 import com.alfaazplus.sunnah.ui.viewModels.ExplanationDetailViewModel
 import com.alfaazplus.sunnah.ui.viewModels.ParsedDetailContent
@@ -193,7 +194,7 @@ private fun ExplanationDetailContent(
                     SimpleTooltip(text = settingsLabel) {
                         IconButton(
                             onClick = {
-                                navController.safeNavigate(Routes.SETTINGS.arg(true))
+                                navController.safeNavigate(Routes.SETTINGS.arg(false))
                             },
                         ) {
                             Icon(
@@ -252,7 +253,9 @@ private fun ExplanationDetailContent(
                             } else {
                                 resolveLanguageDisplayName(page.model.lang)
                             }
+
                             val selected = pagerState.currentPage == index
+
                             Tab(
                                 selected = selected,
                                 onClick = {
@@ -279,9 +282,8 @@ private fun ExplanationDetailContent(
                         val page = pages[pageIndex]
                         ExplanationDetailPage(
                             content = page,
-                            preferredLang = state.preferredLang,
                             showFallbackBadge = pageIndex == 0 && page.model.lang != state.preferredLang,
-                            connectedHadiths = state.connectedHadiths,
+                            connectedHadiths = page.connectedHadiths,
                             relatedExplanations = state.relatedExplanations,
                             arabicSizePercent = arabicSizePercent,
                             translationSizePercent = translationSizePercent,
@@ -310,9 +312,8 @@ private fun ExplanationDetailContent(
                 ) {
                     ExplanationDetailPage(
                         content = primary,
-                        preferredLang = state.preferredLang,
                         showFallbackBadge = primary.model.lang != state.preferredLang,
-                        connectedHadiths = state.connectedHadiths,
+                        connectedHadiths = primary.connectedHadiths,
                         relatedExplanations = state.relatedExplanations,
                         arabicSizePercent = arabicSizePercent,
                         translationSizePercent = translationSizePercent,
@@ -335,11 +336,9 @@ private fun ExplanationDetailContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExplanationDetailPage(
     content: ParsedDetailContent,
-    preferredLang: String,
     showFallbackBadge: Boolean,
     connectedHadiths: List<ConnectedHadithUi>,
     relatedExplanations: List<ExplanationSummaryRow>,
@@ -353,8 +352,8 @@ private fun ExplanationDetailPage(
 ) {
     val lang = content.model.lang
     val direction = layoutDirectionForLang(lang)
-    val linkColor = colorScheme.primary
-    val mutedColor = colorScheme.onBackground.alpha(0.75f)
+    val scheme = colorScheme
+    val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
     val listState = rememberLazyListState()
 
     val bodyStyle = remember(
@@ -376,14 +375,12 @@ private fun ExplanationDetailPage(
     val hadithText = remember(
         content.parsedBlocks,
         bodyStyle,
-        linkColor,
-        mutedColor
+        richTextColors,
     ) {
         buildHadithBlocksAnnotated(
             blocks = content.parsedBlocks,
             style = bodyStyle,
-            linkColor = linkColor,
-            mutedColor = mutedColor,
+            colors = richTextColors,
             actions = hadithActions,
         )
     }
@@ -391,12 +388,12 @@ private fun ExplanationDetailPage(
     val explanationText = remember(
         content.parsedExplanationParts,
         bodyStyle,
-        linkColor
+        richTextColors,
     ) {
         buildRichParagraphAnnotated(
             parts = content.parsedExplanationParts,
             style = bodyStyle,
-            linkColor = linkColor,
+            colors = richTextColors,
             actions = hadithActions,
         )
     }
@@ -404,13 +401,13 @@ private fun ExplanationDetailPage(
     val hintsText = remember(
         content.parsedHintsParts,
         bodyStyle,
-        linkColor
+        richTextColors,
     ) {
         content.parsedHintsParts.map { parts ->
             buildRichParagraphAnnotated(
                 parts = parts,
                 style = bodyStyle,
-                linkColor = linkColor,
+                colors = richTextColors,
                 actions = hadithActions,
             )
         }
@@ -438,14 +435,16 @@ private fun ExplanationDetailPage(
                             top = 20.dp,
                             bottom = 10.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
-                        text = content.model.title,
-                        style = typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = colorScheme.onSurface,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    SelectionContainer {
+                        Text(
+                            text = content.model.title,
+                            style = typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
 
                     if (content.model.attribution.isNotBlank() || gradeText.isNotBlank() || showFallbackBadge) {
                         FlowRow(
@@ -473,7 +472,6 @@ private fun ExplanationDetailPage(
                                 Text(
                                     text = gradeText,
                                     style = typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
                                     color = gradeAccent.alpha(0.9f),
                                 )
                             }
@@ -486,15 +484,13 @@ private fun ExplanationDetailPage(
 
                     if (connectedHadiths.isNotEmpty()) {
                         FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             connectedHadiths.forEach { item ->
-                                ConnectedHadithChip(
-                                    item = item,
+                                HadithQuickLinkChip(
+                                    numberingLabel = item.numberingLabel,
                                     onClick = {
                                         hadithActions.onQuickReferenceRequest(item.hadithId)
                                     },
@@ -622,7 +618,7 @@ private fun ExplanationDetailPage(
                         relatedExplanations.forEachIndexed { index, related ->
                             CompactRelatedRow(
                                 item = related,
-                                preferredLang = preferredLang,
+                                isSerif = isSerif,
                                 onClick = { onOpenRelated(related.id) },
                             )
                             if (index < relatedExplanations.lastIndex) {
@@ -718,55 +714,21 @@ private fun GroupedListContainer(
 }
 
 @Composable
-private fun ConnectedHadithChip(
-    item: ConnectedHadithUi,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = shapes.small,
-        color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            colorScheme.outlineVariant.alpha(0.55f)
-        ),
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = 36.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = 10.dp,
-                vertical = 7.dp
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_book),
-                contentDescription = null,
-                tint = colorScheme.primary,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = item.numberingLabel,
-                style = typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-                color = colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
 private fun CompactRelatedRow(
     item: ExplanationSummaryRow,
-    preferredLang: String,
+    isSerif: Boolean,
     onClick: () -> Unit,
 ) {
-    val gradeAccent =
-        gradeCategoryForId(item.gradeId)?.accentColor(colorScheme.onSurfaceVariant) ?: colorScheme.onSurfaceVariant
-    val showFallback = item.lang != preferredLang
+    val titleStyle = remember(
+        item.lang,
+        isSerif
+    ) {
+        textStyleForLang(
+            langCode = item.lang,
+            sizePercent = 100,
+            isSerifFontStyle = isSerif,
+        )
+    }
 
     Row(
         modifier = Modifier
@@ -780,41 +742,15 @@ private fun CompactRelatedRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(item.lang)) {
-                Text(
-                    text = item.title,
-                    style = typography.titleSmall,
-                    color = colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            if (item.gradeLabel.isNotBlank() || showFallback) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (item.gradeLabel.isNotBlank()) {
-                        Text(
-                            text = item.gradeLabel,
-                            style = typography.labelMedium,
-                            color = gradeAccent.alpha(0.9f),
-                        )
-                    }
-                    if (showFallback) {
-                        Text(
-                            text = item.lang.uppercase(),
-                            style = typography.labelMedium,
-                            color = colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+        CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(item.lang)) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = item.title,
+                style = titleStyle,
+                color = colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         Icon(
@@ -913,7 +849,10 @@ private fun ReferencesAndSourceFooter(
                     vertical = 8.dp
                 ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(
+                6.dp,
+                Alignment.CenterHorizontally
+            ),
         ) {
             Text(
                 text = stringResource(R.string.explore_source_hadeethenc),
@@ -934,27 +873,29 @@ private fun ReferencesAndSourceFooter(
 private fun buildHadithBlocksAnnotated(
     blocks: List<ParsedHadithBlock>,
     style: TextStyle,
-    linkColor: Color,
-    mutedColor: Color,
+    colors: HadithRichTextColors,
     actions: HadithActions,
 ): AnnotatedString = buildAnnotatedString {
     if (blocks.isEmpty()) return@buildAnnotatedString
+
     withStyle(style.toParagraphStyle()) {
         blocks.forEachIndexed { index, parsed ->
             val partText = buildHadithAnnotatedString(
                 parts = parsed.parts,
-                linkColor = linkColor,
+                colors = colors,
                 actions = actions,
             )
+
             when (parsed.block.type) {
                 HadithBlockType.NARRATOR, HadithBlockType.SANAD -> {
                     withStyle(
                         style
                             .toSpanStyle()
-                            .copy(color = mutedColor)
+                            .copy(color = colors.muted)
                     ) {
                         append(partText)
                     }
+
                     if (index < blocks.lastIndex) append("\n")
                 }
 
@@ -962,6 +903,7 @@ private fun buildHadithBlocksAnnotated(
                     withStyle(style.toSpanStyle()) {
                         append(partText)
                     }
+
                     if (index < blocks.lastIndex) append(" ")
                 }
 
@@ -969,6 +911,7 @@ private fun buildHadithBlocksAnnotated(
                     withStyle(style.toSpanStyle()) {
                         append(partText)
                     }
+
                     if (index < blocks.lastIndex) append("\n")
                 }
             }
@@ -979,7 +922,7 @@ private fun buildHadithBlocksAnnotated(
 private fun buildRichParagraphAnnotated(
     parts: List<HadithRichTextPart>,
     style: TextStyle,
-    linkColor: Color,
+    colors: HadithRichTextColors,
     actions: HadithActions,
 ): AnnotatedString {
     if (parts.isEmpty()) return AnnotatedString("")
@@ -989,7 +932,7 @@ private fun buildRichParagraphAnnotated(
                 append(
                     buildHadithAnnotatedString(
                         parts = parts,
-                        linkColor = linkColor,
+                        colors = colors,
                         actions = actions,
                     ),
                 )

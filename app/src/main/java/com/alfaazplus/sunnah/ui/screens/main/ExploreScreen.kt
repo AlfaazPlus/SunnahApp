@@ -61,7 +61,6 @@ import com.alfaazplus.sunnah.ui.components.explore.ExplanationSummaryCard
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
 import com.alfaazplus.sunnah.ui.components.explore.resolveLanguageDisplayName
-import com.alfaazplus.sunnah.ui.components.explore.rootCategoryIconRes
 import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
@@ -105,7 +104,12 @@ fun ExploreScreen(
                     .fillMaxWidth()
                     .background(colorScheme.surfaceContainer)
                     .bottomBorder(color = colorScheme.outlineVariant.alpha(0.45f))
-                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 4.dp,
+                        bottom = 12.dp
+                    ),
             ) {
                 SearchTextField(
                     value = searchQuery,
@@ -208,7 +212,10 @@ fun ExploreScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = shapes.medium,
                                     color = colorScheme.surfaceContainerLow,
-                                    border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.45f)),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        colorScheme.outlineVariant.alpha(0.45f)
+                                    ),
                                 ) {
                                     Column(modifier = Modifier.fillMaxWidth()) {
                                         state.rootCategories.forEachIndexed { index, category ->
@@ -239,7 +246,10 @@ fun ExploreScreen(
                             QuickBrowsePills(
                                 onSelectMode = { mode ->
                                     navController.safeNavigate(
-                                        Routes.EXPLORE_CATEGORY.args(0, mode.value),
+                                        Routes.EXPLORE_CATEGORY.args(
+                                            0,
+                                            mode.value
+                                        ),
                                     )
                                 },
                             )
@@ -264,7 +274,10 @@ private fun ExploreInlineSearchResults(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(
+                12.dp,
+                Alignment.CenterVertically
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -281,7 +294,12 @@ private fun ExploreInlineSearchResults(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = 120.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(
@@ -328,7 +346,10 @@ private fun FeaturedExplanationCard(
         modifier = Modifier.fillMaxWidth(),
         shape = shapes.medium,
         color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.5f)),
+        border = BorderStroke(
+            1.dp,
+            colorScheme.outlineVariant.alpha(0.5f)
+        ),
         onClick = onClick,
     ) {
         Column(
@@ -408,13 +429,19 @@ private fun ContinueReadingRow(
             .heightIn(min = 48.dp),
         shape = shapes.medium,
         color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.45f)),
+        border = BorderStroke(
+            1.dp,
+            colorScheme.outlineVariant.alpha(0.45f)
+        ),
         onClick = onClick,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(
+                    horizontal = 14.dp,
+                    vertical = 12.dp
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -472,7 +499,9 @@ private fun QuickBrowsePills(
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(pills, key = { it.first.value }) { (mode, labelRes) ->
+        items(
+            pills,
+            key = { it.first.value }) { (mode, labelRes) ->
             FilterChip(
                 selected = false,
                 onClick = { onSelectMode(mode) },
@@ -531,17 +560,13 @@ private fun ExplanationRootCategoryRow(
             .semantics(mergeDescendants = true) {
                 contentDescription = a11yDescription
             }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(
+                horizontal = 14.dp,
+                vertical = 12.dp
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(
-            painter = painterResource(rootCategoryIconRes(category.id)),
-            contentDescription = null,
-            tint = colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -557,7 +582,10 @@ private fun ExplanationRootCategoryRow(
                         color = colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(
+                            1f,
+                            fill = false
+                        ),
                     )
                 }
 

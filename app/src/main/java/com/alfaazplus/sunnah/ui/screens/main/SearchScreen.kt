@@ -151,6 +151,7 @@ fun SearchScreen(
                             .align(Alignment.CenterHorizontally),
                         tint = colorScheme.onBackground.alpha(0.6f),
                     )
+
                     Text(
                         text = stringResource(R.string.searchTips),
                         style = MaterialTheme.typography.titleMedium,

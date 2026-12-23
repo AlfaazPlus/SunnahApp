@@ -49,7 +49,7 @@ object HadithHelper {
     fun getHadithGradeText(ctx: Context, grade: HadithGradeEntity): HadithGradeText? {
         val gradeType = grade.gradeType
 
-        val (labelRes, descRes) = when (gradeType) {
+        val [labelRes, descRes] = when (gradeType) {
             HadithGradeType.SAHIH -> R.string.hadith_grade_sahih to R.string.hadith_grade_sahih_desc
             HadithGradeType.SAHIH_MAQTU -> R.string.hadith_grade_sahih_maqtu to R.string.hadith_grade_sahih_maqtu_desc
             HadithGradeType.SAHIH_MARFU -> R.string.hadith_grade_sahih_marfu to R.string.hadith_grade_sahih_marfu_desc

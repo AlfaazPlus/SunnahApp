@@ -189,7 +189,7 @@ fun buildStyledHadithAnnotatedString(
 ): AnnotatedString {
     val raw = buildHadithAnnotatedString(
         text = text,
-        linkColor = colors.primary,
+        colors = colors.toHadithRichTextColors(),
         actions = actions,
     )
 

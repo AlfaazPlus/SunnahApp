@@ -23,6 +23,7 @@ import com.alfaazplus.sunnah.ui.utils.text.ArabicTextStyleParams
 import com.alfaazplus.sunnah.ui.utils.text.TextBuilderParams
 import com.alfaazplus.sunnah.ui.utils.text.TranslationTextStyleParams
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
+import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.getArabicTextStyle
 import com.alfaazplus.sunnah.ui.utils.text.getTranslationTextStyle
 import com.alfaazplus.sunnah.ui.utils.text.parseHadithText
@@ -399,7 +400,7 @@ object ReaderItemsBuilder {
                 ?.let {
                     buildHadithAnnotatedString(
                         it,
-                        linkColor = colors.primary,
+                        colors = colors.toHadithRichTextColors(),
                         actions = params.hadithActions,
                     )
                 }
@@ -420,7 +421,7 @@ object ReaderItemsBuilder {
                 ?.let {
                     buildHadithAnnotatedString(
                         it.trim(),
-                        linkColor = colors.primary,
+                        colors = colors.toHadithRichTextColors(),
                         actions = params.hadithActions,
                     )
                 }
@@ -482,7 +483,7 @@ object ReaderItemsBuilder {
 
                         val text = buildHadithAnnotatedString(
                             parts = parseHadithText(block.text.trim()),
-                            linkColor = colors.primary,
+                            colors = colors.toHadithRichTextColors(),
                             actions = params.hadithActions,
                         )
 
@@ -544,7 +545,7 @@ object ReaderItemsBuilder {
 
                 val text = buildHadithAnnotatedString(
                     parts = parseHadithText(block.text.trim()),
-                    linkColor = colors.primary,
+                    colors = colors.toHadithRichTextColors(),
                     actions = params.hadithActions,
                 )
 
@@ -587,7 +588,7 @@ object ReaderItemsBuilder {
 
                                 val bodyText = buildHadithAnnotatedString(
                                     parts = parseHadithText(bodyBlock.text.trim()),
-                                    linkColor = colors.primary,
+                                    colors = colors.toHadithRichTextColors(),
                                     actions = params.hadithActions,
                                 )
 

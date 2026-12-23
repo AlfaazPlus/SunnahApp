@@ -47,7 +47,7 @@ fun SearchResultTabs(
         selectedTabIndex = tabs.keys.indexOf(currentTab.value),
         containerColor = colorScheme.surfaceContainer,
     ) {
-        tabs.forEach { (tab, title) ->
+        tabs.forEach { [tab, title] ->
             Tab(
                 text = { Text(stringResource(title)) },
                 selected = currentTab.value == tab,
