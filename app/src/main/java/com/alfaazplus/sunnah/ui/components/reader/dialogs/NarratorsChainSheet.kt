@@ -47,7 +47,7 @@ import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.theme.fontUthmani
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.NarratorsViewModel
 
@@ -247,7 +247,7 @@ private fun NarratorCard(
                     Text(
                         text = narrator.arabic,
                         style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = fontUthmani,
+                        fontFamily = LanguageFontRegistry.bodyFont("ar"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

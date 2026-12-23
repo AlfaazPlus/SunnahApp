@@ -179,6 +179,7 @@ private fun ItemRow(
                     downloadStatus is ResourceDownloadStatus.Started -> stringResource(R.string.downloading)
                     row.requiresAppUpdate -> stringResource(R.string.updateApp)
                     row.hasUpdate -> stringResource(R.string.updateAvailable)
+                    row.hasMissingFonts -> stringResource(R.string.download_fonts_pending)
                     isDownloaded -> stringResource(R.string.downloaded)
                     else -> null
                 }
@@ -246,6 +247,13 @@ private fun ItemRow(
                             enabled = !isAnyDownloading,
                             contentDescription = stringResource(R.string.update),
                             onClick = onDownloadOrUpdate,
+                        )
+                    } else if (row.hasMissingFonts) {
+                        AppIconButton(
+                            painter = painterResource(R.drawable.ic_download),
+                            enabled = !isAnyDownloading,
+                            contentDescription = stringResource(R.string.download_fonts_pending),
+                            onClick = { downloadVm.retryFonts(row.id) },
                         )
                     }
 

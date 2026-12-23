@@ -44,7 +44,7 @@ import com.alfaazplus.sunnah.helpers.ScholarsHelper
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.theme.fontUthmani
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.utils.text.toAnnotatedString
 import com.alfaazplus.sunnah.ui.viewModels.ScholarInfoViewModel
 
@@ -152,7 +152,7 @@ private fun Header(scholar: Scholar) {
             Text(
                 text = scholar.arabic,
                 style = MaterialTheme.typography.titleMedium,
-                fontFamily = fontUthmani,
+                fontFamily = LanguageFontRegistry.bodyFont("ar"),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

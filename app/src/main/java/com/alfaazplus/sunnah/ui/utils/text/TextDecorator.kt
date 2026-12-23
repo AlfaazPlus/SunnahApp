@@ -15,9 +15,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
-import com.alfaazplus.sunnah.ui.theme.fontBengali
-import com.alfaazplus.sunnah.ui.theme.fontUrdu
-import com.alfaazplus.sunnah.ui.theme.fontUthmani
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.app.isUrduLanguageCode
 import com.alfaazplus.sunnah.ui.utils.preferences.HadithTextOption
@@ -64,12 +62,8 @@ fun getTranslationTextStyle(
     val isUrdu = langCode.isUrduLanguageCode()
     val lineHeightMultiplier = if (isUrdu) 2.5f else 1.5f
 
-    val fontFamily = when (langCode) {
-        "ur" -> fontUrdu
-        "bn" -> fontBengali
-        else -> if (params.isSerif) FontFamily.Serif
-        else FontFamily.SansSerif
-    }
+    val fontFamily = LanguageFontRegistry.bodyFont(langCode, isSerif = params.isSerif)
+        ?: if (params.isSerif) FontFamily.Serif else FontFamily.SansSerif
 
     return TextStyle(
         fontFamily = fontFamily,
@@ -90,7 +84,7 @@ fun getArabicTextStyle(
     val resolvedFontSize = baselineFontSize * params.sizePercent / 100
 
     return TextStyle(
-        fontFamily = fontUthmani,
+        fontFamily = LanguageFontRegistry.bodyFont("ar"),
         fontSize = resolvedFontSize,
         textAlign = if (params.isJustify) TextAlign.Justify else TextAlign.Unspecified,
         textDirection = TextDirection.Rtl,

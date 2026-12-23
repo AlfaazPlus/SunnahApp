@@ -22,6 +22,40 @@ object ResourcePackTypes {
     const val TRANSLATION = "translation"
 }
 
+@Serializable
+data class FontVariantMeta(
+    @SerialName("file")
+    val file: String,
+    @SerialName("weight")
+    val weight: Int = 400,
+    @SerialName("style")
+    val style: String = "normal",
+)
+
+@Serializable
+data class FontAsset(
+    @SerialName("label")
+    val label: String = "",
+    @SerialName("version")
+    val version: Int = 1,
+    @SerialName("url")
+    val url: String,
+    @SerialName("fallback_url")
+    val fallbackUrl: String? = null,
+    @SerialName("size_bytes")
+    val sizeBytes: Long? = null,
+    @SerialName("sha256")
+    val sha256: String? = null,
+    @SerialName("variants")
+    val variants: List<FontVariantMeta> = emptyList(),
+)
+
+@Serializable
+data class ManifestAssets(
+    @SerialName("fonts")
+    val fonts: Map<String, FontAsset> = emptyMap(),
+)
+
 /**
  * Server-driven control plane fetched from `inventory/v2/manifest.json`.
  *
@@ -34,6 +68,8 @@ data class ResourceManifest(
     val manifestVersion: Int = 2,
     @SerialName("packs")
     val packs: List<ResourcePack> = emptyList(),
+    @SerialName("assets")
+    val assets: ManifestAssets = ManifestAssets(),
 )
 
 /**
@@ -80,6 +116,8 @@ data class ResourcePack(
     val sha256: String? = null,
     @SerialName("sections")
     val sections: Map<String, Int> = emptyMap(),
+    @SerialName("fonts")
+    val fonts: Map<String, String?> = emptyMap(),
 ) {
     val displayLabel: String
         get() = nativeLabel?.takeIf { it.isNotBlank() } ?: label

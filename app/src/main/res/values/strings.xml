@@ -151,6 +151,7 @@
     <string name="change_to_vertical_layout">Change to vertical layout</string>
     <string name="text_size_and_style">Text Size &amp; Style</string>
     <string name="serif_font_style">Serif Font Style</string>
+    <string name="download_fonts_pending">Font download pending</string>
     <string name="justify_text">Justify Text</string>
     <string name="arabic_text_size">Arabic Text Size</string>
     <string name="translation_text_size">Translation Text Size</string>

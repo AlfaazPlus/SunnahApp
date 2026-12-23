@@ -5,57 +5,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
-import com.alfaazplus.sunnah.R
-
-/*val provider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-val fontName = GoogleFont("Inter")*/
 
 val appFontFamilyTitle = FontFamily.Default
 val appFontFamily = FontFamily.Default
-
-val fontUrdu by lazy {
-    FontFamily(
-        Font(
-            R.font.noto_nastaliq_urdu_regular,
-            weight = FontWeight.Normal,
-        ),
-    )
-}
-
-val fontBengali by lazy {
-    FontFamily(
-        Font(
-            R.font.noto_serif_bengali_regular,
-            weight = FontWeight.Normal,
-        ),
-        Font(
-            R.font.noto_serif_bengali_bold,
-            weight = FontWeight.Bold,
-        ),
-    )
-}
-
-val fontUthmani by lazy {
-    FontFamily(
-        Font(
-            R.font.kfgqpc_uthman_taha_naskh,
-            weight = FontWeight.Normal,
-        ),
-        Font(
-            R.font.kfgqpc_uthman_taha_naskh_bold,
-            weight = FontWeight.Bold,
-        ),
-    )
-}
 
 val tightTextStyle = TextStyle(
     lineHeightStyle = LineHeightStyle.Default.copy(

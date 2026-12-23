@@ -1,7 +1,6 @@
 package com.alfaazplus.sunnah.ui.components.reader
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.Loader
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.utils.preferences.HadithLayout
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 
@@ -33,6 +33,13 @@ fun ReaderLayout(
 ) {
     val currentBookId by readerVm.activeBookId.collectAsStateWithLifecycle()
     val gradeFilter by readerVm.gradeFilter.collectAsStateWithLifecycle()
+
+    // Observe font pack changes once at the reader root instead of per hadith row.
+    @Suppress(
+        "UNUSED_VARIABLE",
+        "unused"
+    )
+    val fontRevision = LanguageFontRegistry.fontRevision
 
     val _layoutMode by readerVm.layoutMode.collectAsStateWithLifecycle()
     val layoutMode = _layoutMode ?: return Loader(fill = true)
@@ -61,7 +68,10 @@ fun ReaderLayout(
                 .fillMaxSize()
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(
+                16.dp,
+                Alignment.CenterVertically
+            ),
         ) {
             Text(
                 text = stringResource(R.string.reader_grade_filter_empty),
@@ -77,11 +87,19 @@ fun ReaderLayout(
     } else {
         when (layoutMode) {
             HadithLayout.HORIZONTAL -> {
-                HorizontalReader(readerVm, preparedData, nestedScrollConnection)
+                HorizontalReader(
+                    readerVm,
+                    preparedData,
+                    nestedScrollConnection
+                )
             }
 
             HadithLayout.VERTICAL -> {
-                VerticalReader(readerVm, preparedData, nestedScrollConnection)
+                VerticalReader(
+                    readerVm,
+                    preparedData,
+                    nestedScrollConnection
+                )
             }
         }
     }

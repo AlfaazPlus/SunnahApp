@@ -6,7 +6,9 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.alfaazplus.sunnah.api.DownloadSourceUtils
+import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
+import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.app.refreshAppLocale
 import com.alfaazplus.sunnah.ui.utils.extended.ExceptionHandler
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils
@@ -30,6 +32,9 @@ class SunnahApp : Application(), Configuration.Provider {
     @Inject
     lateinit var readerPreferencesRepairer: ReaderPreferencesRepairer
 
+    @Inject
+    lateinit var fontPackManager: FontPackManager
+
     override fun attachBaseContext(base: Context) {
         beforeAttachBaseContext(base)
         super.attachBaseContext(base)
@@ -51,6 +56,7 @@ class SunnahApp : Application(), Configuration.Provider {
         refreshAppLocale(applicationContext)
 
         DownloadSourceUtils.resetDownloadSourceBaseUrl()
+        ResourceUpdateManager.init(fontPackManager)
         NotificationUtils.createNotificationChannels(this)
 
         updateTheme()

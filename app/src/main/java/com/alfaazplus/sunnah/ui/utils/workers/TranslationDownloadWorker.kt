@@ -28,6 +28,7 @@ import com.alfaazplus.sunnah.helpers.BundleImportException
 import com.alfaazplus.sunnah.helpers.importBundleStream
 import com.alfaazplus.sunnah.ui.activities.MainActivity
 import com.alfaazplus.sunnah.ui.search.SearchIndexScheduler
+import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.isGzip
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
@@ -55,6 +56,7 @@ class TranslationDownloadWorker @AssistedInject constructor(
     params: WorkerParameters,
     private val database: HadithDatabase,
     private val explanationsDatabase: ExplanationsDatabase,
+    private val fontPackManager: FontPackManager,
 ) : CoroutineWorker(
     ctx,
     params
@@ -191,6 +193,15 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 id = translationId,
                 state = installedState,
             )
+
+            // Download any optional font assets referenced by this pack.
+            val currentManifest = ResourceUpdateManager.getLocalManifest()
+            if (currentManifest != null && pack.fonts.isNotEmpty()) {
+                fontPackManager.ensureFontsForPack(
+                    pack = pack,
+                    manifest = currentManifest,
+                )
+            }
 
             SearchIndexScheduler.enqueueLang(
                 applicationContext,

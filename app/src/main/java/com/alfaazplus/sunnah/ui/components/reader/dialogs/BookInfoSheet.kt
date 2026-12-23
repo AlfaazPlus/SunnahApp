@@ -37,6 +37,7 @@ import com.alfaazplus.sunnah.db.relations.BookWithTranslation
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.StringUtils.formatNumbering
 import com.alfaazplus.sunnah.ui.utils.preferences.HadithTextOption
@@ -211,13 +212,15 @@ private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String
                         ?.takeIf { it.isNotBlank() }
                         ?.let { title ->
                             val isArabic = langCode == "ar"
+                            val baseTitleStyle = textStyle(
+                                langCode = langCode,
+                                fontSize = if (isArabic) typography.headlineSmall.fontSize else typography.titleMedium.fontSize,
+                                fontWeight = if (isArabic) FontWeight.Normal else FontWeight.Medium,
+                            )
+                            val titleFont = LanguageFontRegistry.titleFont(langCode)
                             Text(
                                 text = title.toAnnotatedString(),
-                                style = textStyle(
-                                    langCode = langCode,
-                                    fontSize = if (isArabic) typography.headlineSmall.fontSize else typography.titleMedium.fontSize,
-                                    fontWeight = if (isArabic) FontWeight.Normal else FontWeight.Medium,
-                                ),
+                                style = if (titleFont != null) baseTitleStyle.copy(fontFamily = titleFont) else baseTitleStyle,
                                 color = if (isArabic) colorScheme.onSurface else colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                             )
