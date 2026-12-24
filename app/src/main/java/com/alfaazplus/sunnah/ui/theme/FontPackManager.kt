@@ -12,6 +12,9 @@ import com.alfaazplus.sunnah.api.models.InstalledPackState
 import com.alfaazplus.sunnah.api.models.ResourceManifest
 import com.alfaazplus.sunnah.api.models.ResourcePack
 import com.alfaazplus.sunnah.api.models.ResourcePackTypes
+import com.alfaazplus.sunnah.helpers.DeviceProfile
+import com.alfaazplus.sunnah.helpers.bytesToHex
+import com.alfaazplus.sunnah.helpers.copyStream
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationVersionStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +26,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
@@ -50,6 +55,7 @@ class ResolvedFontFile(
 class FontPackManager @Inject constructor(
     @ApplicationContext
     private val appContext: Context,
+    private val deviceProfile: DeviceProfile,
 ) {
 
     private val syncMutex = Mutex()
@@ -168,7 +174,21 @@ class FontPackManager @Inject constructor(
             return ok to ok
         }
 
-        val semaphore = Semaphore(MAX_CONCURRENT_DOWNLOADS)
+        val maxConcurrent = deviceProfile.maxConcurrentDownloads
+
+        if (maxConcurrent <= 1) {
+            var allSucceeded = true
+            var anyUpdated = false
+
+            for ([fontId, asset] in targets) {
+                val ok = downloadAndInstallFont(fontId, asset)
+                if (ok) anyUpdated = true else allSucceeded = false
+            }
+
+            return allSucceeded to anyUpdated
+        }
+
+        val semaphore = Semaphore(maxConcurrent)
         val results = coroutineScope {
             targets
                 .map { [fontId, asset] ->
@@ -293,10 +313,12 @@ class FontPackManager @Inject constructor(
         val tmpDir = File(fontsRootDir, "$fontId.tmp")
         val targetDir = fontDir(fontId)
 
-        return try {
-            downloadWithFallback(asset.url, asset.fallbackUrl, tmpZip)
+        val ioBufferBytes = deviceProfile.ioBufferBytes
 
-            if (!verifySha256IfProvided(tmpZip, asset.sha256)) {
+        return try {
+            val shaMatched = downloadWithFallback(asset.url, asset.fallbackUrl, tmpZip, asset.sha256, ioBufferBytes)
+
+            if (!shaMatched) {
                 Logger.d("FontPackManager: sha256 mismatch for font '$fontId'")
                 return false
             }
@@ -304,7 +326,7 @@ class FontPackManager @Inject constructor(
             if (tmpDir.exists()) tmpDir.deleteRecursively()
             if (!tmpDir.mkdirs()) return false
 
-            extractAndValidateZip(tmpZip, tmpDir, asset)
+            extractAndValidateZip(tmpZip, tmpDir, asset, ioBufferBytes)
 
             if (targetDir.exists()) targetDir.deleteRecursively()
             if (!tmpDir.renameTo(targetDir)) {
@@ -336,36 +358,57 @@ class FontPackManager @Inject constructor(
         primaryUrl: String,
         fallbackUrl: String?,
         dest: File,
-    ) {
-        try {
-            streamToFile(primaryUrl, dest)
+        expectedSha256: String?,
+        bufferSize: Int,
+    ): Boolean {
+        return try {
+            streamToFile(primaryUrl, dest, expectedSha256, bufferSize)
         } catch (e: Exception) {
             if (fallbackUrl.isNullOrBlank()) throw e
 
             Logger.d("FontPackManager: primary URL failed, trying fallback ($fallbackUrl)")
-            streamToFile(fallbackUrl, dest)
+            streamToFile(fallbackUrl, dest, expectedSha256, bufferSize)
         }
     }
 
-    private suspend fun streamToFile(url: String, dest: File) {
+    private suspend fun streamToFile(
+        url: String,
+        dest: File,
+        expectedSha256: String?,
+        bufferSize: Int,
+    ): Boolean {
         val response = fetchInventoryStreamingResponse(url)
         val body = response.body() ?: error("Empty response body for $url")
+        val normalizedExpected = expectedSha256
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+
+        val digest = if (normalizedExpected != null) {
+            MessageDigest.getInstance("SHA-256")
+        } else {
+            null
+        }
 
         body
             .byteStream()
             .use { input ->
-                dest
-                    .outputStream()
-                    .use { output ->
-                        input.copyTo(output)
-                    }
+                BufferedOutputStream(dest.outputStream(), bufferSize).use { output ->
+                    copyStream(input, output, bufferSize, digest)
+                }
             }
+
+        if (digest == null) return true
+
+        val actualHex = bytesToHex(digest.digest())
+
+        return actualHex.equals(normalizedExpected, ignoreCase = true)
     }
 
     private fun extractAndValidateZip(
         zipFile: File,
         destDir: File,
         asset: FontAsset,
+        bufferSize: Int,
     ) {
         val allowedNames = if (asset.variants.isNotEmpty()) {
             asset.variants.mapTo(HashSet()) { it.file }
@@ -377,11 +420,10 @@ class FontPackManager @Inject constructor(
         var extractedCount = 0
 
         ZipInputStream(
-            zipFile
-                .inputStream()
-                .buffered()
+            BufferedInputStream(zipFile.inputStream(), bufferSize)
         ).use { zis ->
             var entry = zis.nextEntry
+            val buffer = ByteArray(bufferSize)
 
             while (entry != null) {
                 if (!entry.isDirectory) {
@@ -398,11 +440,15 @@ class FontPackManager @Inject constructor(
                             error("Invalid zip entry path: ${entry.name}")
                         }
 
-                        outFile
-                            .outputStream()
-                            .use { output ->
-                                zis.copyTo(output)
+                        BufferedOutputStream(outFile.outputStream(), bufferSize).use { output ->
+                            while (true) {
+                                val read = zis.read(buffer)
+                                if (read <= 0) break
+                                output.write(buffer, 0, read)
                             }
+
+                            output.flush()
+                        }
 
                         extractedCount++
                     }
@@ -434,47 +480,10 @@ class FontPackManager @Inject constructor(
         }
     }
 
-    private fun verifySha256IfProvided(file: File, expectedHex: String?): Boolean {
-        if (expectedHex.isNullOrBlank()) return true
-
-        val digest = MessageDigest.getInstance("SHA-256")
-
-        file
-            .inputStream()
-            .buffered()
-            .use { input ->
-                val buffer = ByteArray(8 * 1024)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    digest.update(buffer, 0, read)
-                }
-            }
-
-        val actualHex = toHexString(digest.digest())
-
-        return actualHex.equals(expectedHex.trim(), ignoreCase = true)
-    }
-
-    private fun toHexString(bytes: ByteArray): String {
-        val hexChars = HEX_DIGITS
-        val chars = CharArray(bytes.size * 2)
-
-        for (i in bytes.indices) {
-            val v = bytes[i].toInt() and 0xFF
-            chars[i * 2] = hexChars[v ushr 4]
-            chars[i * 2 + 1] = hexChars[v and 0x0F]
-        }
-
-        return String(chars)
-    }
-
     companion object {
         private const val FONTS_DIR_NAME = "fonts"
         private const val VERSION_KEY_PREFIX = "font:"
         private const val FORMAT_FONT_ZIP = "font_zip"
-        private const val MAX_CONCURRENT_DOWNLOADS = 3
-        private val HEX_DIGITS = "0123456789abcdef".toCharArray()
 
         fun buildFontFamily(variants: List<ResolvedFontFile>): FontFamily? {
             if (variants.isEmpty()) return null

@@ -66,13 +66,13 @@ class ExplanationsRepository(
             childCounts[parentId] = (childCounts[parentId] ?: 0) + 1
         }
 
-        for (tr in dao.getCategoryTranslationsForLanguages(langCodes)) {
-            titlesByCat.getOrPut(tr.categoryId) { HashMap() }[tr.lang] = tr.title
+        for ((categoryId, lang, title) in dao.getCategoryTranslationsForLanguages(langCodes)) {
+            titlesByCat.getOrPut(categoryId) { HashMap() }[lang] = title
         }
 
         return categories.map { cat ->
             val localized = titlesByCat[cat.id]
-            val (pickedLang, title) = when {
+            val [pickedLang, title] = when {
                 localized?.get(preferredLang) != null -> preferredLang to localized.getValue(preferredLang)
                 localized?.get(fallbackLang) != null -> fallbackLang to localized.getValue(fallbackLang)
                 localized?.get("ar") != null -> "ar" to localized.getValue("ar")
@@ -278,9 +278,9 @@ class ExplanationsRepository(
 
     suspend fun getSearchIndexSourceRows(
         lang: String,
+        afterExplanationId: Int,
         limit: Int,
-        offset: Int,
-    ): List<ExplanationSearchSourceRow> = dao.getSearchIndexSourceRows(lang, limit, offset)
+    ): List<ExplanationSearchSourceRow> = dao.getSearchIndexSourceRows(lang, afterExplanationId, limit)
 
     suspend fun getSummariesByIds(
         ids: List<Int>,

@@ -23,6 +23,9 @@ import com.alfaazplus.sunnah.db.entities.search.SearchContentEntity
 import com.alfaazplus.sunnah.db.entities.search.SearchIndexMetaEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.helpers.DeviceProfile
+import com.alfaazplus.sunnah.helpers.PagingProfile
+import com.alfaazplus.sunnah.helpers.SearchIndexConfig
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.ui.search.HadithSearchResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchRow
@@ -35,10 +38,10 @@ import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 data class ExplanationSearchResult(
@@ -50,6 +53,8 @@ class SearchRepository(
     private val database: SearchIndexDatabase,
     private val hadithRepo: HadithRepository,
     private val explanationsRepo: ExplanationsRepository,
+    private val searchIndexConfig: SearchIndexConfig = DeviceProfile.DEFAULT_SEARCH_INDEX,
+    private val pagingProfile: PagingProfile = DeviceProfile.DEFAULT_PAGING,
 ) {
     private val dao get() = database.searchIndexDao
 
@@ -134,15 +139,18 @@ class SearchRepository(
         displayLangCode: String,
         highlightColor: Color = Color.Unspecified,
     ): Flow<PagingData<ExplanationSearchResult>> {
-        val matchQuery = query.toExplanationFtsMatchQuery(matchingStrategy)
-            ?: return kotlinx.coroutines.flow.flow { emit(PagingData.empty()) }
+        val matchQuery = query.toExplanationFtsMatchQuery(matchingStrategy) ?: return flow {
+            emit(
+                PagingData.empty()
+            )
+        }
 
         return Pager(
             config = PagingConfig(
-                pageSize = 15,
-                initialLoadSize = 15,
+                pageSize = pagingProfile.searchPageSize,
+                initialLoadSize = pagingProfile.searchPageSize,
                 enablePlaceholders = true,
-                prefetchDistance = 4,
+                prefetchDistance = pagingProfile.searchPrefetchDistance,
             ),
             pagingSourceFactory = {
                 ExplanationFtsPagingSource(
@@ -163,8 +171,7 @@ class SearchRepository(
         highlightColor: Color = Color.Unspecified,
         limit: Int = 20,
     ): List<ExplanationSearchResult> {
-        val matchQuery = query.toExplanationFtsMatchQuery(SearchMatchingStrategy.ALL_WORDS)
-            ?: return emptyList()
+        val matchQuery = query.toExplanationFtsMatchQuery(SearchMatchingStrategy.ALL_WORDS) ?: return emptyList()
         val matches = getExplanationMatches(
             matchQuery = matchQuery,
             displayLangCode = displayLangCode,
@@ -232,43 +239,49 @@ class SearchRepository(
     }
 
     private suspend fun buildExplanationIndexForLang(langCode: String, fingerprint: String) {
+        val startTime = System.currentTimeMillis()
         dao.removeExplanationLang(langCode)
 
-        val batchSize = 300
-        var offset = 0
+        val batchSize = searchIndexConfig.explanationBatchSize
+        val parallelism = searchIndexConfig.parallelism
+        var afterExplanationId = Int.MIN_VALUE
+        var indexedCount = 0
 
         while (true) {
-            val rows = explanationsRepo.getSearchIndexSourceRows(langCode, batchSize, offset)
+            val rows = explanationsRepo.getSearchIndexSourceRows(langCode, afterExplanationId, batchSize)
             if (rows.isEmpty()) break
 
-            val entities = withContext(Dispatchers.Default) {
-                rows.mapNotNull { row ->
-                    val title = row.title.stripHtml().trim()
-                    val blocksPlain = row.blocksJson.toPlainSearchText()
-                    val expPlain = row.explanation.stripHtml().trim()
-                    val body = buildString {
-                        if (blocksPlain.isNotBlank()) append(blocksPlain)
-                        if (expPlain.isNotBlank()) {
-                            if (isNotEmpty()) append(' ')
-                            append(expPlain)
-                        }
+            val entities = mapNotNullParallel(rows, parallelism) { row ->
+                val title = row.title
+                    .stripHtml()
+                    .trim()
+                val blocksPlain = row.blocksJson.toPlainSearchText()
+                val expPlain = row.explanation
+                    .stripHtml()
+                    .trim()
+                val body = buildString {
+                    if (blocksPlain.isNotBlank()) append(blocksPlain)
+                    if (expPlain.isNotBlank()) {
+                        if (isNotEmpty()) append(' ')
+                        append(expPlain)
                     }
-                    if (title.isBlank() && body.isBlank()) null
-                    else ExplanationSearchContentEntity(
-                        explanationId = row.explanationId,
-                        lang = row.lang,
-                        title = title,
-                        body = body,
-                    )
                 }
+                if (title.isBlank() && body.isBlank()) null
+                else ExplanationSearchContentEntity(
+                    explanationId = row.explanationId,
+                    lang = row.lang,
+                    title = title,
+                    body = body,
+                )
             }
 
             if (entities.isNotEmpty()) {
                 dao.insertExplanationContent(entities)
+                indexedCount += entities.size
             }
 
+            afterExplanationId = rows.last().explanationId
             if (rows.size < batchSize) break
-            offset += batchSize
         }
 
         dao.upsertMeta(
@@ -276,6 +289,10 @@ class SearchRepository(
                 SearchIndexDao.explanationMetaKey(langCode),
                 fingerprint,
             )
+        )
+
+        Logger.d(
+            "SearchRepository: indexed $indexedCount explanations for lang=$langCode " + "in ${System.currentTimeMillis() - startTime} ms (batch=$batchSize, p=$parallelism)"
         )
     }
 
@@ -288,17 +305,14 @@ class SearchRepository(
     ): Flow<PagingData<HadithSearchResult>> {
         Logger.d("Searching FTS hadiths with query: $query", "CollectionIds: $collectionIds")
 
-        val matchQuery = query.toFtsMatchQuery(matchingStrategy)
-        if (matchQuery == null) {
-            return kotlinx.coroutines.flow.flow { emit(PagingData.empty()) }
-        }
+        val matchQuery = query.toFtsMatchQuery(matchingStrategy) ?: return flow { emit(PagingData.empty()) }
 
         return Pager(
             config = PagingConfig(
-                pageSize = 10,
-                initialLoadSize = 10,
+                pageSize = pagingProfile.searchPageSize,
+                initialLoadSize = pagingProfile.searchPageSize,
                 enablePlaceholders = true,
-                prefetchDistance = 3,
+                prefetchDistance = pagingProfile.searchPrefetchDistance,
             ),
             pagingSourceFactory = {
                 HadithFtsPagingSource(
@@ -359,7 +373,7 @@ class SearchRepository(
 
         val rowsById = matches
             .groupBy { it.matchedLang }
-            .flatMap { (matchedLang, langMatches) ->
+            .flatMap { [matchedLang, langMatches] ->
                 hadithRepo.getHadithSearchRowsByIds(
                     hadithIds = langMatches.map { it.hadithId },
                     matchedLangCode = matchedLang,
@@ -377,42 +391,90 @@ class SearchRepository(
     }
 
     private suspend fun buildIndexForLang(langCode: String, fingerprint: String) {
+        val startTime = System.currentTimeMillis()
         dao.removeLang(langCode)
 
-        val batchSize = 500
-        var offset = 0
+        val batchSize = searchIndexConfig.hadithBatchSize
+        val parallelism = searchIndexConfig.parallelism
+        var afterHadithId = ""
+        var indexedCount = 0
 
         while (true) {
-            val rows = hadithRepo.getSearchIndexSourceRows(langCode, batchSize, offset)
+            val rows = hadithRepo.getSearchIndexSourceRows(langCode, afterHadithId, batchSize)
             if (rows.isEmpty()) break
 
-            val content = withContext(Dispatchers.Default) {
-                rows.mapNotNull { row ->
-                    val text = row.blocksJson.toPlainSearchText()
-                    if (text.isBlank()) null
-                    else SearchContentEntity(
-                        hadithId = row.hadithId,
-                        collectionId = row.collectionId,
-                        langCode = row.langCode,
-                        text = text,
-                    )
-                }
+            val content = mapNotNullParallel(rows, parallelism) { row ->
+                val text = row.blocksJson.toPlainSearchText()
+
+                if (text.isBlank()) null
+                else SearchContentEntity(
+                    hadithId = row.hadithId,
+                    collectionId = row.collectionId,
+                    langCode = row.langCode,
+                    text = text,
+                )
             }
 
             if (content.isNotEmpty()) {
                 dao.insertContent(content)
+                indexedCount += content.size
             }
 
+            afterHadithId = rows.last().hadithId
             if (rows.size < batchSize) break
-            offset += batchSize
         }
 
         dao.upsertMeta(
-            com.alfaazplus.sunnah.db.entities.search.SearchIndexMetaEntity(
+            SearchIndexMetaEntity(
                 SearchIndexDao.metaKey(langCode),
                 fingerprint,
             )
         )
+
+        Logger.d(
+            "SearchRepository: indexed $indexedCount hadiths for lang=$langCode " + "in ${System.currentTimeMillis() - startTime} ms (batch=$batchSize, p=$parallelism)"
+        )
+    }
+
+    private suspend fun <T, R : Any> mapNotNullParallel(
+        items: List<T>,
+        parallelism: Int,
+        transform: (T) -> R?,
+    ): List<R> {
+        if (parallelism <= 1 || items.size < 64) {
+            return withContext(Dispatchers.Default) {
+                items.mapNotNull(transform)
+            }
+        }
+
+        val chunkSize = (items.size + parallelism - 1) / parallelism
+        val sliceCount = (items.size + chunkSize - 1) / chunkSize
+
+        return coroutineScope {
+            val parts = ArrayList<kotlinx.coroutines.Deferred<List<R>>>(sliceCount)
+            var start = 0
+
+            while (start < items.size) {
+                val end = minOf(start + chunkSize, items.size)
+                val slice = items.subList(start, end)
+
+                parts.add(
+                    async(Dispatchers.Default) {
+                        slice.mapNotNull(transform)
+                    })
+                start = end
+            }
+
+            val resolved = parts.awaitAll()
+            val total = resolved.sumOf { it.size }
+            val merged = ArrayList<R>(total)
+
+            for (part in resolved) {
+                merged.addAll(part)
+            }
+
+            merged
+        }
     }
 
     private fun HadithSearchRow.toSearchResult(
@@ -503,7 +565,10 @@ private fun String.toExplanationSnippet(
 
     val snippetBody = when {
         source.length <= 200 -> source
-        earliestStart == -1 -> source.take(200).trimEnd() + "…"
+        earliestStart == -1 -> source
+            .take(200)
+            .trimEnd() + "…"
+
         else -> {
             val end = (earliestStart + earliestLength).coerceAtMost(source.length)
             val pre = (earliestStart - 60).coerceAtLeast(0)
@@ -528,9 +593,11 @@ private fun String.toExplanationSnippet(
                 background = highlightColor.alpha(0.15f),
             )
             for (pattern in patterns) {
-                pattern.findAll(snippetBody).forEach { match ->
-                    addStyle(highlightStyle, match.range.first, match.range.last + 1)
-                }
+                pattern
+                    .findAll(snippetBody)
+                    .forEach { match ->
+                        addStyle(highlightStyle, match.range.first, match.range.last + 1)
+                    }
             }
         }
     }
@@ -614,7 +681,9 @@ internal fun String.toFtsMatchQuery(strategy: SearchMatchingStrategy): String? {
             } else {
                 null
             }
-        } else if (text.equals("NEAR", ignoreCase = true) || text.startsWith("NEAR/", ignoreCase = true) || text.startsWith(
+        } else if (text.equals("NEAR", ignoreCase = true) || text.startsWith(
+                "NEAR/", ignoreCase = true
+            ) || text.startsWith(
                 "NEAR:", ignoreCase = true
             )
         ) {
@@ -655,7 +724,8 @@ internal fun String.toFtsMatchQuery(strategy: SearchMatchingStrategy): String? {
                     currentNearGroup.add(prevTerm)
                 }
                 if (token.distance != null) {
-                    currentNearDistance = if (currentNearDistance == null) token.distance else minOf(currentNearDistance, token.distance)
+                    currentNearDistance =
+                        if (currentNearDistance == null) token.distance else minOf(currentNearDistance, token.distance)
                 }
                 val nextTerm = tokens[i + 1] as QueryToken.Term
                 currentNearGroup.add(nextTerm.text)

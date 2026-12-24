@@ -37,6 +37,12 @@ object ReferenceHadithStore {
     private val nextKey = AtomicInteger(1)
     private val cache = LruCache<String, ReferenceHadithModel>(MAX_ENTRIES)
 
+    fun configureCache(maxEntries: Int) {
+        if (maxEntries > 0) {
+            cache.resize(maxEntries)
+        }
+    }
+
     fun put(model: ReferenceHadithModel): String {
         val key = "ref_${nextKey.getAndIncrement()}"
         cache.put(key, model)

@@ -163,12 +163,16 @@ interface HadithDao {
             hc.blocks_json AS blocks_json
         FROM hadith_contents AS hc
         INNER JOIN hadiths AS h ON h.id = hc.hadith_id
-        WHERE (:langCode IS NULL OR hc.lang = :langCode)
-        ORDER BY hc.lang, h.urn
-        LIMIT :limit OFFSET :offset
+        WHERE hc.lang = :langCode AND hc.hadith_id > :afterHadithId
+        ORDER BY hc.hadith_id ASC
+        LIMIT :limit
         """
     )
-    suspend fun getSearchIndexSourceRows(langCode: String?, limit: Int, offset: Int): List<SearchIndexSourceRow>
+    suspend fun getSearchIndexSourceRows(
+        langCode: String,
+        afterHadithId: String,
+        limit: Int,
+    ): List<SearchIndexSourceRow>
 
     @Query(
         """

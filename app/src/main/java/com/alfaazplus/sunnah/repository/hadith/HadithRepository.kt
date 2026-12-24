@@ -18,6 +18,8 @@ import com.alfaazplus.sunnah.db.relations.BookWithTranslation
 import com.alfaazplus.sunnah.db.relations.ChapterWithTranslation
 import com.alfaazplus.sunnah.db.relations.CollectionWithTranslation
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
+import com.alfaazplus.sunnah.helpers.DeviceProfile
+import com.alfaazplus.sunnah.helpers.PagingProfile
 import com.alfaazplus.sunnah.ui.misc.EmptyPagingSource
 import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.search.BookSearchQuickResult
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 class HadithRepository(
     private val database: HadithDatabase,
     private val scholarsDao: ScholarsDao,
+    private val pagingProfile: PagingProfile = DeviceProfile.DEFAULT_PAGING,
 ) {
     val dao get() = database.hadithDao
     val searchDao get() = database.searchDao
@@ -264,8 +267,12 @@ class HadithRepository(
         return dao.getSearchIndexLangCodes()
     }
 
-    suspend fun getSearchIndexSourceRows(langCode: String, limit: Int, offset: Int): List<SearchIndexSourceRow> {
-        return dao.getSearchIndexSourceRows(langCode, limit, offset)
+    suspend fun getSearchIndexSourceRows(
+        langCode: String,
+        afterHadithId: String,
+        limit: Int,
+    ): List<SearchIndexSourceRow> {
+        return dao.getSearchIndexSourceRows(langCode, afterHadithId, limit)
     }
 
     suspend fun getSearchIndexFingerprint(langCode: String): String {
@@ -294,10 +301,10 @@ class HadithRepository(
 
         return Pager(
             config = PagingConfig(
-                pageSize = 20,
-                initialLoadSize = 20,
+                pageSize = pagingProfile.listPageSize,
+                initialLoadSize = pagingProfile.listPageSize,
                 enablePlaceholders = false,
-                prefetchDistance = 3,
+                prefetchDistance = pagingProfile.listPrefetchDistance,
             ),
             pagingSourceFactory = {
                 if (query.isBlank()) {
@@ -314,10 +321,10 @@ class HadithRepository(
 
         return Pager(
             config = PagingConfig(
-                pageSize = 20,
-                initialLoadSize = 20,
+                pageSize = pagingProfile.listPageSize,
+                initialLoadSize = pagingProfile.listPageSize,
                 enablePlaceholders = false,
-                prefetchDistance = 3,
+                prefetchDistance = pagingProfile.listPrefetchDistance,
             ),
             pagingSourceFactory = {
                 if (query.isBlank()) {

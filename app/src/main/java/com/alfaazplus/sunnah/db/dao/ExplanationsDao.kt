@@ -45,6 +45,12 @@ interface ExplanationsDao {
     @Query("SELECT * FROM explanation_categories ORDER BY id ASC")
     suspend fun getAllCategories(): List<ExplanationCategoryEntity>
 
+    @Query("SELECT id FROM explanation_categories ORDER BY id ASC")
+    suspend fun getAllCategoryIds(): IntArray
+
+    @Query("SELECT id FROM explanations ORDER BY id ASC")
+    suspend fun getAllExplanationIds(): IntArray
+
     @Query("SELECT * FROM explanation_category_translations WHERE lang IN (:langCodes)")
     suspend fun getCategoryTranslationsForLanguages(langCodes: List<String>): List<ExplanationCategoryTranslationEntity>
 
@@ -291,13 +297,13 @@ interface ExplanationsDao {
     @Query(
         "SELECT explanation_id, lang, title, blocks_json, explanation " +
             "FROM explanation_translations " +
-            "WHERE lang = :lang " +
-            "ORDER BY explanation_id ASC LIMIT :limit OFFSET :offset"
+            "WHERE lang = :lang AND explanation_id > :afterExplanationId " +
+            "ORDER BY explanation_id ASC LIMIT :limit"
     )
     suspend fun getSearchIndexSourceRows(
         lang: String,
+        afterExplanationId: Int,
         limit: Int,
-        offset: Int,
     ): List<ExplanationSearchSourceRow>
 
     @Query(

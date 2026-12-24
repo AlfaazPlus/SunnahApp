@@ -138,6 +138,12 @@ object LanguageFontRegistry {
 
     private val familyCache = LruCache<String, FontFamily>(MAX_CACHED_FAMILIES)
 
+    fun configureCache(maxEntries: Int) {
+        if (maxEntries > 0) {
+            familyCache.resize(maxEntries)
+        }
+    }
+
     /**
      * Compose snapshot counter bumped only when installed fonts or the manifest font index change.
      * Read this once near the top of a screen/container instead of per list item.
