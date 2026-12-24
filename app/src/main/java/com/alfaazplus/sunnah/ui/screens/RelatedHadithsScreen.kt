@@ -139,6 +139,7 @@ private fun RelatedHadithsContent(
                 translationSizePercent = config.txtSizePercentTranslation,
                 isSerifFontStyle = config.isSerifFontStyle,
                 isJustifyText = config.isJustifyText,
+                showTashkeel = config.showTashkeel,
             )
         }
     }

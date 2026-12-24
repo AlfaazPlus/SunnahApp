@@ -85,10 +85,10 @@ interface SearchIndexDao {
                 c.explanation_id AS explanation_id,
                 c.lang AS matched_lang,
                 substr(c.body, 1, 600) AS matched_body,
-                bm25(explanation_search_fts, 0.0, 0.0, 5.0, 1.0) AS relevance,
+                explanation_search_fts.rank AS relevance,
                 ROW_NUMBER() OVER (
                     PARTITION BY c.explanation_id
-                    ORDER BY bm25(explanation_search_fts, 0.0, 0.0, 5.0, 1.0),
+                    ORDER BY explanation_search_fts.rank,
                         CASE c.lang
                             WHEN :displayLangCode THEN 0
                             WHEN 'en' THEN 1
@@ -99,6 +99,7 @@ interface SearchIndexDao {
             FROM explanation_search_fts
             INNER JOIN explanation_search_content AS c ON c.id = explanation_search_fts.rowid
             WHERE explanation_search_fts MATCH :matchQuery
+                AND explanation_search_fts.rank MATCH 'bm25(0.0, 0.0, 5.0, 1.0)'
         ) AS ranked
         WHERE row_num = 1
         ORDER BY relevance,

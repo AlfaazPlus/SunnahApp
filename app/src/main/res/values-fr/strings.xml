@@ -110,7 +110,7 @@
     <string name="install_from_github">Installer depuis GitHub</string>
     <string name="donate">Faire un don</string>
 
-    <string name="hadith_layout">Affichage des hadiths</string>
+    <string name="reader_layout">Affichage des hadiths</string>
     <string name="hadith_layout_description">Horizontal — défilement gauche/droite.\nVertical — défilement haut/bas.</string>
 
     <string name="horizontal">Horizontal</string>

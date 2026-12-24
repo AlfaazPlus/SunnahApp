@@ -149,6 +149,7 @@ private fun ReferenceScreenContent(
                 translationSizePercent = config.txtSizePercentTranslation,
                 isSerifFontStyle = config.isSerifFontStyle,
                 isJustifyText = config.isJustifyText,
+                showTashkeel = config.showTashkeel,
             )
         }
     }
@@ -166,6 +167,7 @@ private fun ReferenceScreenContent(
             translationSizePercent = config.txtSizePercentTranslation,
             isSerifFontStyle = config.isSerifFontStyle,
             isJustifyText = config.isJustifyText,
+            showTashkeel = config.showTashkeel,
         )
         viewModel.ensureLoaded(key, params)
     }

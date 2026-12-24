@@ -11,7 +11,7 @@ import retrofit2.Retrofit
 
 @OptIn(ExperimentalSerializationApi::class)
 object RetrofitInstance {
-    private val client: OkHttpClient = OkHttpClient
+    internal val client: OkHttpClient = OkHttpClient
         .Builder()
         .connectionSpecs(
             listOf(

@@ -382,9 +382,15 @@ object ReaderItemsBuilder {
         val titles = textParts.mapNotNull { [langCode, paragraphStyle, spanStyle] ->
             chapter
                 .getTitle(langCode)
-                ?.let {
+                ?.let { rawTitle ->
+                    val text = if (langCode == "ar" && !params.showTashkeel) {
+                        StringUtils.stripArabicTashkeel(rawTitle)
+                    } else {
+                        rawTitle
+                    }
+
                     buildHadithAnnotatedString(
-                        it,
+                        text,
                         colors = colors.toHadithRichTextColors(),
                         actions = params.hadithActions,
                     )
@@ -403,9 +409,16 @@ object ReaderItemsBuilder {
         val intros = textParts.mapNotNull { [langCode, paragraphStyle, spanStyle] ->
             chapter
                 .getIntro(langCode)
-                ?.let {
+                ?.let { rawIntro ->
+                    val trimmed = rawIntro.trim()
+                    val text = if (langCode == "ar" && !params.showTashkeel) {
+                        StringUtils.stripArabicTashkeel(trimmed)
+                    } else {
+                        trimmed
+                    }
+
                     buildHadithAnnotatedString(
-                        it.trim(),
+                        text,
                         colors = colors.toHadithRichTextColors(),
                         actions = params.hadithActions,
                     )
@@ -466,8 +479,15 @@ object ReaderItemsBuilder {
                             appendLine()
                         }
 
+                        val trimmed = block.text.trim()
+                        val rawArabic = if (params.showTashkeel) {
+                            trimmed
+                        } else {
+                            StringUtils.stripArabicTashkeel(trimmed)
+                        }
+
                         val text = buildHadithAnnotatedString(
-                            parts = parseHadithText(block.text.trim()),
+                            parts = parseHadithText(rawArabic),
                             colors = colors.toHadithRichTextColors(),
                             actions = params.hadithActions,
                         )

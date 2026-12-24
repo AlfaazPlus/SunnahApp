@@ -80,6 +80,7 @@ private fun Content(bwt: BookWithTranslation) {
     val arabicSizePercent = ReaderPreferences.observeTextSizePercentArabic()
     val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
     val isSerifFontStyle = ReaderPreferences.observeIsSerifFontStyle()
+    val showTashkeel = ReaderPreferences.observeShowTashkeel()
     val colors = colorScheme
     val actions = LocalHadithActions.current
 
@@ -92,6 +93,7 @@ private fun Content(bwt: BookWithTranslation) {
         arabicSizePercent,
         translationSizePercent,
         isSerifFontStyle,
+        showTashkeel,
     ) {
         val langCodes = buildList {
             if (hadithTextOption != HadithTextOption.ONLY_ARABIC) {
@@ -115,6 +117,7 @@ private fun Content(bwt: BookWithTranslation) {
                             sizePercent = if (lang == "ar") arabicSizePercent else translationSizePercent,
                             isSerifFontStyle = isSerifFontStyle,
                             actions = actions,
+                            stripTashkeel = lang == "ar" && !showTashkeel,
                         ),
                     )
                 }
@@ -170,6 +173,8 @@ private fun Content(bwt: BookWithTranslation) {
 
 @Composable
 private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String) {
+    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shapes.medium,
@@ -212,6 +217,11 @@ private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String
                         ?.takeIf { it.isNotBlank() }
                         ?.let { title ->
                             val isArabic = langCode == "ar"
+                            val displayTitle = if (isArabic && !showTashkeel) {
+                                com.alfaazplus.sunnah.ui.utils.StringUtils.stripArabicTashkeel(title)
+                            } else {
+                                title
+                            }
                             val baseTitleStyle = textStyle(
                                 langCode = langCode,
                                 fontSize = if (isArabic) typography.headlineSmall.fontSize else typography.titleMedium.fontSize,
@@ -219,7 +229,7 @@ private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String
                             )
                             val titleFont = LanguageFontRegistry.titleFont(langCode)
                             Text(
-                                text = title.toAnnotatedString(),
+                                text = displayTitle.toAnnotatedString(),
                                 style = if (titleFont != null) baseTitleStyle.copy(fontFamily = titleFont) else baseTitleStyle,
                                 color = if (isArabic) colorScheme.onSurface else colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,

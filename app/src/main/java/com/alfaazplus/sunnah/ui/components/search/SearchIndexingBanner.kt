@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.WavyProgressIndicatorDefaults
+import com.alfaazplus.sunnah.ui.components.common.rememberWavyStroke
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
@@ -32,10 +34,16 @@ fun SearchIndexingBanner(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CircularProgressIndicator(
+            val stroke = rememberWavyStroke(2.dp)
+            val scale = 20.dp / WavyProgressIndicatorDefaults.CircularContainerSize
+
+            CircularWavyProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
                 color = colorScheme.primary,
+                stroke = stroke,
+                trackStroke = stroke,
+                wavelength = WavyProgressIndicatorDefaults.CircularWavelength * scale,
+                gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize * scale,
             )
 
             Text(

@@ -98,9 +98,8 @@ interface ExplanationsDao {
             ") " +
             "WHERE l.category_id = :categoryId " +
             "AND (:hasGradeFilter = 0 OR e.grade_id IN (:gradeIds)) " +
-            "ORDER BY " +
-            "  CASE WHEN :sortByTitle = 1 THEN t.title ELSE '' END COLLATE NOCASE ASC, " +
-            "  e.id ASC " +
+            "AND (:hasSearch = 0 OR t.title LIKE :searchPattern OR t.explanation LIKE :searchPattern) " +
+            "ORDER BY e.id ASC " +
             "LIMIT :limit OFFSET :offset"
     )
     suspend fun getSummariesForCategoryPagedFiltered(
@@ -109,7 +108,8 @@ interface ExplanationsDao {
         fallbackLang: String,
         gradeIds: List<String>,
         hasGradeFilter: Int,
-        sortByTitle: Int,
+        hasSearch: Int,
+        searchPattern: String,
         limit: Int,
         offset: Int,
     ): List<ExplanationSummaryRow>
@@ -123,22 +123,21 @@ interface ExplanationsDao {
             "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
             "  LIMIT 1" +
             ") " +
-            "WHERE (:onlyWithHadithLink = 0 OR EXISTS (" +
+            "WHERE (EXISTS (" +
             "  SELECT 1 FROM explanation_hadith_links hl WHERE hl.explanation_id = e.id" +
             ")) " +
             "AND (:hasGradeFilter = 0 OR e.grade_id IN (:gradeIds)) " +
-            "ORDER BY " +
-            "  CASE WHEN :sortByTitle = 1 THEN t.title ELSE '' END COLLATE NOCASE ASC, " +
-            "  e.id ASC " +
+            "AND (:hasSearch = 0 OR t.title LIKE :searchPattern OR t.explanation LIKE :searchPattern) " +
+            "ORDER BY e.id ASC " +
             "LIMIT :limit OFFSET :offset"
     )
     suspend fun getAllSummariesPagedFiltered(
         preferredLang: String,
         fallbackLang: String,
-        onlyWithHadithLink: Int,
         gradeIds: List<String>,
         hasGradeFilter: Int,
-        sortByTitle: Int,
+        hasSearch: Int,
+        searchPattern: String,
         limit: Int,
         offset: Int,
     ): List<ExplanationSummaryRow>

@@ -41,6 +41,7 @@ data class ReferenceRenderKey(
     val translationSizePercent: Int,
     val isSerifFontStyle: Boolean,
     val isJustifyText: Boolean = false,
+    val showTashkeel: Boolean = true,
 )
 
 data class ReferenceUiState(

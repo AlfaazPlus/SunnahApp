@@ -43,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.scholars.Scholar
 import com.alfaazplus.sunnah.helpers.ScholarsHelper
+import com.alfaazplus.sunnah.ui.utils.StringUtils
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.safeNavigate
@@ -244,8 +246,15 @@ private fun NarratorCard(
                 )
 
                 if (!narrator.arabic.isNullOrBlank()) {
+                    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+                    val arabicName = if (showTashkeel) {
+                        narrator.arabic
+                    } else {
+                        StringUtils.stripArabicTashkeel(narrator.arabic)
+                    }
+
                     Text(
-                        text = narrator.arabic,
+                        text = arabicName,
                         style = MaterialTheme.typography.bodyMedium,
                         fontFamily = LanguageFontRegistry.bodyFont("ar"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

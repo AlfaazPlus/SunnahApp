@@ -197,6 +197,10 @@ class TranslationDownloadWorker @AssistedInject constructor(
             // Download any optional font assets referenced by this pack.
             val currentManifest = ResourceUpdateManager.getLocalManifest()
             if (currentManifest != null && pack.fonts.isNotEmpty()) {
+                if (!isStopped && fontPackManager.getMissingFontIds(pack, currentManifest).isNotEmpty()) {
+                    setForeground(createForegroundInfo(translationId, null))
+                }
+
                 fontPackManager.ensureFontsForPack(
                     pack = pack,
                     manifest = currentManifest,

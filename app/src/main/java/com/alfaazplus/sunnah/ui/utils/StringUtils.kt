@@ -81,6 +81,47 @@ object StringUtils {
         return d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE
     }
 
+    /**
+     * Removes only short-vowel/tanwin/sukun tashkeel marks (U+064B..U+0650, U+0652)
+     * in a single linear pass with zero allocations when none are present.
+     *
+     * Intentionally preserves marks that can alter letters, pronunciation, or meaning:
+     * - Shadda (U+0651), e.g. عَلَّمَ vs عَلِمَ
+     * - Maddah above (U+0653) and hamza above/below (U+0654, U+0655) for decomposed forms
+     * - Superscript/dagger alef (U+0670), e.g. ذَٰلِكَ, كِتَٰب
+     * - Quranic stop/waqf signs and small letters (U+06D6..U+06ED)
+     */
+    fun stripArabicTashkeel(text: String): String {
+        val len = text.length
+        var firstMarkIndex = -1
+
+        for (i in 0 until len) {
+            if (isStrippableTashkeel(text[i])) {
+                firstMarkIndex = i
+                break
+            }
+        }
+
+        if (firstMarkIndex == -1) return text
+
+        val buffer = CharArray(len - 1)
+        text.toCharArray(buffer, 0, 0, firstMarkIndex)
+        var writeIndex = firstMarkIndex
+
+        for (i in firstMarkIndex + 1 until len) {
+            val c = text[i]
+
+            if (!isStrippableTashkeel(c)) {
+                buffer[writeIndex++] = c
+            }
+        }
+
+        return String(buffer, 0, writeIndex)
+    }
+
+    private fun isStrippableTashkeel(c: Char): Boolean =
+        c in '\u064B'..'\u0652' && c != '\u0651'
+
     fun isRtlLanguage(langCode: String?): Boolean {
         if (langCode.isNullOrEmpty()) {
             return false

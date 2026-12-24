@@ -33,6 +33,18 @@ data class FontVariantMeta(
 )
 
 @Serializable
+data class FontMetricsMeta(
+    @SerialName("line_height")
+    val lineHeight: Float? = null,
+    @SerialName("optical_scale")
+    val opticalScale: Float? = null,
+    @SerialName("include_font_padding")
+    val includeFontPadding: Boolean? = null,
+    @SerialName("letter_spacing")
+    val letterSpacing: Float? = null,
+)
+
+@Serializable
 data class FontAsset(
     @SerialName("label")
     val label: String = "",
@@ -48,6 +60,8 @@ data class FontAsset(
     val sha256: String? = null,
     @SerialName("variants")
     val variants: List<FontVariantMeta> = emptyList(),
+    @SerialName("metrics")
+    val metrics: FontMetricsMeta? = null,
 )
 
 @Serializable

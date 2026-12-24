@@ -134,7 +134,7 @@
     <string name="install_from_google_play">Install from Google Play</string>
     <string name="install_from_github">Install from GitHub</string>
     <string name="donate">Donate to Us</string>
-    <string name="hadith_layout">Hadith Layout</string>
+    <string name="reader_layout">Reader Layout</string>
     <string name="hadith_layout_description">Horizontal — Hadiths are scrollable left and right.\nVertical — Hadiths are scrollable up and down.</string>
     <string name="horizontal">Horizontal</string>
     <string name="vertical">Vertical</string>
@@ -153,6 +153,7 @@
     <string name="serif_font_style">Serif Font Style</string>
     <string name="download_fonts_pending">Font download pending</string>
     <string name="justify_text">Justify Text</string>
+    <string name="show_tashkeel">Show Tashkeel</string>
     <string name="arabic_text_size">Arabic Text Size</string>
     <string name="translation_text_size">Translation Text Size</string>
     <string name="hadith_text_option">Hadith Text Option</string>
@@ -437,21 +438,19 @@
     <string name="hadith_setup_storage_full">Not enough storage space to set up hadith database.</string>
 
     <string name="explore">Explore</string>
-    <string name="explanations">Explanations</string>
-    <string name="explanation">Explanation</string>
-    <string name="explanations_subtitle">Browse hadith explanations by category</string>
-    <string name="no_explanations_found">No explanations found</string>
-    <string name="explore_search_placeholder">Search explanations…</string>
+    <string name="explanations">Hadiths</string>
+    <string name="explanation">Hadith</string>
+    <string name="explanations_subtitle">Browse hadiths and explanations by category</string>
+    <string name="no_explanations_found">No hadiths found</string>
+    <string name="explore_search_placeholder">Search hadiths…</string>
     <string name="explore_open_global_search">Search hadiths, books &amp; scholars</string>
-    <string name="explore_featured_label">Featured Explanation</string>
+    <string name="explore_featured_label">Featured Hadith</string>
     <string name="explore_continue_reading">Continue reading</string>
     <string name="explore_filter_all">All</string>
-    <string name="explore_filter_linked_hadith">Has linked hadith</string>
     <string name="explore_filter_sahih">Authentic (Sahih)</string>
     <string name="explore_categories">Categories</string>
     <string name="explore_subcategories">Subcategories</string>
-    <string name="explore_sort_default">Default</string>
-    <string name="explore_sort_title">Title</string>
+    <string name="explore_loading_more">Loading more hadiths</string>
     <string name="explore_section_hadith">Hadith</string>
     <string name="explore_section_explanation">Explanation</string>
     <string name="explore_section_benefits">Key Takeaways</string>
@@ -459,14 +458,10 @@
     <string name="explore_section_references">References</string>
     <string name="explore_tab_arabic" translatable="false">العربية</string>
     <string name="explore_source_hadeethenc" translatable="false">Source: HadeethEnc</string>
-    <string name="explore_share_explanation">Share explanation</string>
-    <string name="explore_copy_explanation">Copy explanation</string>
+    <string name="explore_share_explanation">Share hadith</string>
+    <string name="explore_copy_explanation">Copy hadith</string>
     <string name="explore_view_explanation">Explanation</string>
     <string name="explore_explanations_for_hadith">Explanations for this hadith</string>
-    <plurals name="explanation_count">
-        <item quantity="one">%1$d explanation</item>
-        <item quantity="other">%1$d explanations</item>
-    </plurals>
     <plurals name="subcategory_count">
         <item quantity="one">%1$d subcategory</item>
         <item quantity="other">%1$d subcategories</item>

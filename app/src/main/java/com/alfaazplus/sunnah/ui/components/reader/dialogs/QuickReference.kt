@@ -132,6 +132,7 @@ private fun QuickReferenceContent(
                         isSanadEnabled = config.isSanadEnabled,
                         isSerifFontStyle = config.isSerifFontStyle,
                         isJustifyText = config.isJustifyText,
+                        showTashkeel = config.showTashkeel,
                     )
 
                     items = ReaderItemsBuilder.buildQuickReferenceItems(

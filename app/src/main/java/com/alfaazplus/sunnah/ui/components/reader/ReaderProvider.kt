@@ -13,17 +13,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,12 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.viewModels.HadithSetupViewModel
 import com.alfaazplus.sunnah.ui.viewModels.SetupOverlayState
-import kotlin.time.Duration.Companion.milliseconds
 
 
 data class ReaderData(
@@ -120,7 +116,9 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
         )
     }
     val activeCollectionIndex = if (progress != null) {
-        ((progress / 100f) * collections.size).toInt().coerceIn(0, collections.lastIndex)
+        ((progress / 100f) * collections.size)
+            .toInt()
+            .coerceIn(0, collections.lastIndex)
     } else {
         0
     }
@@ -174,21 +172,20 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
             )
 
             if (progress != null) {
-                val animatedProgress by animateFloatAsState(
+                val animatedProgress = animateFloatAsState(
                     targetValue = (progress / 100f).coerceIn(0f, 1f),
+                    animationSpec = WavyProgressIndicatorDefaults.ProgressAnimationSpec,
                     label = "setup_progress",
                 )
                 LinearWavyProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth(),
+                    progress = { animatedProgress.value },
+                    modifier = Modifier.fillMaxWidth(),
                     color = colorScheme.primary,
                     trackColor = colorScheme.surfaceVariant,
                 )
             } else {
                 LinearWavyProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     color = colorScheme.primary,
                     trackColor = colorScheme.surfaceVariant,
                 )
@@ -197,8 +194,7 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
             AnimatedContent(
                 targetState = collections[activeCollectionIndex],
                 transitionSpec = {
-                    (fadeIn() + slideInVertically { it / 2 })
-                        .togetherWith(fadeOut() + slideOutVertically { -it / 2 })
+                    (fadeIn() + slideInVertically { it / 2 }).togetherWith(fadeOut() + slideOutVertically { -it / 2 })
                 },
                 label = "active_collection",
             ) { collectionName ->

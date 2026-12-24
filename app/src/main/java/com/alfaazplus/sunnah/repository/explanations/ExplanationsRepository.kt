@@ -13,17 +13,12 @@ data class ExplanationCategoryModel(
     val lang: String,
     val count: Int,
     val subcategoryCount: Int = 0,
+    val arabicTitle: String? = null,
 )
-
-enum class ExplanationSortOrder(val value: Int) {
-    DEFAULT(0),
-    TITLE(1),
-}
 
 enum class ExploreFilterMode(val value: String) {
     CATEGORY("category"),
     ALL("all"),
-    LINKED_HADITH("linked"),
     SAHIH("sahih");
 
     companion object {
@@ -78,6 +73,10 @@ class ExplanationsRepository(
                 localized?.get("ar") != null -> "ar" to localized.getValue("ar")
                 else -> preferredLang to ""
             }
+            val arabicTitle = localized
+                ?.get("ar")
+                ?.takeIf { pickedLang != "ar" && it.isNotBlank() && it != title }
+
             ExplanationCategoryModel(
                 id = cat.id,
                 parentId = cat.parentId,
@@ -85,20 +84,9 @@ class ExplanationsRepository(
                 lang = pickedLang,
                 count = cat.count,
                 subcategoryCount = childCounts[cat.id] ?: 0,
+                arabicTitle = arabicTitle,
             )
         }
-    }
-
-    suspend fun getDailyExplanationSummary(
-        dayOfYear: Int,
-        preferredLang: String,
-        fallbackLang: String = "en",
-    ): ExplanationSummaryRow? {
-        val total = dao.getTotalExplanationCount()
-        if (total <= 0) return null
-        val offset = ((dayOfYear % total) + total) % total
-        val id = dao.getExplanationIdByOffset(offset) ?: return null
-        return dao.getSummaryById(id, preferredLang, fallbackLang)
     }
 
     suspend fun getSummaryById(
@@ -114,18 +102,22 @@ class ExplanationsRepository(
         preferredLang: String,
         fallbackLang: String = "en",
         gradeFilter: HadithGradeCategory? = null,
-        sortOrder: ExplanationSortOrder = ExplanationSortOrder.DEFAULT,
+        searchQuery: String = "",
         limit: Int = 30,
         offset: Int = 0,
     ): List<ExplanationSummaryRow> {
-        val gradeIds = gradeFilter?.gradeIds?.toList().orEmpty()
+        val gradeIds = gradeFilter?.gradeIds
+            ?.toList()
+            .orEmpty()
+        val trimmedQuery = searchQuery.trim()
         return dao.getSummariesForCategoryPagedFiltered(
             categoryId = categoryId,
             preferredLang = preferredLang,
             fallbackLang = fallbackLang,
             gradeIds = if (gradeIds.isEmpty()) listOf("") else gradeIds,
             hasGradeFilter = if (gradeFilter != null) 1 else 0,
-            sortByTitle = sortOrder.value,
+            hasSearch = if (trimmedQuery.isNotEmpty()) 1 else 0,
+            searchPattern = if (trimmedQuery.isNotEmpty()) "%$trimmedQuery%" else "",
             limit = limit,
             offset = offset,
         )
@@ -134,20 +126,22 @@ class ExplanationsRepository(
     suspend fun getAllSummariesPaged(
         preferredLang: String,
         fallbackLang: String = "en",
-        onlyWithHadithLink: Boolean = false,
         gradeFilter: HadithGradeCategory? = null,
-        sortOrder: ExplanationSortOrder = ExplanationSortOrder.DEFAULT,
+        searchQuery: String = "",
         limit: Int = 30,
         offset: Int = 0,
     ): List<ExplanationSummaryRow> {
-        val gradeIds = gradeFilter?.gradeIds?.toList().orEmpty()
+        val gradeIds = gradeFilter?.gradeIds
+            ?.toList()
+            .orEmpty()
+        val trimmedQuery = searchQuery.trim()
         return dao.getAllSummariesPagedFiltered(
             preferredLang = preferredLang,
             fallbackLang = fallbackLang,
-            onlyWithHadithLink = if (onlyWithHadithLink) 1 else 0,
             gradeIds = if (gradeIds.isEmpty()) listOf("") else gradeIds,
             hasGradeFilter = if (gradeFilter != null) 1 else 0,
-            sortByTitle = sortOrder.value,
+            hasSearch = if (trimmedQuery.isNotEmpty()) 1 else 0,
+            searchPattern = if (trimmedQuery.isNotEmpty()) "%$trimmedQuery%" else "",
             limit = limit,
             offset = offset,
         )
@@ -219,10 +213,7 @@ class ExplanationsRepository(
         val picked = if (isArabicLocale) {
             translations.firstOrNull { it.lang == "ar" }
         } else {
-            translations.firstOrNull { it.lang == preferredLang }
-                ?: translations.firstOrNull { it.lang == fallbackLang }
-                ?: translations.firstOrNull { it.lang == "ar" }
-                ?: translations.firstOrNull()
+            translations.firstOrNull { it.lang == preferredLang } ?: translations.firstOrNull { it.lang == fallbackLang } ?: translations.firstOrNull { it.lang == "ar" } ?: translations.firstOrNull()
         } ?: return null
 
         val arabicRow = if (isArabicLocale || picked.lang == "ar") {

@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.models.QuranReference
+import com.alfaazplus.sunnah.ui.utils.StringUtils
 
 /**
  * Semantic inline colors used by [buildHadithAnnotatedString].
@@ -46,16 +47,19 @@ fun buildHadithAnnotatedString(
     text: String,
     colors: HadithRichTextColors,
     actions: HadithActions,
+    stripTashkeel: Boolean = false,
 ): AnnotatedString = buildHadithAnnotatedString(
     parts = parseHadithText(text),
     colors = colors,
     actions = actions,
+    stripTashkeel = stripTashkeel,
 )
 
 fun buildHadithAnnotatedString(
     parts: List<HadithRichTextPart>,
     colors: HadithRichTextColors,
     actions: HadithActions,
+    stripTashkeel: Boolean = false,
 ): AnnotatedString {
     if (parts.isEmpty()) return EMPTY_ANNOTATED_STRING
 
@@ -63,7 +67,9 @@ fun buildHadithAnnotatedString(
     if (parts.size == 1) {
         val only = parts[0]
         if (only is HadithRichTextPart.Plain && only.styles == 0) {
-            return AnnotatedString(only.text)
+            return AnnotatedString(
+                if (stripTashkeel) StringUtils.stripArabicTashkeel(only.text) else only.text
+            )
         }
     }
 
@@ -80,18 +86,18 @@ fun buildHadithAnnotatedString(
     return buildAnnotatedString {
         for (part in parts) {
             when (part) {
-                is HadithRichTextPart.Plain -> appendPlainPart(part, colors)
+                is HadithRichTextPart.Plain -> appendPlainPart(part, colors, stripTashkeel)
 
                 is HadithRichTextPart.HadithRef -> appendClickablePart(
                     tag = "ref:${part.id}",
-                    text = part.text,
+                    text = if (stripTashkeel) StringUtils.stripArabicTashkeel(part.text) else part.text,
                     styles = ensureLinkStyles(),
                     onClick = { actions.onQuickReferenceRequest(part.id) },
                 )
 
                 is HadithRichTextPart.QuranRef -> appendClickablePart(
                     tag = "qref:${part.chapter}:${part.verses}",
-                    text = part.text,
+                    text = if (stripTashkeel) StringUtils.stripArabicTashkeel(part.text) else part.text,
                     styles = ensureLinkStyles(),
                     onClick = {
                         QuranReference.parse(part.chapter, part.verses)
@@ -106,9 +112,12 @@ fun buildHadithAnnotatedString(
 private fun AnnotatedString.Builder.appendPlainPart(
     part: HadithRichTextPart.Plain,
     colors: HadithRichTextColors,
+    stripTashkeel: Boolean,
 ) {
+    val text = if (stripTashkeel) StringUtils.stripArabicTashkeel(part.text) else part.text
+
     if (part.styles == 0) {
-        append(part.text)
+        append(text)
         return
     }
 
@@ -138,7 +147,7 @@ private fun AnnotatedString.Builder.appendPlainPart(
             baselineShift = if (part.superscript) BaselineShift.Superscript else null,
         ),
     ) {
-        append(part.text)
+        append(text)
     }
 }
 

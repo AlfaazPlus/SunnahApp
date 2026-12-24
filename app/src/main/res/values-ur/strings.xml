@@ -114,7 +114,7 @@
     <string name="install_from_github">GitHub سے انسٹال کریں</string>
     <string name="donate">ہمیں عطیہ دیں</string>
 
-    <string name="hadith_layout">حدیث لے آؤٹ</string>
+    <string name="reader_layout">حدیث لے آؤٹ</string>
     <string name="hadith_layout_description">افقی — احادیث دائیں اور بائیں اسکرول ہوں گی۔\nعمودی —
         احادیث اوپر اور نیچے اسکرول ہوں گی۔</string>
 

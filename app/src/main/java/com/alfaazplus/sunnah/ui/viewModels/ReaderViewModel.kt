@@ -191,6 +191,7 @@ class ReaderViewModel @Inject constructor(
                 isSanadEnabled = config.isSanadEnabled,
                 isSerifFontStyle = config.isSerifFontStyle,
                 isJustifyText = config.isJustifyText,
+                showTashkeel = config.showTashkeel,
             )
 
             if (bookId == null) return@collectLatest

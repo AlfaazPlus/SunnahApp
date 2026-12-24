@@ -2,6 +2,7 @@ package com.alfaazplus.sunnah.ui.utils.text
 
 import android.content.Context
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -13,13 +14,136 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
+import com.alfaazplus.sunnah.ui.theme.FontRole
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.utils.StringUtils
-import com.alfaazplus.sunnah.ui.utils.app.isUrduLanguageCode
 import com.alfaazplus.sunnah.ui.utils.preferences.HadithTextOption
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
+
+@Immutable
+data class LanguageTextMetrics(
+    val lineHeightMultiplier: Float,
+    val opticalScale: Float = 1f,
+    val textDirection: TextDirection = TextDirection.Ltr,
+    val includeFontPadding: Boolean = true,
+    val lineHeightStyle: LineHeightStyle? = null,
+    val letterSpacingEm: Float = 0f,
+)
+
+private val PlatformTextStyleIncludePadding = PlatformTextStyle(includeFontPadding = true)
+private val PlatformTextStyleNoPadding = PlatformTextStyle(includeFontPadding = false)
+
+private val ArabicLineHeightStyle = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.Both,
+    mode = LineHeightStyle.Mode.Tight,
+)
+
+private val DefaultLtrMetrics = LanguageTextMetrics(
+    lineHeightMultiplier = 1.5f,
+    textDirection = TextDirection.Ltr,
+)
+
+private val DefaultRtlMetrics = LanguageTextMetrics(
+    lineHeightMultiplier = 1.6f,
+    textDirection = TextDirection.Rtl,
+)
+
+private val ArabicMetrics = LanguageTextMetrics(
+    lineHeightMultiplier = 1.8f,
+    opticalScale = 20f / 16f,
+    textDirection = TextDirection.Rtl,
+    lineHeightStyle = ArabicLineHeightStyle,
+)
+
+fun metricsForLang(
+    langCode: String,
+    role: FontRole = FontRole.BODY,
+): LanguageTextMetrics {
+    val base = when {
+        langCode == TranslationUtils.ARABIC_LANG -> ArabicMetrics
+        StringUtils.isRtlLanguage(langCode) -> DefaultRtlMetrics
+        else -> DefaultLtrMetrics
+    }
+
+    val override = LanguageFontRegistry.getMetrics(langCode, role) ?: return base
+
+    val lineHeight = override.lineHeight?.takeIf { it > 0f } ?: base.lineHeightMultiplier
+    val opticalScale = override.opticalScale?.takeIf { it > 0f } ?: base.opticalScale
+    val includeFontPadding = override.includeFontPadding ?: base.includeFontPadding
+    val letterSpacingEm = override.letterSpacing ?: base.letterSpacingEm
+
+    if (lineHeight == base.lineHeightMultiplier &&
+        opticalScale == base.opticalScale &&
+        includeFontPadding == base.includeFontPadding &&
+        letterSpacingEm == base.letterSpacingEm
+    ) {
+        return base
+    }
+
+    return base.copy(
+        lineHeightMultiplier = lineHeight,
+        opticalScale = opticalScale,
+        includeFontPadding = includeFontPadding,
+        letterSpacingEm = letterSpacingEm,
+    )
+}
+
+fun TextStyle.forLanguage(
+    langCode: String,
+    role: FontRole = FontRole.BODY,
+    isSerif: Boolean = false,
+    fontWeight: FontWeight? = this.fontWeight,
+    isJustify: Boolean = false,
+    textAlign: TextAlign = if (isJustify) TextAlign.Justify else this.textAlign,
+): TextStyle {
+    val effectiveRole = if (isSerif) {
+        when (role) {
+            FontRole.TITLE -> FontRole.TITLE_SERIF
+            FontRole.BODY -> FontRole.BODY_SERIF
+            else -> role
+        }
+    } else {
+        role
+    }
+
+    val metrics = metricsForLang(langCode, effectiveRole)
+    val fontFamily = LanguageFontRegistry.get(langCode, effectiveRole)
+        ?: when {
+            isSerif -> FontFamily.Serif
+            else -> this.fontFamily
+        }
+    val resolvedFontSize = if (fontSize.isSpecified && metrics.opticalScale != 1f) {
+        (fontSize.value * metrics.opticalScale).sp
+    } else {
+        fontSize
+    }
+    val resolvedLineHeight = if (resolvedFontSize.isSpecified) {
+        (resolvedFontSize.value * metrics.lineHeightMultiplier).sp
+    } else {
+        lineHeight
+    }
+    val resolvedLetterSpacing = if (resolvedFontSize.isSpecified && metrics.letterSpacingEm != 0f) {
+        (resolvedFontSize.value * metrics.letterSpacingEm).sp
+    } else {
+        letterSpacing
+    }
+
+    return copy(
+        fontFamily = fontFamily,
+        fontSize = resolvedFontSize,
+        fontWeight = fontWeight,
+        lineHeight = resolvedLineHeight,
+        letterSpacing = resolvedLetterSpacing,
+        lineHeightStyle = metrics.lineHeightStyle ?: lineHeightStyle,
+        textDirection = metrics.textDirection,
+        textAlign = textAlign,
+        platformStyle = if (metrics.includeFontPadding) PlatformTextStyleIncludePadding else PlatformTextStyleNoPadding,
+    )
+}
 
 data class ComposeUiConfig(
     val context: Context,
@@ -36,6 +160,7 @@ data class TextBuilderParams(
     val translationSizePercent: Int,
     val isSerifFontStyle: Boolean,
     val isJustifyText: Boolean = false,
+    val showTashkeel: Boolean = true,
 )
 
 data class TranslationTextStyleParams(
@@ -56,11 +181,10 @@ private val ArabicBaselineFontSize = 20.sp
 fun getTranslationTextStyle(
     params: TranslationTextStyleParams,
 ): TextStyle {
-    val baselineFontSize = TranslationBaselineFontSize
-    val resolvedFontSize = baselineFontSize * params.sizePercent / 100
+    val resolvedFontSize = TranslationBaselineFontSize * params.sizePercent / 100
     val langCode = TranslationUtils.langCodeFromId(params.translationId)
-    val isUrdu = langCode.isUrduLanguageCode()
-    val lineHeightMultiplier = if (isUrdu) 2.5f else 1.5f
+    val role = if (params.isSerif) FontRole.BODY_SERIF else FontRole.BODY
+    val metrics = metricsForLang(langCode, role)
 
     val fontFamily = LanguageFontRegistry.bodyFont(langCode, isSerif = params.isSerif)
         ?: if (params.isSerif) FontFamily.Serif else FontFamily.SansSerif
@@ -68,32 +192,30 @@ fun getTranslationTextStyle(
     return TextStyle(
         fontFamily = fontFamily,
         textAlign = if (params.isJustify) TextAlign.Justify else TextAlign.Unspecified,
-        textDirection = textDirectionForLang(langCode),
-        platformStyle = PlatformTextStyle(
-            includeFontPadding = true
-        ),
+        textDirection = metrics.textDirection,
+        platformStyle = if (metrics.includeFontPadding) PlatformTextStyleIncludePadding else PlatformTextStyleNoPadding,
         fontSize = resolvedFontSize,
-        lineHeight = resolvedFontSize * lineHeightMultiplier,
+        lineHeight = resolvedFontSize * metrics.lineHeightMultiplier,
+        letterSpacing = if (metrics.letterSpacingEm != 0f) resolvedFontSize * metrics.letterSpacingEm else TextUnit.Unspecified,
+        lineHeightStyle = metrics.lineHeightStyle,
     )
 }
 
 fun getArabicTextStyle(
     params: ArabicTextStyleParams,
 ): TextStyle {
-    val baselineFontSize = ArabicBaselineFontSize
-    val resolvedFontSize = baselineFontSize * params.sizePercent / 100
+    val resolvedFontSize = ArabicBaselineFontSize * params.sizePercent / 100
+    val metrics = metricsForLang(TranslationUtils.ARABIC_LANG, FontRole.BODY)
 
     return TextStyle(
-        fontFamily = LanguageFontRegistry.bodyFont("ar"),
+        fontFamily = LanguageFontRegistry.bodyFont(TranslationUtils.ARABIC_LANG),
         fontSize = resolvedFontSize,
         textAlign = if (params.isJustify) TextAlign.Justify else TextAlign.Unspecified,
-        textDirection = TextDirection.Rtl,
-        lineHeight = resolvedFontSize * 1.8f,
-        lineHeightStyle = LineHeightStyle(
-            alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.Both,
-            mode = LineHeightStyle.Mode.Tight,
-        ),
+        textDirection = metrics.textDirection,
+        lineHeight = resolvedFontSize * metrics.lineHeightMultiplier,
+        letterSpacing = if (metrics.letterSpacingEm != 0f) resolvedFontSize * metrics.letterSpacingEm else TextUnit.Unspecified,
+        lineHeightStyle = metrics.lineHeightStyle,
+        platformStyle = if (metrics.includeFontPadding) PlatformTextStyleIncludePadding else PlatformTextStyleNoPadding,
     )
 }
 
@@ -180,11 +302,13 @@ fun buildStyledHadithAnnotatedString(
     isSerifFontStyle: Boolean,
     actions: HadithActions,
     isJustifyText: Boolean = false,
+    stripTashkeel: Boolean = false,
 ): AnnotatedString {
     val raw = buildHadithAnnotatedString(
         text = text,
         colors = colors.toHadithRichTextColors(),
         actions = actions,
+        stripTashkeel = stripTashkeel,
     )
 
     val textStyle = textStyleForLang(

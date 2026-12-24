@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -102,6 +105,7 @@ import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextPart
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
+import com.alfaazplus.sunnah.ui.utils.text.textStyle
 import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
 import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.viewModels.ConnectedHadithUi
@@ -124,6 +128,7 @@ fun ExplanationDetailScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExplanationDetailContent(
     explanationId: Int,
@@ -158,6 +163,7 @@ private fun ExplanationDetailContent(
     val hasTwoTabs = pages.size == 2
     val pagerState = rememberPagerState(pageCount = { pages.size.coerceAtLeast(1) })
     val scope = rememberCoroutineScope()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     val activePage = pages.getOrNull(pagerState.currentPage) ?: primary
     val shareText = remember(activePage) {
@@ -175,14 +181,17 @@ private fun ExplanationDetailContent(
     }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = colorScheme.surface,
         topBar = {
             AppBar(
                 title = stringResource(R.string.explanation),
                 shadowElevation = 0.dp,
+                scrollBehavior = scrollBehavior,
                 actions = {
                     if (shareText != null) {
                         val shareLabel = stringResource(R.string.explore_share_explanation)
+
                         SimpleTooltip(text = shareLabel) {
                             IconButton(onClick = {
                                 sharePlainText(
@@ -273,7 +282,10 @@ private fun ExplanationDetailContent(
                             val label = if (page.model.lang == "ar") {
                                 stringResource(R.string.explore_tab_arabic)
                             } else {
-                                resolveLanguageDisplayName(page.model.lang)
+                                resolveLanguageDisplayName(
+                                    langCode = page.model.lang,
+                                    displayLocale = LocalAppLocale.current.platformLocale,
+                                )
                             }
 
                             val selected = pagerState.currentPage == index
@@ -381,6 +393,8 @@ private fun ExplanationDetailPage(
     onOpenSource: (String) -> Unit,
 ) {
     val lang = content.model.lang
+    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+    val stripArabicTashkeel = lang == "ar" && !showTashkeel
     val direction = layoutDirectionForLang(lang)
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -442,12 +456,14 @@ private fun ExplanationDetailPage(
         content.parsedBlocks,
         bodyStyle,
         richTextColors,
+        stripArabicTashkeel,
     ) {
         buildHadithBlocksAnnotated(
             blocks = content.parsedBlocks,
             style = bodyStyle,
             colors = richTextColors,
             actions = hadithActions,
+            stripTashkeel = stripArabicTashkeel,
         )
     }
 
@@ -455,12 +471,14 @@ private fun ExplanationDetailPage(
         content.parsedExplanationParts,
         bodyStyle,
         richTextColors,
+        stripArabicTashkeel,
     ) {
         buildRichParagraphAnnotated(
             parts = content.parsedExplanationParts,
             style = bodyStyle,
             colors = richTextColors,
             actions = hadithActions,
+            stripTashkeel = stripArabicTashkeel,
         )
     }
 
@@ -468,6 +486,7 @@ private fun ExplanationDetailPage(
         content.parsedHintsParts,
         bodyStyle,
         richTextColors,
+        stripArabicTashkeel,
     ) {
         content.parsedHintsParts.map { parts ->
             buildRichParagraphAnnotated(
@@ -475,6 +494,7 @@ private fun ExplanationDetailPage(
                 style = bodyStyle,
                 colors = richTextColors,
                 actions = hadithActions,
+                stripTashkeel = stripArabicTashkeel,
             )
         }
     }
@@ -522,18 +542,32 @@ private fun ExplanationDetailPage(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     SelectionContainer {
-                        val headerTitleStyle = typography.titleLarge
+                        val baseTitleSize = typography.titleLarge.fontSize
+                        val headerTitleStyle = remember(
+                            lang,
+                            baseTitleSize,
+                            headerTitleFont,
+                        ) {
+                            val base = textStyle(
+                                langCode = lang,
+                                fontSize = baseTitleSize,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+
+                            if (headerTitleFont != null) base.copy(fontFamily = headerTitleFont) else base
+                        }
+
+                        val headerTitle = remember(content.model.title, stripArabicTashkeel) {
+                            if (stripArabicTashkeel) {
+                                StringUtils.stripArabicTashkeel(content.model.title)
+                            } else {
+                                content.model.title
+                            }
+                        }
 
                         Text(
-                            text = content.model.title,
-                            style = if (headerTitleFont != null) {
-                                headerTitleStyle.copy(
-                                    fontFamily = headerTitleFont,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            } else {
-                                headerTitleStyle.copy(fontWeight = FontWeight.SemiBold)
-                            },
+                            text = headerTitle,
+                            style = headerTitleStyle,
                             color = colorScheme.onSurface,
                             modifier = Modifier.semantics { heading() },
                         )
@@ -576,7 +610,7 @@ private fun ExplanationDetailPage(
 
                                 Text(
                                     text = metaText,
-                                    style = typography.bodySmall,
+                                    style = typography.bodyMedium,
                                 )
                             }
 
@@ -1084,6 +1118,7 @@ private fun buildHadithBlocksAnnotated(
     style: TextStyle,
     colors: HadithRichTextColors,
     actions: HadithActions,
+    stripTashkeel: Boolean,
 ): AnnotatedString = buildAnnotatedString {
     if (blocks.isEmpty()) return@buildAnnotatedString
 
@@ -1093,6 +1128,7 @@ private fun buildHadithBlocksAnnotated(
                 parts = parsed.parts,
                 colors = colors,
                 actions = actions,
+                stripTashkeel = stripTashkeel,
             )
 
             when (parsed.block.type) {
@@ -1105,7 +1141,7 @@ private fun buildHadithBlocksAnnotated(
                         append(partText)
                     }
 
-                    if (index < blocks.lastIndex) append("\n")
+                    if (index < blocks.lastIndex) append("\n\n")
                 }
 
                 HadithBlockType.MATN -> {
@@ -1133,6 +1169,7 @@ private fun buildRichParagraphAnnotated(
     style: TextStyle,
     colors: HadithRichTextColors,
     actions: HadithActions,
+    stripTashkeel: Boolean,
 ): AnnotatedString {
     if (parts.isEmpty()) return AnnotatedString("")
     return buildAnnotatedString {
@@ -1143,6 +1180,7 @@ private fun buildRichParagraphAnnotated(
                         parts = parts,
                         colors = colors,
                         actions = actions,
+                        stripTashkeel = stripTashkeel,
                     ),
                 )
             }

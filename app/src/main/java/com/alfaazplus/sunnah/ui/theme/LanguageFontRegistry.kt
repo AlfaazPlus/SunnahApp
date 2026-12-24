@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.api.models.FontMetricsMeta
 import com.alfaazplus.sunnah.api.models.ResourceManifest
 import com.alfaazplus.sunnah.api.models.ResourcePackTypes
 import java.util.Locale
@@ -134,6 +135,9 @@ object LanguageFontRegistry {
     private var resolvedRemoteFonts: Map<String, List<ResolvedFontFile>> = emptyMap()
 
     @Volatile
+    private var fontMetricsById: Map<String, FontMetricsMeta> = emptyMap()
+
+    @Volatile
     private var lastHit: CacheHit? = null
 
     private val familyCache = LruCache<String, FontFamily>(MAX_CACHED_FAMILIES)
@@ -158,6 +162,7 @@ object LanguageFontRegistry {
         if (manifest == null) {
             langToFontIds = emptyMap()
             resolvedRemoteFonts = emptyMap()
+            fontMetricsById = emptyMap()
             lastHit = null
             fontRevision++
             return
@@ -183,8 +188,15 @@ object LanguageFontRegistry {
             }
         }
 
+        val nextMetrics = HashMap<String, FontMetricsMeta>(manifest.assets.fonts.size)
+        for ((fontId, asset) in manifest.assets.fonts) {
+            val metrics = asset.metrics ?: continue
+            nextMetrics[fontId] = metrics
+        }
+
         langToFontIds = nextLangMap
         resolvedRemoteFonts = resolvedFonts
+        fontMetricsById = nextMetrics
         lastHit = null
         fontRevision++
     }
@@ -213,6 +225,48 @@ object LanguageFontRegistry {
     )
 
     /**
+     * Returns optional manifest [FontMetricsMeta] for the active installed remote font
+     * matching [langCode] and [role], or `null` when none is configured/installed.
+     */
+    fun getMetrics(langCode: String, role: FontRole): FontMetricsMeta? {
+        if (fontMetricsById.isEmpty()) return null
+
+        val normalized = normalizeLangCode(langCode)
+        val remoteIds = langToFontIds[normalized] ?: return null
+        val fontId = resolveInstalledRemoteFontId(remoteIds, role) ?: return null
+
+        return fontMetricsById[fontId]
+    }
+
+    private fun resolveInstalledRemoteFontId(
+        remoteIds: LangFontIds,
+        role: FontRole,
+    ): String? {
+        val primaryRemoteId = when (role) {
+            FontRole.TITLE_SERIF -> remoteIds.titleSerifFontId
+            FontRole.BODY_SERIF -> remoteIds.bodySerifFontId
+            FontRole.TITLE -> remoteIds.titleFontId
+            FontRole.BODY -> remoteIds.bodyFontId
+        }
+
+        if (primaryRemoteId != null && resolvedRemoteFonts.containsKey(primaryRemoteId)) {
+            return primaryRemoteId
+        }
+
+        val fallbackRemoteId = when (role) {
+            FontRole.TITLE_SERIF -> remoteIds.titleFontId
+            FontRole.BODY_SERIF -> remoteIds.bodyFontId
+            FontRole.TITLE, FontRole.BODY -> null
+        }
+
+        return if (fallbackRemoteId != null && fallbackRemoteId != primaryRemoteId && resolvedRemoteFonts.containsKey(fallbackRemoteId)) {
+            fallbackRemoteId
+        } else {
+            null
+        }
+    }
+
+    /**
      * Fast in-memory lookup for [langCode] and [role].
      * Performs zero disk I/O and avoids locking on consecutive calls for the same font.
      *
@@ -225,34 +279,12 @@ object LanguageFontRegistry {
 
         val remoteIds = langToFontIds[normalized]
         if (remoteIds != null) {
-            val primaryRemoteId = when (role) {
-                FontRole.TITLE_SERIF -> remoteIds.titleSerifFontId
-                FontRole.BODY_SERIF -> remoteIds.bodySerifFontId
-                FontRole.TITLE -> remoteIds.titleFontId
-                FontRole.BODY -> remoteIds.bodyFontId
-            }
-
-            if (primaryRemoteId != null) {
-                resolvedRemoteFonts[primaryRemoteId]?.let { variants ->
+            val resolvedId = resolveInstalledRemoteFontId(remoteIds, role)
+            if (resolvedId != null) {
+                resolvedRemoteFonts[resolvedId]?.let { variants ->
                     getOrLoadRemote(
-                        primaryRemoteId,
-                        variants
-                    )?.let { return it }
-                }
-            }
-
-            // If a serif variant was requested but missing/unavailable, fall back to the base remote font.
-            val fallbackRemoteId = when (role) {
-                FontRole.TITLE_SERIF -> remoteIds.titleFontId
-                FontRole.BODY_SERIF -> remoteIds.bodyFontId
-                FontRole.TITLE, FontRole.BODY -> null
-            }
-
-            if (fallbackRemoteId != null && fallbackRemoteId != primaryRemoteId) {
-                resolvedRemoteFonts[fallbackRemoteId]?.let { variants ->
-                    getOrLoadRemote(
-                        fallbackRemoteId,
-                        variants
+                        resolvedId,
+                        variants,
                     )?.let { return it }
                 }
             }

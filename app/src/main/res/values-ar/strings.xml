@@ -110,7 +110,7 @@
     <string name="install_from_github">التثبيت من GitHub</string>
     <string name="donate">تبرّع لنا</string>
 
-    <string name="hadith_layout">طريقة عرض الأحاديث</string>
+    <string name="reader_layout">طريقة عرض الأحاديث</string>
     <string name="hadith_layout_description">أفقي — التمرير يميناً ويساراً.\nعمودي — التمرير لأعلى وأسفل.</string>
 
     <string name="horizontal">أفقي</string>

@@ -125,6 +125,8 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.MAIN,
+// fixme
+//                startDestination = Routes.EXPLORE_CATEGORY.args(5),
 //                startDestination = Routes.EXPLANATION_DETAIL.arg(3410),
 //                startDestination = Routes.READER.args("ibnmajah_b4"),
 //                startDestination = Routes.RELATED_HADITHS.arg("ibnmajah_urn_1304610"),

@@ -110,7 +110,7 @@
     <string name="install_from_github">GitHub থেকে ইনস্টল</string>
     <string name="donate">আমাদের দান করুন</string>
 
-    <string name="hadith_layout">হাদীস দেখার ধরন</string>
+    <string name="reader_layout">হাদীস দেখার ধরন</string>
     <string name="hadith_layout_description">আড়াআড়ি — হাদীস বাম-ডানে স্ক্রল হবে।\nউল্লম্ব — হাদীস উপর-নিচে স্ক্রল হবে।</string>
 
     <string name="horizontal">আড়াআড়ি</string>

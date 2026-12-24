@@ -14,11 +14,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+@Composable
+fun rememberWavyStroke(width: Dp = 2.dp): Stroke {
+    val density = LocalDensity.current
+
+    return remember(density, width) {
+        Stroke(
+            width = with(density) { width.toPx() },
+            cap = StrokeCap.Round,
+        )
+    }
+}
 
 @Composable
 private fun LoaderIndicator(
