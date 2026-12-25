@@ -18,14 +18,11 @@ import androidx.room3.Index
     ],
     indices = [
         Index(value = ["hadith_id"], name = "idx_exp_hadith_links_hadith"),
-        Index(value = ["urn"], name = "idx_exp_hadith_links_urn"),
     ],
 )
 data class ExplanationHadithLinkEntity(
     @ColumnInfo(name = "explanation_id")
     val explanationId: Int,
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
-    @ColumnInfo(name = "urn")
-    val urn: Long?,
+    val hadithId: Int,
 )

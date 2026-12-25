@@ -3,7 +3,7 @@ package com.alfaazplus.sunnah.ui.models
 import java.util.Date
 
 data class HadithOfTheDayHolder(
-    val hadithId: String,
+    val hadithId: Int,
     val createdAt: Date,
 ) {
     override fun toString(): String {
@@ -18,8 +18,9 @@ data class HadithOfTheDayHolder(
             }
 
             try {
+                val parsedId = parts[0].toIntOrNull() ?: return null
                 val hotd = HadithOfTheDayHolder(
-                    hadithId = parts[0],
+                    hadithId = parsedId,
                     createdAt = Date(parts[1].toLong()),
                 )
 

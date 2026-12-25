@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.safeNavigate
@@ -60,15 +61,16 @@ private fun BookSearchItem(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val langStr = IdCodes.langString(item.langCode)
             NumberingCard(
                 numbering = ReaderItemsBuilder.buildNumbering(
                     item.collectionName,
                     item.book.number,
-                    item.langCode,
+                    langStr,
                 ),
             )
 
-            metadataLangCodes(item.langCode).forEach { langCode ->
+            metadataLangCodes(langStr).forEach { langCode ->
                 val title = when (langCode) {
                     "ar" -> item.titleAr
                     else -> item.title

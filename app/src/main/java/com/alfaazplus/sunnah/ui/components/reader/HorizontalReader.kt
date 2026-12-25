@@ -24,7 +24,7 @@ import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 
-fun resolveReaderItemIndex(items: List<ReaderLayoutItem>, hadithId: String?): Int? {
+fun resolveReaderItemIndex(items: List<ReaderLayoutItem>, hadithId: Int?): Int? {
     if (hadithId == null) {
         return 0
     }

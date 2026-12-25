@@ -5,6 +5,7 @@ import androidx.room3.Embedded
 import androidx.room3.Relation
 import com.alfaazplus.sunnah.db.entities.v2.BookEntity
 import com.alfaazplus.sunnah.db.entities.v2.BookTranslationEntity
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 
 data class BookWithTranslation(
     @Embedded
@@ -19,7 +20,8 @@ data class BookWithTranslation(
     val hadithCount: Int? = null,
 ) {
     fun getTranslation(langCode: String): BookTranslationEntity? {
-        return translations.firstOrNull { it.lang == langCode }
+        val code = IdCodes.langCode(langCode)
+        return translations.firstOrNull { it.lang == code }
     }
 
     fun getTitle(langCode: String): String? {

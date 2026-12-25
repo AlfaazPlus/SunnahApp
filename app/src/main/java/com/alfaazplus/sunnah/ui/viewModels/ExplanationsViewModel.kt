@@ -9,7 +9,6 @@ import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.ExplanationSearchResult
 import com.alfaazplus.sunnah.repository.hadith.SearchRepository
 import com.alfaazplus.sunnah.ui.components.explore.formatExplanationShareText
-import com.alfaazplus.sunnah.ui.components.explore.parseExplanationBlocks
 import com.alfaazplus.sunnah.ui.components.explore.parseExplanationHints
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
@@ -138,7 +137,7 @@ class ExplanationsViewModel @Inject constructor(
             formatExplanationShareText(
                 title = model.title,
                 attribution = model.attribution,
-                blocks = parseExplanationBlocks(model.blocksJson),
+                blocks = model.blocks,
                 explanation = model.explanation,
                 hints = parseExplanationHints(model.hintsJson),
                 explanationId = model.id,

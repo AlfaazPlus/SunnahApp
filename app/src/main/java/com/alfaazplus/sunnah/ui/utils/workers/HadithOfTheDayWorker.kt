@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.helpers.HadithHelper
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.activities.MainActivity
@@ -46,7 +47,8 @@ class HadithOfTheDayWorker @AssistedInject constructor(
     private fun sendNotification(hotd: HadithOfTheDay, translationLangCode: String) {
         val notificationId = 10
         val context = applicationContext
-        val blocks = hotd.hwc.contents.firstOrNull { it.lang == translationLangCode }?.blocks ?: return
+        val langId = IdCodes.langCode(translationLangCode)
+        val blocks = hotd.hwc.contents.firstOrNull { it.lang == langId }?.blocks ?: return
 
         val manager = ContextCompat.getSystemService(
             context, NotificationManager::class.java

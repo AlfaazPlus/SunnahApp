@@ -43,7 +43,7 @@ fun HadithSearchItemMenu(
         .isBookmarked(item.hadithId)
         .collectAsState()
 
-    var addToCollectionRequest by remember { mutableStateOf<String?>(null) }
+    var addToCollectionRequest by remember { mutableStateOf<Int?>(null) }
     var bookmarkViewerData by remember { mutableStateOf<BookmarkViewerData?>(null) }
 
     val scope = rememberCoroutineScope()

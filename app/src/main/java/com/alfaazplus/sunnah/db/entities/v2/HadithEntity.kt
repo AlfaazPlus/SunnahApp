@@ -37,29 +37,27 @@ import kotlinx.serialization.Transient
         Index(value = ["book_id"]),
         Index(value = ["chapter_id"]),
         Index(value = ["number"]),
-        Index(
-            value = ["urn"], unique = true
-        ),
     ],
 )
 data class HadithEntity(
     /**
-     * Global unique id
+     * Canonical hadith URN (unique positive int32 across all corpora).
      */
     @PrimaryKey
     @ColumnInfo(name = "id")
-    val id: String,
-    @ColumnInfo(name = "urn")
-    val urn: Long?,
+    val id: Int,
     @ColumnInfo(name = "collection_id")
-    val collectionId: String,
+    val collectionId: Int,
     @ColumnInfo(name = "book_id")
-    val bookId: String,
+    val bookId: Int,
     @ColumnInfo(name = "chapter_id")
-    val chapterId: String?,
+    val chapterId: Int?,
     @ColumnInfo(name = "number")
     val number: String?,
-)
+) {
+    @get:Ignore
+    val urn: Long get() = id.toLong()
+}
 
 enum class HadithBlockType(val type: String) {
     NARRATOR("narrator"),
@@ -96,20 +94,33 @@ data class HadithBlock(
             childColumns = ["hadith_id"],
         ),
     ],
-    indices = [
-        Index(value = ["lang"]),
-    ],
 )
 data class HadithContentEntity(
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "lang")
-    val lang: String,
-    @ColumnInfo(name = "blocks_json")
-    val blocksJson: String,
+    val lang: Int,
+    @ColumnInfo(name = "blocks")
+    val blocksBlob: ByteArray,
 ) {
     @get:Ignore
     val blocks: List<HadithBlock> by lazy {
-        JsonHelper.json.decodeFromString(blocksJson)
+        HadithBlocksCodec.decode(blocksBlob)
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is HadithContentEntity) return false
+
+        return hadithId == other.hadithId &&
+            lang == other.lang &&
+            blocksBlob.contentEquals(other.blocksBlob)
+    }
+
+    override fun hashCode(): Int {
+        var result = hadithId
+        result = 31 * result + lang
+        result = 31 * result + blocksBlob.contentHashCode()
+        return result
     }
 }

@@ -188,7 +188,7 @@ private fun CollectionsSection(
                             draft.copy(
                             selectedCollections = if (allSelected) emptySet()
                         else available
-                            .map { it.collection.id }
+                            .map { it.collection.id.toString() }
                             .toSet()))
                     },
                 ) {
@@ -205,7 +205,7 @@ private fun CollectionsSection(
 
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             for (option in available) {
-                val collectionId = option.collection.id
+                val collectionId = option.collection.id.toString()
                 val checked = effectiveSelected.contains(collectionId)
 
                 CheckboxItem(
@@ -219,7 +219,7 @@ private fun CollectionsSection(
                                 if (checked) remove(collectionId) else add(collectionId)
                             }
 
-                        onChange(draft.copy(selectedCollections = next.toSet()))
+                        onChange(draft.copy(selectedCollections = next.map { it.toString() }.toSet()))
                     },
                 )
             }

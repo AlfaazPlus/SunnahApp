@@ -25,7 +25,7 @@ private const val REFERENCE_HADITH_CHUNK_SIZE = 24
 private const val SQLITE_IN_CHUNK_SIZE = 900
 
 data class ReferenceCollectionChip(
-    val collectionId: String,
+    val collectionId: Int,
     val title: String,
 )
 
@@ -49,7 +49,7 @@ data class ReferenceUiState(
     val isLoadingFirstChunk: Boolean = true,
     val isLoadingMore: Boolean = false,
     val hasMoreChunks: Boolean = false,
-    val selectedCollectionId: String? = null,
+    val selectedCollectionId: Int? = null,
     val collectionChips: List<ReferenceCollectionChip> = emptyList(),
     val filteredCount: Int = 0,
     val isMissingModel: Boolean = false,
@@ -68,7 +68,7 @@ class ReferenceViewModel @Inject constructor(
     private var boundRefKey: String? = null
     private var refModel: ReferenceHadithModel? = null
     private var allMetas: List<HadithRefMeta> = emptyList()
-    private var filteredIds: List<String> = emptyList()
+    private var filteredIds: List<Int> = emptyList()
     private var loadedOffset: Int = 0
     private var activeRenderKey: ReferenceRenderKey? = null
     private var activeParams: TextBuilderParams? = null
@@ -128,7 +128,7 @@ class ReferenceViewModel @Inject constructor(
         }
     }
 
-    fun selectCollection(collectionId: String?) {
+    fun selectCollection(collectionId: Int?) {
         val current = _uiState.value.selectedCollectionId
         if (current == collectionId) return
 
@@ -153,7 +153,7 @@ class ReferenceViewModel @Inject constructor(
         }
     }
 
-    private fun resetFilteredList(collectionId: String?) {
+    private fun resetFilteredList(collectionId: Int?) {
         filteredIds = if (collectionId == null) {
             allMetas.map { it.hadithId }
         } else {
@@ -234,8 +234,8 @@ class ReferenceViewModel @Inject constructor(
         langCode: String,
     ): Pair<List<HadithRefMeta>, List<ReferenceCollectionChip>> {
         val metas = ArrayList<HadithRefMeta>()
-        val seenIds = HashSet<String>()
-        val collectionOrder = LinkedHashSet<String>()
+        val seenIds = HashSet<Int>()
+        val collectionOrder = LinkedHashSet<Int>()
 
         fun addUnique(resolved: List<HadithRefMeta>) {
             for (meta in resolved) {
@@ -264,7 +264,7 @@ class ReferenceViewModel @Inject constructor(
         val chips = collectionOrder.map { id ->
             ReferenceCollectionChip(
                 collectionId = id,
-                title = collectionNames[id].orEmpty().ifBlank { id },
+                title = collectionNames[id].orEmpty().ifBlank { id.toString() },
             )
         }
 
@@ -277,7 +277,7 @@ class ReferenceViewModel @Inject constructor(
                 if (source.urns.isEmpty()) return emptyList()
                 val byUrn = HashMap<Long, HadithRefMeta>(source.urns.size)
                 for (chunk in source.urns.chunked(SQLITE_IN_CHUNK_SIZE)) {
-                    for (row in hadithRepository.dao.getHadithRefMetaByUrns(chunk)) {
+                    for (row in hadithRepository.dao.getHadithRefMetaByUrns(chunk.map { it.toInt() })) {
                         byUrn[row.urn] = row
                     }
                 }
@@ -286,13 +286,15 @@ class ReferenceViewModel @Inject constructor(
 
             is ReferenceHadithSource.HadithIds -> {
                 if (source.ids.isEmpty()) return emptyList()
-                val byId = HashMap<String, HadithRefMeta>(source.ids.size)
-                for (chunk in source.ids.chunked(SQLITE_IN_CHUNK_SIZE)) {
+                val intIds = source.ids.mapNotNull { it.toIntOrNull() }
+                if (intIds.isEmpty()) return emptyList()
+                val byId = HashMap<Int, HadithRefMeta>(intIds.size)
+                for (chunk in intIds.chunked(SQLITE_IN_CHUNK_SIZE)) {
                     for (row in hadithRepository.dao.getHadithRefMetaByIds(chunk)) {
                         byId[row.hadithId] = row
                     }
                 }
-                source.ids.mapNotNull(byId::get)
+                intIds.mapNotNull(byId::get)
             }
         }
     }

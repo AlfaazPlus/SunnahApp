@@ -43,7 +43,7 @@ data class HadithReferenceEntity(
     @ColumnInfo(name = "id")
     val id: Int = 0,
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "type")
     val type: HadithReferenceType,
     @ColumnInfo(name = "value")
@@ -72,9 +72,9 @@ data class HadithReferenceEntity(
 )
 data class HadithRelatedEntity(
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "related_hadith_id")
-    val relatedHadithId: String,
+    val relatedHadithId: Int,
 )
 
 enum class HadithGradeType(val type: String) {
@@ -208,18 +208,17 @@ fun Set<HadithGradeCategory>.toQueryArgs(): GradeFilterArgs {
     indices = [
         Index(value = ["hadith_id"]),
         Index(value = ["grade_id"]),
-        Index(value = ["lang"]),
     ],
 )
 data class HadithGradeEntity(
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "grade_id")
     val gradeType: HadithGradeType,
     @ColumnInfo(name = "label")
     val label: String,
     @ColumnInfo(name = "lang")
-    val lang: String = "en",
+    val lang: Int = IdCodes.LANG_EN,
 )
 
 @Entity(
@@ -238,9 +237,9 @@ data class HadithGradeEntity(
 )
 data class HadithNarratorEntity(
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "source")
-    val source: String,
+    val source: Int,
     @ColumnInfo(name = "narrator_id")
     val narratorId: Int,
     @ColumnInfo(name = "position")

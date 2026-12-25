@@ -17,10 +17,10 @@ data class SearchContentEntity(
     val id: Long = 0L,
 
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
 
     @ColumnInfo(name = "collection_id")
-    val collectionId: String,
+    val collectionId: Int,
 
     @ColumnInfo(name = "langCode")
     val langCode: String,

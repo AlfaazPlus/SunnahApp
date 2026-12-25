@@ -17,15 +17,23 @@ enum class CollectionType(val type: String) {
 }
 
 @Entity(
-    tableName = "collections"
+    tableName = "collections",
+    indices = [
+        Index(value = ["key"], unique = true),
+    ],
 )
 data class CollectionEntity(
     /**
-     * Global unique id
+     * Global unique collection id.
      */
     @PrimaryKey
     @ColumnInfo(name = "id")
-    val id: String,
+    val id: Int,
+    /**
+     * Stable string key (e.g. "bukhari", "muslim") for icons, assets, and deep links.
+     */
+    @ColumnInfo(name = "key")
+    val key: String,
     @ColumnInfo(name = "type")
     val type: CollectionType,
     @ColumnInfo(name = "has_volumes")
@@ -50,15 +58,12 @@ data class CollectionEntity(
             childColumns = ["collection_id"],
         ),
     ],
-    indices = [
-        Index(value = ["lang"]),
-    ],
 )
 data class CollectionTranslationEntity(
     @ColumnInfo(name = "collection_id")
-    val collectionId: String,
+    val collectionId: Int,
     @ColumnInfo(name = "lang")
-    val lang: String,
+    val lang: Int,
     @ColumnInfo(name = "title")
     val title: String?,
     @ColumnInfo(name = "intro")

@@ -5,6 +5,7 @@ import androidx.room3.Ignore
 import androidx.room3.Relation
 import com.alfaazplus.sunnah.db.entities.v2.CollectionEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionTranslationEntity
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 
 data class CollectionWithTranslation(
     @Embedded
@@ -19,7 +20,8 @@ data class CollectionWithTranslation(
     var isDownloaded = true
 
     fun getTranslation(langCode: String): CollectionTranslationEntity? {
-        return translations.firstOrNull { it.lang == langCode }
+        val code = IdCodes.langCode(langCode)
+        return translations.firstOrNull { it.lang == code }
     }
 
 

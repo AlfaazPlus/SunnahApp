@@ -17,6 +17,7 @@ import com.alfaazplus.sunnah.db.entities.v2.ChapterTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionType
+import com.alfaazplus.sunnah.db.entities.v2.HadithBlocksCodec
 import com.alfaazplus.sunnah.db.entities.v2.HadithContentEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeEntity
@@ -25,6 +26,7 @@ import com.alfaazplus.sunnah.db.entities.v2.HadithNarratorEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithReferenceEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithReferenceType
 import com.alfaazplus.sunnah.db.entities.v2.HadithRelatedEntity
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.deliverable.v2.BundleEnvelope
 import com.alfaazplus.sunnah.deliverable.v2.BundleHeader
 import kotlinx.coroutines.Dispatchers
@@ -166,7 +168,7 @@ suspend fun HadithDatabase.importBundleStream(
         explanationsLangToClear = expectedLang,
         batchConfig = batchConfig,
         pipelineCapacity = pipelineCapacity,
-        onHeaderValidated = { importDao.deleteTranslationData(expectedLang) },
+        onHeaderValidated = { importDao.deleteTranslationData(IdCodes.langCode(expectedLang)) },
     )
 }
 
@@ -183,8 +185,10 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
     val startTime = System.currentTimeMillis()
     val dao = explanationsDao
     var header: BundleHeader? = null
+    val blocksEncoder = HadithBlocksCodec.Encoder()
 
-    forEachEnvelope(stream, pipelineCapacity) { envelope ->
+    try {
+        forEachEnvelope(stream, pipelineCapacity) { envelope ->
         if (header == null) {
             if (envelope.chunkCase != BundleEnvelope.ChunkCase.HEADER) {
                 throw BundleImportException(
@@ -251,7 +255,6 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
                     ExplanationHadithLinkEntity(
                         explanationId = row.explanationId,
                         hadithId = row.hadithId,
-                        urn = if (row.hasUrn()) row.urn else null,
                     )
                 }
             }
@@ -264,7 +267,7 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
                 ) { row ->
                     ExplanationCategoryTranslationEntity(
                         categoryId = row.categoryId,
-                        lang = row.lang,
+                        lang = IdCodes.langString(row.lang),
                         title = row.title,
                     )
                 }
@@ -278,9 +281,9 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
                 ) { row ->
                     ExplanationTranslationEntity(
                         explanationId = row.explanationId,
-                        lang = row.lang,
+                        lang = IdCodes.langString(row.lang),
                         title = row.title,
-                        blocksJson = row.blocksJson,
+                        blocksBlob = blocksEncoder.encodeBinary(row.blocks.toByteArray()),
                         explanation = row.explanation,
                         hintsJson = row.hintsJson,
                         gradeLabel = row.gradeLabel,
@@ -293,6 +296,9 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
                 Logger.d("BundleStreamImporter: skipping chunk ${envelope.chunkCase} (corpus=explanations)")
             }
         }
+        }
+    } finally {
+        blocksEncoder.close()
     }
 
     val validHeader = header ?: throw BundleImportException(
@@ -322,17 +328,21 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
  */
 suspend fun HadithDatabase.importCorpusStream(
     stream: InputStream,
-    collectionId: String,
+    collectionKey: String,
     batchConfig: BundleBatchConfig = DeviceProfile.DEFAULT_BATCHES,
     pipelineCapacity: Int = 0,
 ): BundleStreamMetadata {
     return importEnvelopeStream(
         stream = stream,
-        label = "corpus=$collectionId",
+        label = "corpus=$collectionKey",
         allowBaseTables = true,
         batchConfig = batchConfig,
         pipelineCapacity = pipelineCapacity,
-        onHeaderValidated = { importDao.deleteCollectionData(collectionId) },
+        onHeaderValidated = {
+            importDao.getCollectionIdByKey(collectionKey)?.let { id ->
+                importDao.deleteCollectionData(id)
+            }
+        },
     )
 }
 
@@ -355,9 +365,11 @@ private suspend fun HadithDatabase.importEnvelopeStream(
     var skippedExplanationCategories = 0
     var skippedExplanations = 0
     var header: BundleHeader? = null
-    val hadithIds = if (allowBaseTables) HashSet<String>() else null
+    val hadithIds = if (allowBaseTables) HashSet<Int>() else null
+    val blocksEncoder = HadithBlocksCodec.Encoder()
 
-    forEachEnvelope(stream, pipelineCapacity) { envelope ->
+    try {
+        forEachEnvelope(stream, pipelineCapacity) { envelope ->
         if (header == null) {
             if (envelope.chunkCase != BundleEnvelope.ChunkCase.HEADER) {
                 throw BundleImportException(
@@ -382,6 +394,7 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                 ) { row ->
                     CollectionEntity(
                         id = row.id,
+                        key = row.key,
                         type = CollectionType.fromType(row.type),
                         sortOrder = row.sortOrder,
                         hasVolumes = row.hasVolumes,
@@ -430,10 +443,9 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                     hadithIds?.add(row.id)
                     HadithEntity(
                         id = row.id,
-                        urn = if (row.hasUrn()) row.urn else null,
                         collectionId = row.collectionId,
                         bookId = row.bookId,
-                        chapterId = if (row.hasChapterId()) row.chapterId.nullIfBlank() else null,
+                        chapterId = if (row.hasChapterId()) row.chapterId else null,
                         number = row.number.nullIfBlank(),
                     )
                 }
@@ -496,7 +508,7 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                     HadithContentEntity(
                         hadithId = row.hadithId,
                         lang = row.lang,
-                        blocksJson = row.blocksJson,
+                        blocksBlob = blocksEncoder.encodeBinary(row.blocks.toByteArray()),
                     )
                 }
             }
@@ -561,7 +573,7 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                 ) { row ->
                     HadithNarratorEntity(
                         hadithId = row.hadithId,
-                        source = row.source,
+                        source = row.sourceValue,
                         narratorId = row.narratorId,
                         position = row.position,
                     )
@@ -595,7 +607,7 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                             } else {
                                 ExplanationCategoryTranslationEntity(
                                     categoryId = row.categoryId,
-                                    lang = row.lang,
+                                    lang = IdCodes.langString(row.lang),
                                     title = row.title,
                                 )
                             }
@@ -631,9 +643,9 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                             } else {
                                 ExplanationTranslationEntity(
                                     explanationId = row.explanationId,
-                                    lang = row.lang,
+                                    lang = IdCodes.langString(row.lang),
                                     title = row.title,
-                                    blocksJson = row.blocksJson,
+                                    blocksBlob = blocksEncoder.encodeBinary(row.blocks.toByteArray()),
                                     explanation = row.explanation,
                                     hintsJson = row.hintsJson,
                                     gradeLabel = row.gradeLabel,
@@ -662,6 +674,9 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                 Logger.d("BundleStreamImporter: skipping unknown chunk ($label)")
             }
         }
+        }
+    } finally {
+        blocksEncoder.close()
     }
 
     if (skippedExplanationCategories > 0 || skippedExplanations > 0) {

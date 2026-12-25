@@ -63,7 +63,7 @@ object DatabaseHelper {
                         openPossiblyGzipped(rawStream, deviceProfile.gzipBufferBytes).use { stream ->
                             database.importCorpusStream(
                                 stream = stream,
-                                collectionId = collectionId,
+                                collectionKey = collectionId,
                                 batchConfig = deviceProfile.importBatches,
                                 pipelineCapacity = deviceProfile.importPipelineCapacity,
                             )
@@ -79,6 +79,7 @@ object DatabaseHelper {
         }
 
         if (importedAny) {
+            database.checkpointAndOptimize("sunnahapp_db:assets")
             AppPreferences.setAssetHadithsImportedVersion(HadithHelper.PREBUILT_HADITHS_VERSION)
             Logger.d("Hadith v2 streaming corpus import finished in ${System.currentTimeMillis() - startTime} ms")
         } else {
@@ -115,6 +116,7 @@ object DatabaseHelper {
                         )
                     }
                 }
+                explanationsDatabase.checkpointAndOptimize("explanations_db:assets")
                 AppPreferences.setAssetExplanationsImportedVersion(HadithHelper.PREBUILT_EXPLANATIONS_VERSION)
                 Logger.d("Explanations v2 corpus import finished in ${System.currentTimeMillis() - startTime} ms (tier=${deviceProfile.tier})")
             } catch (e: Exception) {

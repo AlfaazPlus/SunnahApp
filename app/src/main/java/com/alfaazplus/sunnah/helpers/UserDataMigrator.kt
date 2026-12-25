@@ -155,7 +155,7 @@ object UserDataMigrator {
         legacyHadithDao: HadithDaoLegacy,
         hadithDaoV2: HadithDao,
         stats: MigrationStats,
-    ): Map<String, String> {
+    ): Map<String, Int> {
         if (refs.isEmpty()) return emptyMap()
 
         val neededKeys = refs.associateBy { it.cacheKey() }
@@ -180,9 +180,10 @@ object UserDataMigrator {
 
         val uniqueUrns = urnByRefKey.values
             .filter { it > 0 }
+            .map { it.toInt() }
             .toSet()
 
-        val hadithIdByUrn = HashMap<Long, String>(uniqueUrns.size)
+        val hadithIdByUrn = HashMap<Long, Int>(uniqueUrns.size)
 
         for (chunk in uniqueUrns.chunked(URN_LOOKUP_CHUNK_SIZE)) {
             for (row in hadithDaoV2.getHadithIdsByUrns(chunk)) {
@@ -190,11 +191,11 @@ object UserDataMigrator {
             }
         }
 
-        val hadithIdByRefKey = HashMap<String, String>(urnByRefKey.size)
-        for ((key, urn) in urnByRefKey) {
+        val hadithIdByRefKey = HashMap<String, Int>(urnByRefKey.size)
+        for ([key, urn] in urnByRefKey) {
             val hadithId = hadithIdByUrn[urn]
 
-            if (hadithId.isNullOrBlank()) {
+            if (hadithId == null) {
                 stats.missingV2HadithId++
                 continue
             }
@@ -233,7 +234,7 @@ object UserDataMigrator {
     private suspend fun migrateCollectionItems(
         legacyItems: List<UserCollectionItemLegacy>,
         collectionIdMap: Map<Long, Long>,
-        hadithIdByRefKey: Map<String, String>,
+        hadithIdByRefKey: Map<String, Int>,
         userDaoV2: UserDataDao,
         stats: MigrationStats,
     ) {
@@ -270,11 +271,11 @@ object UserDataMigrator {
 
     private suspend fun migrateBookmarks(
         legacyBookmarks: List<UserBookmarkLegacy>,
-        hadithIdByRefKey: Map<String, String>,
+        hadithIdByRefKey: Map<String, Int>,
         userDaoV2: UserDataDao,
         stats: MigrationStats,
     ) {
-        val seenHadithIds = HashSet<String>(legacyBookmarks.size)
+        val seenHadithIds = HashSet<Int>(legacyBookmarks.size)
         val v2Bookmarks = ArrayList<UserBookmark>(legacyBookmarks.size)
 
         for (bookmark in legacyBookmarks) {
@@ -313,7 +314,7 @@ object UserDataMigrator {
 
     private suspend fun migrateReadHistory(
         legacyHistory: List<ReadHistoryLegacy>,
-        hadithIdByRefKey: Map<String, String>,
+        hadithIdByRefKey: Map<String, Int>,
         userDaoV2: UserDataDao,
         stats: MigrationStats,
     ) {

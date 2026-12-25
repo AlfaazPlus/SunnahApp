@@ -32,33 +32,27 @@ interface SearchIndexDao {
     @Query("SELECT fingerprint FROM search_index_meta WHERE `key` = :key")
     suspend fun getFingerprint(key: String): String?
 
-    @Query("DELETE FROM search_fts WHERE rowid IN (SELECT id FROM search_content WHERE langCode = :langCode)")
-    suspend fun deleteFtsForLang(langCode: String)
-
     @Query("DELETE FROM search_content WHERE langCode = :langCode")
     suspend fun deleteContentForLang(langCode: String)
 
     @Query("DELETE FROM search_index_meta WHERE `key` = :key")
     suspend fun deleteMeta(key: String)
 
-    @Query("INSERT INTO search_fts(search_fts) VALUES('rebuild')")
-    suspend fun rebuildFtsIndex()
+    @Query("INSERT INTO search_fts(search_fts) VALUES('optimize')")
+    suspend fun optimizeFtsIndex()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExplanationContent(entities: List<ExplanationSearchContentEntity>)
 
-    @Query("DELETE FROM explanation_search_fts WHERE rowid IN (SELECT id FROM explanation_search_content WHERE lang = :langCode)")
-    suspend fun deleteExplanationFtsForLang(langCode: String)
-
     @Query("DELETE FROM explanation_search_content WHERE lang = :langCode")
     suspend fun deleteExplanationContentForLang(langCode: String)
 
-    @Query("INSERT INTO explanation_search_fts(explanation_search_fts) VALUES('rebuild')")
-    suspend fun rebuildExplanationFtsIndex()
+    @Query("INSERT INTO explanation_search_fts(explanation_search_fts) VALUES('optimize')")
+    suspend fun optimizeExplanationFtsIndex()
 
     @Transaction
     suspend fun removeExplanationLang(langCode: String) {
-        deleteExplanationFtsForLang(langCode)
+        // Room's FTS5 content-sync BEFORE DELETE trigger handles explanation_search_fts automatically.
         deleteExplanationContentForLang(langCode)
         deleteMeta(explanationMetaKey(langCode))
     }
@@ -135,7 +129,7 @@ interface SearchIndexDao {
 
     @Transaction
     suspend fun removeLang(langCode: String) {
-        deleteFtsForLang(langCode)
+        // Room's FTS5 content-sync BEFORE DELETE trigger handles search_fts automatically.
         deleteContentForLang(langCode)
         deleteMeta(metaKey(langCode))
     }
@@ -155,7 +149,7 @@ interface SearchIndexDao {
     )
     suspend fun countHadithMatches(
         matchQuery: String,
-        collectionIds: List<String>,
+        collectionIds: List<Int>,
         collectionCount: Int,
     ): Int
 
@@ -197,7 +191,7 @@ interface SearchIndexDao {
     )
     suspend fun searchHadithMatches(
         matchQuery: String,
-        collectionIds: List<String>,
+        collectionIds: List<Int>,
         collectionCount: Int,
         displayLangCode: String,
         limit: Int,

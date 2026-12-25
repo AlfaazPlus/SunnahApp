@@ -56,7 +56,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToCollectionSheet(
-    hadithId: String?,
+    hadithId: Int?,
     onClose: () -> Unit,
 ) {
     var showCreateCollectionSheet by remember { mutableStateOf(false) }
@@ -123,7 +123,7 @@ fun AddToCollectionSheet(
 
 @Composable
 private fun Content(
-    hadithId: String,
+    hadithId: Int,
     onClose: () -> Unit,
     onCreateCollection: () -> Unit,
     viewModel: UserDataViewModel = hiltViewModel(),

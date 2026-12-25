@@ -119,6 +119,10 @@ class HadithSetupViewModel @Inject constructor(
                 pendingTranslationApplied = SPAppActions.getPendingHadithTranslation(context).isNullOrBlank()
             }
 
+            if (needsHadithImport) {
+                redownloadSelectedTranslationIfNeeded(context)
+            }
+
             SearchIndexScheduler.scheduleSearchIndexIfNeeded(
                 context,
                 AppPreferences.getAssetHadithsImportedVersion(),
@@ -180,6 +184,42 @@ class HadithSetupViewModel @Inject constructor(
                 Logger.d("Onboarding translation download failed for $pendingId: $status")
                 ReaderPreferences.setHadithTranslation(TranslationUtils.DEFAULT_TRANSLATION.langCode)
                 SPAppActions.clearPendingHadithTranslation(context)
+            }
+        } finally {
+            _isSettingUp.value = false
+            _setupOverlay.value = null
+        }
+    }
+
+    private suspend fun redownloadSelectedTranslationIfNeeded(context: Context) {
+        val selected = ReaderPreferences.getHadithTranslation()
+        if (selected.isBlank() || TranslationUtils.isBuiltInTranslation(selected)) return
+
+        val isAvailable = TranslationUtils.getAvailableTranslations().any {
+            it.id == selected && !it.isComingSoon
+        }
+        if (!isAvailable || !NetworkStateMonitor.isNetworkConnected(context)) return
+
+        _setupOverlay.value = SetupOverlayState(
+            messageRes = R.string.downloadingTranslationProgress,
+            progress = 0,
+        )
+        _isSettingUp.value = true
+
+        try {
+            val status = TranslationDownloadManager.awaitDownload(
+                context = context,
+                translationId = selected,
+                onProgress = { progress ->
+                    _setupOverlay.value = SetupOverlayState(
+                        messageRes = R.string.downloadingTranslationProgress,
+                        progress = progress,
+                    )
+                },
+            )
+
+            if (status !is ResourceDownloadStatus.Completed) {
+                Logger.d("Skipped failed selected translation restore '$selected': $status")
             }
         } finally {
             _isSettingUp.value = false

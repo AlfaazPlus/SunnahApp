@@ -90,7 +90,10 @@ open class SearchViewModel @Inject constructor(
         .flatMapLatest { (filters, query, langCode) ->
             searchRepo.searchHadiths(
                 query,
-                collectionIds = filters.selectedCollections?.takeIf { it.isNotEmpty() },
+                collectionIds = filters.selectedCollections
+                    ?.mapNotNull { it.toIntOrNull() }
+                    ?.toSet()
+                    ?.takeIf { it.isNotEmpty() },
                 matchingStrategy = filters.matchingStrategy,
                 primaryColor,
                 langCode,
@@ -116,7 +119,10 @@ open class SearchViewModel @Inject constructor(
         .flatMapLatest { (filters, query, langCode) ->
             searchRepo.searchBooks(
                 query,
-                collectionIds = filters.selectedCollections?.takeIf { it.isNotEmpty() },
+                collectionIds = filters.selectedCollections
+                    ?.mapNotNull { it.toIntOrNull() }
+                    ?.toSet()
+                    ?.takeIf { it.isNotEmpty() },
                 langCode,
             )
         }

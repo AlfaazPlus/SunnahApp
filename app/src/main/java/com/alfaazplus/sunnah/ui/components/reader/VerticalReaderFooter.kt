@@ -34,7 +34,7 @@ import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 import kotlinx.coroutines.launch
 
 
-private fun getPreviousBook(books: List<BookWithTranslation>, currentBookId: String?): BookWithTranslation? {
+private fun getPreviousBook(books: List<BookWithTranslation>, currentBookId: Int?): BookWithTranslation? {
     val currentIndex = books.indexOfFirst { it.book.id == currentBookId }
     val previousIndex = currentIndex - 1
 
@@ -43,7 +43,7 @@ private fun getPreviousBook(books: List<BookWithTranslation>, currentBookId: Str
     return books[previousIndex]
 }
 
-private fun getNextBook(books: List<BookWithTranslation>, currentBookId: String?): BookWithTranslation? {
+private fun getNextBook(books: List<BookWithTranslation>, currentBookId: Int?): BookWithTranslation? {
     val currentIndex = books.indexOfFirst { it.book.id == currentBookId }
     val nextIndex = currentIndex + 1
 

@@ -158,10 +158,11 @@ private fun RelatedHadithsContent(
     ) {
         val params = textBuilderParams ?: return@produceState
         value = withContext(Dispatchers.IO) {
-            val relatedIds = appVm.repo.dao.getRelatedHadithIds(hadithId)
+            val parsedHadithId = hadithId.toIntOrNull() ?: return@withContext null
+            val relatedIds = appVm.repo.dao.getRelatedHadithIds(parsedHadithId)
             val ids = buildList(relatedIds.size + 1) {
-                add(hadithId)
-                relatedIds.filterTo(this) { it != hadithId }
+                add(parsedHadithId)
+                relatedIds.filterTo(this) { it != parsedHadithId }
             }
             val items = ReaderItemsBuilder.buildQuickReferenceItems(
                 appVm.repo,
@@ -169,9 +170,9 @@ private fun RelatedHadithsContent(
                 params
             )
             val itemsById = items.associateBy { it.hadithId }
-            val narrators = appVm.repo.getNarratorsOfHadith(hadithId)
+            val narrators = appVm.repo.getNarratorsOfHadith(parsedHadithId)
             RelatedHadithsData(
-                target = itemsById[hadithId],
+                target = itemsById[parsedHadithId],
                 related = ids
                     .drop(1)
                     .mapNotNull(itemsById::get),

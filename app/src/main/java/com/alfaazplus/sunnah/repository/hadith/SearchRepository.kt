@@ -23,9 +23,11 @@ import com.alfaazplus.sunnah.db.entities.search.SearchContentEntity
 import com.alfaazplus.sunnah.db.entities.search.SearchIndexMetaEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.db.entities.v2.HadithBlocksCodec
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.PagingProfile
 import com.alfaazplus.sunnah.helpers.SearchIndexConfig
+import com.alfaazplus.sunnah.helpers.checkpointAndOptimize
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.ui.search.HadithSearchResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchRow
@@ -61,16 +63,23 @@ class SearchRepository(
     suspend fun buildIndexForLangIfNeeded(langCode: String, rebuildFts: Boolean = true): Boolean {
         val fingerprint = hadithRepo.getSearchIndexFingerprint(langCode)
         var updated = false
+
         if (dao.getFingerprint(SearchIndexDao.metaKey(langCode)) != fingerprint) {
             buildIndexForLang(langCode, fingerprint)
+
             if (rebuildFts) {
-                dao.rebuildFtsIndex()
+                dao.optimizeFtsIndex()
             }
+
             updated = true
         }
 
         if (buildExplanationIndexForLangIfNeeded(langCode, rebuildFts = rebuildFts)) {
             updated = true
+        }
+
+        if (updated && rebuildFts) {
+            database.checkpointAndOptimize("search_index:$langCode")
         }
 
         return updated
@@ -92,7 +101,7 @@ class SearchRepository(
         buildExplanationIndexForLang(langCode, fingerprint)
 
         if (rebuildFts) {
-            dao.rebuildExplanationFtsIndex()
+            dao.optimizeExplanationFtsIndex()
         }
 
         return true
@@ -111,7 +120,7 @@ class SearchRepository(
             }
 
         if (anyHadithUpdated) {
-            dao.rebuildFtsIndex()
+            dao.optimizeFtsIndex()
         }
 
         var anyExpUpdated = false
@@ -124,13 +133,18 @@ class SearchRepository(
             }
 
         if (anyExpUpdated) {
-            dao.rebuildExplanationFtsIndex()
+            dao.optimizeExplanationFtsIndex()
+        }
+
+        if (anyHadithUpdated || anyExpUpdated) {
+            database.checkpointAndOptimize("search_index:all")
         }
     }
 
     suspend fun removeLang(langCode: String) {
         dao.removeLang(langCode)
         dao.removeExplanationLang(langCode)
+        database.checkpointAndOptimize("search_index:remove:$langCode")
     }
 
     fun searchExplanations(
@@ -255,7 +269,7 @@ class SearchRepository(
                 val title = row.title
                     .stripHtml()
                     .trim()
-                val blocksPlain = row.blocksJson.toPlainSearchText()
+                val blocksPlain = HadithBlocksCodec.decodePlainSearchText(row.blocksBlob)
                 val expPlain = row.explanation
                     .stripHtml()
                     .trim()
@@ -298,7 +312,7 @@ class SearchRepository(
 
     fun searchHadiths(
         query: String,
-        collectionIds: Set<String>?,
+        collectionIds: Set<Int>?,
         matchingStrategy: SearchMatchingStrategy,
         color: Color,
         displayLangCode: String,
@@ -333,13 +347,13 @@ class SearchRepository(
 
     fun searchBooks(
         query: String,
-        collectionIds: Set<String>?,
+        collectionIds: Set<Int>?,
         displayLangCode: String,
     ) = hadithRepo.searchBooks(query, collectionIds, displayLangCode)
 
     suspend fun getHadithMatches(
         matchQuery: String,
-        collectionIds: List<String>,
+        collectionIds: List<Int>,
         displayLangCode: String,
         limit: Int,
         offset: Int,
@@ -356,7 +370,7 @@ class SearchRepository(
 
     suspend fun countHadithMatches(
         matchQuery: String,
-        collectionIds: List<String>,
+        collectionIds: List<Int>,
     ): Int {
         return dao.countHadithMatches(
             matchQuery = matchQuery,
@@ -396,7 +410,7 @@ class SearchRepository(
 
         val batchSize = searchIndexConfig.hadithBatchSize
         val parallelism = searchIndexConfig.parallelism
-        var afterHadithId = ""
+        var afterHadithId = Int.MIN_VALUE
         var indexedCount = 0
 
         while (true) {
@@ -404,13 +418,13 @@ class SearchRepository(
             if (rows.isEmpty()) break
 
             val content = mapNotNullParallel(rows, parallelism) { row ->
-                val text = row.blocksJson.toPlainSearchText()
+                val text = HadithBlocksCodec.decodePlainSearchText(row.blocks)
 
                 if (text.isBlank()) null
                 else SearchContentEntity(
                     hadithId = row.hadithId,
                     collectionId = row.collectionId,
-                    langCode = row.langCode,
+                    langCode = langCode,
                     text = text,
                 )
             }
@@ -487,6 +501,7 @@ class SearchRepository(
             hadithId = hadithId,
             bookId = bookId,
             collectionId = collectionId,
+            collectionKey = collectionKey,
             numbering = ReaderItemsBuilder.buildNumbering(
                 collectionName,
                 hadithNumber,
@@ -619,7 +634,7 @@ private fun String.toExplanationFtsMatchQuery(strategy: SearchMatchingStrategy):
 private class HadithFtsPagingSource(
     private val searchRepo: SearchRepository,
     private val matchQuery: String,
-    private val collectionIds: List<String>,
+    private val collectionIds: List<Int>,
     private val displayLangCode: String,
 ) : PagingSource<Int, HadithSearchRow>() {
     override fun getRefreshKey(state: PagingState<Int, HadithSearchRow>): Int? {

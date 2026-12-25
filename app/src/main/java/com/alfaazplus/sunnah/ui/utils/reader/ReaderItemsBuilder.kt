@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.db.relations.ChapterWithTranslation
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.helpers.HadithHelper
@@ -33,7 +34,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
 data class ReaderPreparedData(
-    val bookId: String,
+    val bookId: Int,
     val items: List<ReaderLayoutItem>,
     val totalHadithCount: Int = items.count { it is ReaderLayoutItem.HadithUI },
     val unfilteredBookHadithCount: Int = totalHadithCount,
@@ -106,11 +107,11 @@ object ReaderItemsBuilder {
 
     suspend fun buildPage(
         repo: HadithRepository,
-        bookId: String,
+        bookId: Int,
         params: TextBuilderParams,
         offset: Int,
         limit: Int,
-        emittedChapterIds: Set<String>,
+        emittedChapterIds: Set<Int>,
         gradeFilter: Set<HadithGradeCategory> = emptySet(),
     ): ReaderPreparedPage? = withContext(Dispatchers.IO) {
         val styles = createStyles(params)
@@ -218,7 +219,7 @@ object ReaderItemsBuilder {
 
     suspend fun buildQuickReferenceItems(
         repo: HadithRepository,
-        hadithIds: List<String>,
+        hadithIds: List<Int>,
         params: TextBuilderParams,
     ): List<ReaderLayoutItem.HadithUI> = withContext(Dispatchers.IO) {
         val ids = hadithIds.distinct()
@@ -293,8 +294,9 @@ object ReaderItemsBuilder {
         val resolvedHasNarratorsChain = hasNarratorsChain ?: (repo.dao.countNarratorsForHadith(hwc.hadithId) > 0)
         val resolvedHasRelatedHadiths = hasRelatedHadiths ?: (repo.dao.countRelatedHadiths(hwc.hadithId) > 0)
 
+        val targetLangId = IdCodes.langCode(params.translationId)
         val gradeText = hwc.grades
-            .firstOrNull { it.lang == params.translationId }
+            .firstOrNull { it.lang == targetLangId }
             ?.let {
                 HadithHelper.getHadithGradeText(
                     params.uiConfig.context, it
@@ -452,7 +454,7 @@ object ReaderItemsBuilder {
     ): AnnotatedString? {
         if (params.hadithTextOption == HadithTextOption.ONLY_TRANSLATION) return null
 
-        val content = hwc.contents.firstOrNull { it.lang == "ar" } ?: return null
+        val content = hwc.contents.firstOrNull { it.lang == IdCodes.LANG_AR } ?: return null
 
         val blocks = content.blocks
 
@@ -524,8 +526,9 @@ object ReaderItemsBuilder {
     ): AnnotatedString? {
         if (params.hadithTextOption == HadithTextOption.ONLY_ARABIC) return null
 
+        val targetLangId = IdCodes.langCode(params.translationId)
         val content =
-            hwc.contents.firstOrNull { it.lang == params.translationId } ?: return TranslationUtils.getNoTranslationMessage(
+            hwc.contents.firstOrNull { it.lang == targetLangId } ?: return TranslationUtils.getNoTranslationMessage(
                 params.uiConfig.context, params.translationId
             )
 

@@ -12,6 +12,7 @@ import com.alfaazplus.sunnah.db.entities.v2.CollectionEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.db.entities.v2.toQueryArgs
 import com.alfaazplus.sunnah.db.relations.BookWithHadithCount
 import com.alfaazplus.sunnah.db.relations.BookWithTranslation
@@ -56,26 +57,32 @@ class HadithRepository(
             .flatMapLatest { langCode ->
                 combine(
                     dao.getCollectionsFlow(),
-                    dao.getCollectionTranslationsFlow(TranslationUtils.metadataLangCodes(langCode)),
+                    dao.getCollectionTranslationsFlow(TranslationUtils.metadataLangCodes(langCode).map(IdCodes::langCode)),
                 ) { collections, translations ->
                     collections.withCollectionTranslations(translations.groupBy { it.collectionId })
                 }
             }
     }
 
-    suspend fun getCollectionName(collectionId: String, langCode: String): String {
+    suspend fun getCollectionName(collectionId: Int, langCode: String): String {
         return getCollectionById(collectionId, langCode)
             ?.getTitle(langCode)
             .orEmpty()
     }
 
-    suspend fun getCollectionById(id: String, langCode: String): CollectionWithTranslation? {
+    suspend fun getCollectionById(id: Int, langCode: String): CollectionWithTranslation? {
         return dao
             .getCollectionById(id)
             ?.withCollectionTranslations(langCode)
     }
 
-    suspend fun getCollectionsByIds(collectionIds: List<String>, langCode: String): List<CollectionWithTranslation> {
+    suspend fun getCollectionByKey(key: String, langCode: String): CollectionWithTranslation? {
+        return dao
+            .getCollectionByKey(key)
+            ?.withCollectionTranslations(langCode)
+    }
+
+    suspend fun getCollectionsByIds(collectionIds: List<Int>, langCode: String): List<CollectionWithTranslation> {
         if (collectionIds.isEmpty()) return emptyList()
 
         return dao
@@ -83,39 +90,39 @@ class HadithRepository(
             .withCollectionTranslations(langCode)
     }
 
-    suspend fun getCollectionByBookId(bookId: String, langCode: String): CollectionWithTranslation? {
+    suspend fun getCollectionByBookId(bookId: Int, langCode: String): CollectionWithTranslation? {
         return dao
             .getCollectionByBookId(bookId)
             ?.withCollectionTranslations(langCode)
     }
 
-    suspend fun loadBooks(collectionId: String, langCode: String): List<BookWithTranslation> {
+    suspend fun loadBooks(collectionId: Int, langCode: String): List<BookWithTranslation> {
         return dao
             .getBooksForCollection(collectionId)
             .withBookTranslations(langCode)
     }
 
-    suspend fun getBookById(bookId: String, langCode: String): BookWithTranslation? {
+    suspend fun getBookById(bookId: Int, langCode: String): BookWithTranslation? {
         return dao
             .getBookById(bookId)
             ?.withBookTranslations(langCode)
     }
 
-    suspend fun getBooksByIds(bookIds: List<String>, langCode: String): List<BookWithTranslation> {
+    suspend fun getBooksByIds(bookIds: List<Int>, langCode: String): List<BookWithTranslation> {
         if (bookIds.isEmpty()) return emptyList()
         return dao
             .getBooksByIds(bookIds)
             .withBookTranslations(langCode)
     }
 
-    suspend fun loadSisterBooksFromBookId(bookId: String, langCode: String): List<BookWithTranslation> {
+    suspend fun loadSisterBooksFromBookId(bookId: Int, langCode: String): List<BookWithTranslation> {
         val collectionId = dao.getCollectionByBookId(bookId)?.id ?: return emptyList()
         return loadBooks(collectionId, langCode)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
 
-    suspend fun getHotd(id: String, langCode: String): HadithOfTheDay? {
+    suspend fun getHotd(id: Int, langCode: String): HadithOfTheDay? {
         val hwc = getHadithById(id, langCode) ?: return null
         return HadithOfTheDay(
             hwc = hwc,
@@ -129,13 +136,13 @@ class HadithRepository(
         return getHadithById(hadithId, langCode)
     }
 
-    suspend fun getHadithById(id: String, langCode: String): HadithWithContents? {
+    suspend fun getHadithById(id: Int, langCode: String): HadithWithContents? {
         return dao
             .getHadithById(id)
             ?.withContents(langCode)
     }
 
-    suspend fun getHadithsByIds(ids: List<String>, langCode: String): List<HadithWithContents> {
+    suspend fun getHadithsByIds(ids: List<Int>, langCode: String): List<HadithWithContents> {
         if (ids.isEmpty()) return emptyList()
 
         return dao
@@ -146,17 +153,8 @@ class HadithRepository(
     suspend fun getHadithsByUrns(urns: List<Long>, langCode: String): List<HadithWithContents> {
         if (urns.isEmpty()) return emptyList()
 
-        val idByUrn = HashMap<Long, String>(urns.size)
-        for (chunk in urns.chunked(SQLITE_BIND_LIMIT)) {
-            for ((urn, hadithId) in dao.getHadithIdsByUrns(chunk)) {
-                idByUrn[urn] = hadithId
-            }
-        }
-
-        val orderedIds = urns.mapNotNull(idByUrn::get).distinct()
-        if (orderedIds.isEmpty()) return emptyList()
-
-        val hadithById = HashMap<String, HadithEntity>(orderedIds.size)
+        val orderedIds = urns.map { it.toInt() }.distinct()
+        val hadithById = HashMap<Int, HadithEntity>(orderedIds.size)
         for (chunk in orderedIds.chunked(SQLITE_BIND_LIMIT)) {
             for (entity in dao.getHadithsByIds(chunk)) {
                 hadithById[entity.id] = entity
@@ -168,7 +166,7 @@ class HadithRepository(
             .withContents(langCode)
     }
 
-    suspend fun getRelatedHadiths(hadithId: String, langCode: String): List<HadithWithContents> {
+    suspend fun getRelatedHadiths(hadithId: Int, langCode: String): List<HadithWithContents> {
         val relatedIds = dao.getRelatedHadithIds(hadithId)
         if (relatedIds.isEmpty()) return emptyList()
 
@@ -180,7 +178,7 @@ class HadithRepository(
     }
 
     suspend fun getHadithsForBookPage(
-        bookId: String,
+        bookId: Int,
         limit: Int,
         offset: Int,
         langCode: String,
@@ -204,7 +202,7 @@ class HadithRepository(
     }
 
     suspend fun getHadithCountForBook(
-        bookId: String,
+        bookId: Int,
         gradeFilter: Set<HadithGradeCategory> = emptySet(),
     ): Int {
         if (gradeFilter.isEmpty()) {
@@ -220,7 +218,7 @@ class HadithRepository(
         )
     }
 
-    suspend fun getBookGradeCounts(bookId: String): Map<HadithGradeCategory, Int> {
+    suspend fun getBookGradeCounts(bookId: Int): Map<HadithGradeCategory, Int> {
         val counts = mutableMapOf<HadithGradeCategory, Int>()
 
         HadithGradeCategory.entries.forEach { category ->
@@ -240,13 +238,13 @@ class HadithRepository(
         return counts
     }
 
-    suspend fun getChaptersForBook(bookId: String, langCode: String): List<ChapterWithTranslation> {
+    suspend fun getChaptersForBook(bookId: Int, langCode: String): List<ChapterWithTranslation> {
         return dao
             .getChaptersForBook(bookId)
             .withChapterTranslations(langCode)
     }
 
-    suspend fun getNarratorsOfHadith(hadithId: String): List<Scholar> {
+    suspend fun getNarratorsOfHadith(hadithId: Int): List<Scholar> {
         val ids = dao.getNarratorIdsForHadith(hadithId)
 
         if (ids.isEmpty()) return emptyList()
@@ -260,41 +258,47 @@ class HadithRepository(
 
     suspend fun getDownloadedTranslations(langCodes: List<String>): List<String> {
         if (langCodes.isEmpty()) return emptyList()
-        return importDao.getDownloadedTranslations(langCodes)
+        val intCodes = langCodes.mapNotNull { IdCodes.langCode(it).takeIf { c -> c > 0 } }
+        if (intCodes.isEmpty()) return emptyList()
+        return importDao.getDownloadedTranslations(intCodes).map(IdCodes::langString)
     }
 
     suspend fun getSearchIndexLangCodes(): List<String> {
-        return dao.getSearchIndexLangCodes()
+        return dao.getSearchIndexLangCodes().map(IdCodes::langString).filter { it.isNotEmpty() }
     }
 
     suspend fun getSearchIndexSourceRows(
         langCode: String,
-        afterHadithId: String,
+        afterHadithId: Int,
         limit: Int,
     ): List<SearchIndexSourceRow> {
-        return dao.getSearchIndexSourceRows(langCode, afterHadithId, limit)
+        return dao.getSearchIndexSourceRows(IdCodes.langCode(langCode), afterHadithId, limit)
     }
 
     suspend fun getSearchIndexFingerprint(langCode: String): String {
-        return dao.getSearchIndexFingerprint(langCode)
+        return dao.getSearchIndexFingerprint(IdCodes.langCode(langCode))
     }
 
     suspend fun getHadithSearchRowsByIds(
-        hadithIds: List<String>,
+        hadithIds: List<Int>,
         matchedLangCode: String,
         displayLangCode: String,
     ): List<HadithSearchRow> {
         if (hadithIds.isEmpty()) return emptyList()
-        return searchDao.getHadithSearchRowsByIds(hadithIds, matchedLangCode, displayLangCode)
+        return searchDao.getHadithSearchRowsByIds(
+            hadithIds = hadithIds,
+            matchedLangCode = matchedLangCode,
+            displayLangId = IdCodes.langCode(displayLangCode),
+        )
     }
 
     suspend fun deleteTranslationData(lang: String) {
-        importDao.deleteTranslationData(lang)
+        importDao.deleteTranslationData(IdCodes.langCode(lang))
     }
 
     fun searchBooks(
         query: String,
-        collectionIds: Set<String>?,
+        collectionIds: Set<Int>?,
         displayLangCode: String,
     ): Flow<PagingData<BooksSearchResult>> {
         Logger.d("Searching for books with query: $query", "CollectionIds: $collectionIds")
@@ -310,7 +314,13 @@ class HadithRepository(
                 if (query.isBlank()) {
                     EmptyPagingSource()
                 } else {
-                    searchDao.searchBooks(query, collectionIds?.toList(), displayLangCode)
+                    val ids = collectionIds?.toList().orEmpty()
+                    searchDao.searchBooks(
+                        query = query,
+                        collectionIds = ids,
+                        collectionCount = ids.size,
+                        displayLangId = IdCodes.langCode(displayLangCode),
+                    )
                 }
             },
         ).flow
@@ -347,11 +357,11 @@ class HadithRepository(
             val hadithOrder = parseSearchNumber(parts[1]) ?: return emptyList()
             val offset = (hadithOrder.second - 1).coerceAtLeast(0)
 
-            return searchDao.searchQuickHadithByBookOrder(bookNumber.first, offset, displayLangCode)
+            return searchDao.searchQuickHadithByBookOrder(bookNumber.first, offset, IdCodes.langCode(displayLangCode))
         }
 
         val hadithNumber = parseSearchNumber(query)?.first ?: return emptyList()
-        return searchDao.searchQuickHadithsByHadithNumber(hadithNumber, displayLangCode)
+        return searchDao.searchQuickHadithsByHadithNumber(hadithNumber, IdCodes.langCode(displayLangCode))
     }
 
     suspend fun getQuickBookSearchResults(
@@ -359,7 +369,7 @@ class HadithRepository(
         displayLangCode: String,
     ): List<BookSearchQuickResult> {
         val bookNumber = parseSearchNumber(query)?.first ?: return emptyList()
-        return searchDao.searchQuickBooks(bookNumber, displayLangCode)
+        return searchDao.searchQuickBooks(bookNumber, IdCodes.langCode(displayLangCode))
     }
 
     suspend fun getScholarInfo(scholarId: Int): Scholar? {
@@ -422,7 +432,7 @@ class HadithRepository(
         val translations = dao
             .getCollectionTranslations(
                 collectionIds = map { it.id }.distinct(),
-                langCodes = TranslationUtils.metadataLangCodes(langCode),
+                langCodes = TranslationUtils.metadataLangCodes(langCode).map(IdCodes::langCode),
             )
             .groupBy { it.collectionId }
 
@@ -430,7 +440,7 @@ class HadithRepository(
     }
 
     private fun List<CollectionEntity>.withCollectionTranslations(
-        translationsByCollectionId: Map<String, List<CollectionTranslationEntity>>,
+        translationsByCollectionId: Map<Int, List<CollectionTranslationEntity>>,
     ): List<CollectionWithTranslation> {
         return map { collection ->
             CollectionWithTranslation(
@@ -452,7 +462,7 @@ class HadithRepository(
         val translations = dao
             .getBookTranslations(
                 bookIds = map { it.book.id }.distinct(),
-                langCodes = TranslationUtils.metadataLangCodes(langCode),
+                langCodes = TranslationUtils.metadataLangCodes(langCode).map(IdCodes::langCode),
             )
             .groupBy { it.bookId }
 
@@ -478,14 +488,14 @@ class HadithRepository(
         val contents = dao
             .getHadithContents(
                 hadithIds = hadithIds,
-                langCodes = TranslationUtils.contentLangCodes(langCode),
+                langCodes = TranslationUtils.contentLangCodes(langCode).map(IdCodes::langCode),
             )
             .groupBy { it.hadithId }
 
         val grades = dao
             .getHadithGrades(
                 hadithIds = hadithIds,
-                langCodes = TranslationUtils.gradeLangCodes(langCode),
+                langCodes = TranslationUtils.gradeLangCodes(langCode).map(IdCodes::langCode),
             )
             .groupBy { it.hadithId }
 
@@ -504,7 +514,7 @@ class HadithRepository(
         val translations = dao
             .getChapterTranslations(
                 chapterIds = map { it.id }.distinct(),
-                langCodes = TranslationUtils.metadataLangCodes(langCode),
+                langCodes = TranslationUtils.metadataLangCodes(langCode).map(IdCodes::langCode),
             )
             .groupBy { it.chapterId }
 

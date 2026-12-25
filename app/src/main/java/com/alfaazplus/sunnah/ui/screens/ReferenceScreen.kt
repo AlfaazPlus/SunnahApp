@@ -325,8 +325,8 @@ private fun ReferenceScreenContent(
 @Composable
 private fun ReferenceCollectionChipsBar(
     chips: List<ReferenceCollectionChip>,
-    selectedCollectionId: String?,
-    onChipSelect: (String?) -> Unit,
+    selectedCollectionId: Int?,
+    onChipSelect: (Int?) -> Unit,
     listState: LazyListState,
 ) {
     LazyRow(

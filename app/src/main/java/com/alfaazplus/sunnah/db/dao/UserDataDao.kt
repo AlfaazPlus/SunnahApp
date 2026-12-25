@@ -83,7 +83,7 @@ interface UserDataDao {
         WHERE uci.hadith_id = :hadithId
         """
     )
-    fun getUserCollectionsForHadith(hadithId: String): Flow<List<UserCollection>>
+    fun getUserCollectionsForHadith(hadithId: Int): Flow<List<UserCollection>>
 
     @Query(
         """
@@ -105,7 +105,7 @@ interface UserDataDao {
     )
     suspend fun getUserCollectionItem(
         userCollectionId: Long,
-        hadithId: String,
+        hadithId: Int,
     ): UserCollectionItem?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -125,7 +125,7 @@ interface UserDataDao {
     )
     suspend fun removeItemFromUserCollections(
         userCollectionIds: List<Long>,
-        hadithId: String,
+        hadithId: Int,
     )
 
     @Query("DELETE FROM user_collection_items WHERE collection_id = :collectionId")
@@ -138,7 +138,7 @@ interface UserDataDao {
     fun observeUserBookmarks(): Flow<List<UserBookmark>>
 
     @Query("SELECT * FROM user_bookmarks WHERE hadith_id = :hadithId")
-    fun observeUserBookmark(hadithId: String): Flow<UserBookmark?>
+    fun observeUserBookmark(hadithId: Int): Flow<UserBookmark?>
 
     @Query("SELECT * FROM user_bookmarks WHERE id = :id")
     suspend fun getUserBookmarkById(id: Long): UserBookmark
@@ -168,7 +168,7 @@ interface UserDataDao {
     suspend fun clearReadHistory()
 
     @Query("DELETE FROM read_history WHERE hadith_id IN (:hadithIds)")
-    suspend fun deleteReadHistoryForHadithIds(hadithIds: List<String>)
+    suspend fun deleteReadHistoryForHadithIds(hadithIds: List<Int>)
 
     @Query(
         """

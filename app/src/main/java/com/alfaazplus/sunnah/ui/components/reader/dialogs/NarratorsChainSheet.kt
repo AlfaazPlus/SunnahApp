@@ -56,7 +56,7 @@ import com.alfaazplus.sunnah.ui.viewModels.NarratorsViewModel
 
 @Composable
 fun NarratorsChainSheet(
-    hadithId: String?,
+    hadithId: Int?,
     onClose: () -> Unit,
 ) {
 
@@ -73,11 +73,11 @@ fun NarratorsChainSheet(
 
 @Composable
 private fun Content(
-    hadithId: String,
+    hadithId: Int,
     vm: NarratorsViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(hadithId) {
-        if (hadithId.isNotBlank()) {
+        if (hadithId > 0) {
             vm.setHadithId(hadithId)
         }
     }

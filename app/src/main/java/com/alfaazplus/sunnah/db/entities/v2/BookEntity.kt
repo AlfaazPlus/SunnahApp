@@ -21,13 +21,13 @@ import androidx.room3.PrimaryKey
 )
 data class BookEntity(
     /**
-     * Global unique id
+     * Global unique book id.
      */
     @PrimaryKey
     @ColumnInfo(name = "id")
-    val id: String,
+    val id: Int,
     @ColumnInfo(name = "collection_id")
-    val collectionId: String,
+    val collectionId: Int,
     @ColumnInfo(name = "number")
     val number: String?,
 )
@@ -42,15 +42,12 @@ data class BookEntity(
             childColumns = ["book_id"],
         ),
     ],
-    indices = [
-        Index(value = ["lang"]),
-    ],
 )
 data class BookTranslationEntity(
     @ColumnInfo(name = "book_id")
-    val bookId: String,
+    val bookId: Int,
     @ColumnInfo(name = "lang")
-    val lang: String,
+    val lang: Int,
     @ColumnInfo(name = "title")
     val title: String?,
     @ColumnInfo(name = "intro")

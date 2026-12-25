@@ -216,8 +216,8 @@ private fun ReadHistoryItemCard(
             .clickable {
                 val bookId = history.ui.hwc?.bookId ?: return@clickable
                 onNavigate(
-                    bookId,
-                    hadithId
+                    bookId.toString(),
+                    hadithId.toString(),
                 )
             }
             .padding(

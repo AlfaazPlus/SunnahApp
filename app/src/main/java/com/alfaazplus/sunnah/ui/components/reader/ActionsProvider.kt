@@ -24,19 +24,19 @@ import com.alfaazplus.sunnah.ui.helpers.NavigationHelper
 import com.alfaazplus.sunnah.ui.models.QuranReference
 
 data class HadithReferenceRequest(
-    val hadithId: String,
+    val hadithId: Int,
     val gradeInfo: HadithGradeText? = null,
 )
 
 data class HadithActions(
-    val onHadithOption: (hadithId: String) -> Unit,
-    val onAddToCollectionRequest: (hadithId: String) -> Unit,
+    val onHadithOption: (hadithId: Int) -> Unit,
+    val onAddToCollectionRequest: (hadithId: Int) -> Unit,
     val onBookmarkViewerRequest: (BookmarkViewerData) -> Unit,
-    val onNumberReferenceRequest: (hadithId: String, gradeText: HadithGradeText?) -> Unit,
-    val onQuickReferenceRequest: (hadithId: String) -> Unit,
+    val onNumberReferenceRequest: (hadithId: Int, gradeText: HadithGradeText?) -> Unit,
+    val onQuickReferenceRequest: (hadithId: Int) -> Unit,
     val onQuranReferenceRequest: (QuranReference) -> Unit,
     val showGradeInfo: (gradeText: HadithGradeText) -> Unit,
-    val showNarratorsChain: (hadithId: String) -> Unit,
+    val showNarratorsChain: (hadithId: Int) -> Unit,
 )
 
 val LocalHadithActions = staticCompositionLocalOf<HadithActions> {
@@ -51,11 +51,11 @@ fun ActionsProvider(
 
     var showNoQuranAppBottomSheet by rememberSaveable { mutableStateOf(false) }
     var activeNumberReference by remember { mutableStateOf<HadithReferenceRequest?>(null) }
-    var activeHadithMenuId by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeHadithMenuId by rememberSaveable { mutableStateOf<Int?>(null) }
     var activeGradeInfo by remember { mutableStateOf<HadithGradeText?>(null) }
-    var activeNarratorsChainHadithId by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeNarratorsChainHadithId by rememberSaveable { mutableStateOf<Int?>(null) }
     var activeQuickReference by remember { mutableStateOf<QuickReferenceData?>(null) }
-    var addToCollectionRequest by remember { mutableStateOf<String?>(null) }
+    var addToCollectionRequest by remember { mutableStateOf<Int?>(null) }
     var bookmarkViewerData by remember { mutableStateOf<BookmarkViewerData?>(null) }
 
     CompositionLocalProvider(

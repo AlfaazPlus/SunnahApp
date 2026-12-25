@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "9d8b2e7ca26fc60592ff17e17fc8ab20",
+    "identityHash": "4f4b5b912cf3c3357131441484e41f59",
     "entities": [
       {
         "tableName": "explanation_categories",
@@ -145,7 +145,7 @@
       },
       {
         "tableName": "explanation_translations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`explanation_id` INTEGER NOT NULL, `lang` TEXT NOT NULL, `title` TEXT NOT NULL, `blocks_json` TEXT NOT NULL, `explanation` TEXT NOT NULL, `hints_json` TEXT NOT NULL, `grade_label` TEXT NOT NULL, `attribution` TEXT NOT NULL, PRIMARY KEY(`explanation_id`, `lang`), FOREIGN KEY(`explanation_id`) REFERENCES `explanations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`explanation_id` INTEGER NOT NULL, `lang` TEXT NOT NULL, `title` TEXT NOT NULL, `blocks` BLOB NOT NULL, `explanation` TEXT NOT NULL, `hints_json` TEXT NOT NULL, `grade_label` TEXT NOT NULL, `attribution` TEXT NOT NULL, PRIMARY KEY(`explanation_id`, `lang`), FOREIGN KEY(`explanation_id`) REFERENCES `explanations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "explanationId",
@@ -166,9 +166,9 @@
             "notNull": true
           },
           {
-            "fieldPath": "blocksJson",
-            "columnName": "blocks_json",
-            "affinity": "TEXT",
+            "fieldPath": "blocksBlob",
+            "columnName": "blocks",
+            "affinity": "BLOB",
             "notNull": true
           },
           {
@@ -290,7 +290,7 @@
       },
       {
         "tableName": "explanation_hadith_links",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`explanation_id` INTEGER NOT NULL, `hadith_id` TEXT NOT NULL, `urn` INTEGER, PRIMARY KEY(`explanation_id`, `hadith_id`), FOREIGN KEY(`explanation_id`) REFERENCES `explanations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`explanation_id` INTEGER NOT NULL, `hadith_id` INTEGER NOT NULL, PRIMARY KEY(`explanation_id`, `hadith_id`), FOREIGN KEY(`explanation_id`) REFERENCES `explanations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "explanationId",
@@ -301,13 +301,8 @@
           {
             "fieldPath": "hadithId",
             "columnName": "hadith_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "urn",
-            "columnName": "urn",
-            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -326,15 +321,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_hadith_links_hadith` ON `${TABLE_NAME}` (`hadith_id`)"
-          },
-          {
-            "name": "idx_exp_hadith_links_urn",
-            "unique": false,
-            "columnNames": [
-              "urn"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `idx_exp_hadith_links_urn` ON `${TABLE_NAME}` (`urn`)"
           }
         ],
         "foreignKeys": [
@@ -354,7 +340,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9d8b2e7ca26fc60592ff17e17fc8ab20')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4f4b5b912cf3c3357131441484e41f59')"
     ]
   }
 }

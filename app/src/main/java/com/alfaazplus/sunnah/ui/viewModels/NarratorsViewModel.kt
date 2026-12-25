@@ -22,7 +22,7 @@ import javax.inject.Inject
 class NarratorsViewModel @Inject constructor(
     private val repo: HadithRepository,
 ) : ViewModel() {
-    private val _hadithId = MutableStateFlow<String?>(null)
+    private val _hadithId = MutableStateFlow<Int?>(null)
 
     val narrators: StateFlow<List<Scholar>?> = _hadithId
         .flatMapLatest { hadithId ->
@@ -42,7 +42,7 @@ class NarratorsViewModel @Inject constructor(
             initialValue = null,
         )
 
-    fun setHadithId(hadithId: String) {
+    fun setHadithId(hadithId: Int) {
         _hadithId.value = hadithId
     }
 }

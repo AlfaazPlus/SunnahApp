@@ -4,6 +4,7 @@ import com.alfaazplus.sunnah.db.dao.ExplanationSearchSourceRow
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.db.dao.ExplanationsDao
 import com.alfaazplus.sunnah.db.entities.explanations.ExplanationHadithLinkEntity
+import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 
 data class ExplanationCategoryModel(
@@ -32,7 +33,7 @@ data class ExplanationDetailModel(
     val id: Int,
     val lang: String,
     val title: String,
-    val blocksJson: String,
+    val blocks: List<HadithBlock>,
     val explanation: String,
     val hintsJson: String,
     val gradeId: String,
@@ -170,27 +171,20 @@ class ExplanationsRepository(
     }
 
     suspend fun getHadithLinksMatching(
-        hadithIds: List<String>,
-        urns: List<Long>,
+        hadithIds: List<Int>,
     ): List<ExplanationHadithLinkEntity> {
         if (hadithIds.isEmpty()) return emptyList()
 
-        return dao.getHadithLinksMatching(
-            hadithIds = hadithIds,
-            urns = urns.ifEmpty { listOf(-1L) },
-            hasUrns = if (urns.isEmpty()) 0 else 1,
-        )
+        return dao.getHadithLinksMatching(hadithIds = hadithIds)
     }
 
     suspend fun getSummariesForHadith(
-        hadithId: String,
-        urn: Long?,
+        hadithId: Int,
         preferredLang: String,
         fallbackLang: String = "en",
     ): List<ExplanationSummaryRow> {
         return dao.getSummariesForHadith(
             hadithId = hadithId,
-            urn = urn,
             preferredLang = preferredLang,
             fallbackLang = fallbackLang,
         )
@@ -229,7 +223,7 @@ class ExplanationsRepository(
                 id = base.id,
                 lang = row.lang,
                 title = row.title,
-                blocksJson = row.blocksJson,
+                blocks = row.blocks,
                 explanation = row.explanation,
                 hintsJson = row.hintsJson,
                 gradeId = base.gradeId,

@@ -13,6 +13,7 @@ import com.alfaazplus.sunnah.db.databases.ScholarsDatabase
 import com.alfaazplus.sunnah.db.databases.SearchIndexDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabaseLegacy
+import com.alfaazplus.sunnah.db.migrations.USER_DB_MIGRATION_2_TO_3
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.copyStream
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
@@ -74,6 +75,7 @@ object AppModule {
     fun provideUserDatabase(app: Application): UserDatabase {
         return Room
             .databaseBuilder(app, UserDatabase::class.java, "user_db_2")
+            .addMigrations(USER_DB_MIGRATION_2_TO_3)
             .build()
     }
 
@@ -82,7 +84,7 @@ object AppModule {
     fun provideHadithDatabase(app: Application): HadithDatabase {
         return Room
             .databaseBuilder(app, HadithDatabase::class.java, "sunnahapp_db")
-            .fallbackToDestructiveMigration(false)
+            .fallbackToDestructiveMigration(true)
             .build()
     }
 

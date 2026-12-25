@@ -106,6 +106,7 @@ fun ReaderAppBar(
     val navController = LocalNavHostController.current
 
     val currentBook = rememberCurrentBook(readerVm)
+    val activeCollectionKey by readerVm.activeCollectionKey.collectAsStateWithLifecycle()
 
     Surface(
         modifier = modifier
@@ -132,9 +133,10 @@ fun ReaderAppBar(
                             ) { showNavigatorSheet = true }
                             .padding(horizontal = 10.dp),
                     ) {
-                        if (currentBook != null) {
+                        val collectionKey = activeCollectionKey
+                        if (collectionKey != null) {
                             CollectionIcon(
-                                collectionId = currentBook.book.collectionId,
+                                collectionId = collectionKey,
                                 height = 40.dp,
                             )
                         }

@@ -92,7 +92,7 @@ fun buildHadithAnnotatedString(
                     tag = "ref:${part.id}",
                     text = if (stripTashkeel) StringUtils.stripArabicTashkeel(part.text) else part.text,
                     styles = ensureLinkStyles(),
-                    onClick = { actions.onQuickReferenceRequest(part.id) },
+                    onClick = { part.id.toIntOrNull()?.let(actions.onQuickReferenceRequest) },
                 )
 
                 is HadithRichTextPart.QuranRef -> appendClickablePart(

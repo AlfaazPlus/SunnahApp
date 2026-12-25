@@ -63,7 +63,7 @@ import kotlinx.coroutines.withContext
 
 data class QuickReferenceData(
     val title: String? = null,
-    val hadithIds: List<String>,
+    val hadithIds: List<Int>,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

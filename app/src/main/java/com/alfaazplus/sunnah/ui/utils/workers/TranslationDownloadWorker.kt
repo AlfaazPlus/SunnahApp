@@ -27,6 +27,7 @@ import com.alfaazplus.sunnah.helpers.BundleErrorCode
 import com.alfaazplus.sunnah.helpers.BundleImportException
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.bytesToHex
+import com.alfaazplus.sunnah.helpers.checkpointAndOptimize
 import com.alfaazplus.sunnah.helpers.importBundleStream
 import com.alfaazplus.sunnah.helpers.openPossiblyGzipped
 import com.alfaazplus.sunnah.ui.activities.MainActivity
@@ -357,6 +358,9 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 }
             }
         }
+
+        database.checkpointAndOptimize("sunnahapp_db:$translationId")
+        explanationsDatabase.checkpointAndOptimize("explanations_db:$translationId")
 
         val resolvedSections = metadata.sections.ifEmpty {
             pack?.sections.orEmpty()

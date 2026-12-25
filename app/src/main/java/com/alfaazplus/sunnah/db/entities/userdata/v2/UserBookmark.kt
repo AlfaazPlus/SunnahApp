@@ -10,7 +10,7 @@ import java.util.Date
 )
 data class UserBookmark(
     @ColumnInfo(name = "id") @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    @ColumnInfo(name = "hadith_id") val hadithId: String,
+    @ColumnInfo(name = "hadith_id") val hadithId: Int,
     @ColumnInfo(name = "remark") val remark: String,
     @ColumnInfo(name = "created_at") val createdAt: Date = Date(),
     @ColumnInfo(name = "updated_at") val updatedAt: Date = Date(),

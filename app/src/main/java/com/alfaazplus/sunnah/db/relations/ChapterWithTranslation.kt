@@ -4,6 +4,7 @@ import androidx.room3.Embedded
 import androidx.room3.Relation
 import com.alfaazplus.sunnah.db.entities.v2.ChapterEntity
 import com.alfaazplus.sunnah.db.entities.v2.ChapterTranslationEntity
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 
 data class ChapterWithTranslation(
     @Embedded
@@ -15,7 +16,8 @@ data class ChapterWithTranslation(
     val translations: List<ChapterTranslationEntity>,
 ) {
     fun getTranslation(langCode: String): ChapterTranslationEntity? {
-        return translations.firstOrNull { it.lang == langCode }
+        val code = IdCodes.langCode(langCode)
+        return translations.firstOrNull { it.lang == code }
     }
 
     fun getTitle(langCode: String): String? {

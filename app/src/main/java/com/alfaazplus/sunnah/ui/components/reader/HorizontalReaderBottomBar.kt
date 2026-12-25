@@ -36,7 +36,7 @@ import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 
 
-private fun getPreviousHadith(currentHadithId: String?, items: List<HadithNavigationItem>): Pair<String, String>? {
+private fun getPreviousHadith(currentHadithId: Int?, items: List<HadithNavigationItem>): Pair<Int, String>? {
     val currentIndex = items.indexOfFirst { it.hadithId == currentHadithId }
     if (currentIndex <= 0) return null
 
@@ -44,7 +44,7 @@ private fun getPreviousHadith(currentHadithId: String?, items: List<HadithNaviga
     return Pair(item.hadithId, item.visibleNumbering)
 }
 
-private fun getNextHadith(currentHadithId: String?, items: List<HadithNavigationItem>): Pair<String, String>? {
+private fun getNextHadith(currentHadithId: Int?, items: List<HadithNavigationItem>): Pair<Int, String>? {
     val currentIndex = items.indexOfFirst { it.hadithId == currentHadithId }
     if (currentIndex == -1 || currentIndex >= items.lastIndex) return null
 

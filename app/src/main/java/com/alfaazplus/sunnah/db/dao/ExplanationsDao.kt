@@ -32,11 +32,32 @@ data class ExplanationSearchSourceRow(
     val lang: String,
     @ColumnInfo(name = "title")
     val title: String,
-    @ColumnInfo(name = "blocks_json")
-    val blocksJson: String,
+    @ColumnInfo(name = "blocks")
+    val blocksBlob: ByteArray,
     @ColumnInfo(name = "explanation")
     val explanation: String,
-)
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is ExplanationSearchSourceRow) return false
+
+        return explanationId == other.explanationId &&
+            lang == other.lang &&
+            title == other.title &&
+            blocksBlob.contentEquals(other.blocksBlob) &&
+            explanation == other.explanation
+    }
+
+    override fun hashCode(): Int {
+        var result = explanationId
+        result = 31 * result + lang.hashCode()
+        result = 31 * result + title.hashCode()
+        result = 31 * result + blocksBlob.contentHashCode()
+        result = 31 * result + explanation.hashCode()
+
+        return result
+    }
+}
 
 @Dao
 interface ExplanationsDao {
@@ -159,17 +180,9 @@ interface ExplanationsDao {
             "  SELECT h.explanation_id, COUNT(*) AS hadith_matches " +
             "  FROM explanation_hadith_links h " +
             "  WHERE h.explanation_id != :explanationId " +
-            "  AND (" +
-            "    h.hadith_id IN (" +
-            "      SELECT h2.hadith_id FROM explanation_hadith_links h2 " +
-            "      WHERE h2.explanation_id = :explanationId" +
-            "    ) " +
-            "    OR (" +
-            "      h.urn IS NOT NULL AND h.urn IN (" +
-            "        SELECT h3.urn FROM explanation_hadith_links h3 " +
-            "        WHERE h3.explanation_id = :explanationId AND h3.urn IS NOT NULL" +
-            "      )" +
-            "    )" +
+            "  AND h.hadith_id IN (" +
+            "    SELECT h2.hadith_id FROM explanation_hadith_links h2 " +
+            "    WHERE h2.explanation_id = :explanationId" +
             "  ) " +
             "  GROUP BY h.explanation_id" +
             "), " +
@@ -211,14 +224,9 @@ interface ExplanationsDao {
     @Query("SELECT id FROM explanations WHERE id > :explanationId ORDER BY id ASC LIMIT 1")
     suspend fun getNextExplanationId(explanationId: Int): Int?
 
-    @Query(
-        "SELECT * FROM explanation_hadith_links " +
-            "WHERE hadith_id IN (:hadithIds) OR (:hasUrns = 1 AND urn IN (:urns))"
-    )
+    @Query("SELECT * FROM explanation_hadith_links WHERE hadith_id IN (:hadithIds)")
     suspend fun getHadithLinksMatching(
-        hadithIds: List<String>,
-        urns: List<Long>,
-        hasUrns: Int,
+        hadithIds: List<Int>,
     ): List<ExplanationHadithLinkEntity>
 
     @Query(
@@ -252,13 +260,12 @@ interface ExplanationsDao {
             "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
             "  LIMIT 1" +
             ") " +
-            "WHERE l.hadith_id = :hadithId OR (:urn IS NOT NULL AND l.urn = :urn) " +
+            "WHERE l.hadith_id = :hadithId " +
             "GROUP BY e.id " +
             "ORDER BY e.id ASC"
     )
     suspend fun getSummariesForHadith(
-        hadithId: String,
-        urn: Long?,
+        hadithId: Int,
         preferredLang: String,
         fallbackLang: String,
     ): List<ExplanationSummaryRow>
@@ -294,7 +301,7 @@ interface ExplanationsDao {
     suspend fun getSearchIndexFingerprint(lang: String): String
 
     @Query(
-        "SELECT explanation_id, lang, title, blocks_json, explanation " +
+        "SELECT explanation_id, lang, title, blocks, explanation " +
             "FROM explanation_translations " +
             "WHERE lang = :lang AND explanation_id > :afterExplanationId " +
             "ORDER BY explanation_id ASC LIMIT :limit"

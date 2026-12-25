@@ -10,7 +10,6 @@ import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.repository.explanations.ExplanationDetailModel
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
-import com.alfaazplus.sunnah.ui.components.explore.parseExplanationBlocks
 import com.alfaazplus.sunnah.ui.components.explore.parseExplanationHints
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
@@ -31,7 +30,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class ConnectedHadithUi(
-    val hadithId: String,
+    val hadithId: Int,
     val collectionName: String,
     val numberingLabel: AnnotatedString,
 )
@@ -228,7 +227,7 @@ class ExplanationDetailViewModel @Inject constructor(
         model: ExplanationDetailModel,
         connectedHadiths: List<ConnectedHadithUi>,
     ): ParsedDetailContent {
-        val blocks = parseExplanationBlocks(model.blocksJson)
+        val blocks = model.blocks
         val parsedBlocks = blocks.mapNotNull { block ->
             val text = block.text
                 ?.trim()
@@ -255,7 +254,7 @@ class ExplanationDetailViewModel @Inject constructor(
     private suspend fun loadConnectedHadithSources(
         detail: ExplanationDetailModel,
         langCode: String,
-    ): Triple<Map<String, HadithWithContents>, Map<String, CollectionWithTranslation>, List<String>> {
+    ): Triple<Map<Int, HadithWithContents>, Map<Int, CollectionWithTranslation>, List<Int>> {
         val ids = detail.linkedHadiths
             .map { it.hadithId }
             .distinct()
@@ -285,9 +284,9 @@ class ExplanationDetailViewModel @Inject constructor(
     }
 
     private fun buildConnectedHadiths(
-        ids: List<String>,
-        hadithsById: Map<String, HadithWithContents>,
-        collectionsById: Map<String, CollectionWithTranslation>,
+        ids: List<Int>,
+        hadithsById: Map<Int, HadithWithContents>,
+        collectionsById: Map<Int, CollectionWithTranslation>,
         langCode: String,
     ): List<ConnectedHadithUi> {
         if (ids.isEmpty() || hadithsById.isEmpty()) return emptyList()
@@ -297,7 +296,7 @@ class ExplanationDetailViewModel @Inject constructor(
             val colName =
                 collectionsById[hwc.collectionId]?.getTitle(langCode) ?: collectionsById[hwc.collectionId]?.getTitle(
                     "ar"
-                ) ?: hwc.collectionId
+                ) ?: hwc.collectionId.toString()
 
             ConnectedHadithUi(
                 hadithId = hwc.hadithId,

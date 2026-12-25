@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeType
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
@@ -27,8 +28,8 @@ data class HadithGradeText(
 )
 
 object HadithHelper {
-    const val PREBUILT_HADITHS_VERSION = 1
-    const val PREBUILT_EXPLANATIONS_VERSION = 1
+    const val PREBUILT_HADITHS_VERSION = 2
+    const val PREBUILT_EXPLANATIONS_VERSION = 2
 
     val INCLUDED_COLLECTIONS: Set<String> = setOf(
         "bukhari",
@@ -142,7 +143,7 @@ object HadithHelper {
     }
 
     private fun HadithWithContents.hotdPreviewText(): String? {
-        val blocks = contents.firstOrNull { it.lang != "ar" }?.blocks ?: return null
+        val blocks = contents.firstOrNull { it.lang != IdCodes.LANG_AR }?.blocks ?: return null
 
         return buildString {
             blocks.forEach { block ->
@@ -177,7 +178,8 @@ object HadithHelper {
         bookName: String?,
         translationLangCode: String,
     ) {
-        val content = hwc.contents.firstOrNull { it.lang == translationLangCode } ?: return
+        val langId = IdCodes.langCode(translationLangCode)
+        val content = hwc.contents.firstOrNull { it.lang == langId } ?: return
 
         val textToShare = buildString {
             content.blocks.forEach {
