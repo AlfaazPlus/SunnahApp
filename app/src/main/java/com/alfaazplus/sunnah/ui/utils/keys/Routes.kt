@@ -34,6 +34,13 @@ object Routes {
     const val EXPLORE = "explore"
     const val LIBRARY = "library"
     const val SEARCH = "search"
+    val SEARCH_WITH_QUERY = MultiArgRoute(
+        "search",
+        listOf(
+            Keys.SEARCH_QUERY,
+            Keys.SEARCH_TAB,
+        )
+    )
     val SETTINGS = SingleArgRoute(
         "settings",
         Keys.SHOW_READER_SETTINGS_ONLY

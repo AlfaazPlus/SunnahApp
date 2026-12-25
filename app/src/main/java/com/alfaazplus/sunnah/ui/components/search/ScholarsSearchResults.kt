@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -104,7 +105,7 @@ fun ScholarsSearchResults(vm: SearchViewModel, listState: LazyListState) {
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = stringResource(R.string.noResults),
+                text = stringResource(R.string.no_results_found),
                 style = MaterialTheme.typography.headlineSmall,
             )
         }
@@ -120,11 +121,11 @@ fun ScholarsSearchResults(vm: SearchViewModel, listState: LazyListState) {
     ) {
         item {
             SearchResultCount(
-                text = if (scholarsSearchResults.itemCount == 1) {
-                    stringResource(R.string.one_result_found)
-                } else {
-                    stringResource(R.string.n_results_found, scholarsSearchResults.itemCount)
-                }
+                text = pluralStringResource(
+                    R.plurals.results_found,
+                    scholarsSearchResults.itemCount,
+                    scholarsSearchResults.itemCount,
+                ),
             )
         }
 

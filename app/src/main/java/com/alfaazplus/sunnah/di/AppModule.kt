@@ -10,6 +10,7 @@ import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.db.databases.ScholarsDatabase
+import com.alfaazplus.sunnah.db.databases.SEARCH_INDEX_FTS_CALLBACK
 import com.alfaazplus.sunnah.db.databases.SearchIndexDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabaseLegacy
@@ -95,6 +96,7 @@ object AppModule {
             .databaseBuilder(app, SearchIndexDatabase::class.java, "search_index")
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
+            .addCallback(SEARCH_INDEX_FTS_CALLBACK)
             .fallbackToDestructiveMigration(true)
             .build()
     }

@@ -13,30 +13,31 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.map
 import com.alfaazplus.sunnah.Logger
-import com.alfaazplus.sunnah.api.JsonHelper
 import com.alfaazplus.sunnah.db.dao.ExplanationSearchMatchRow
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
+import com.alfaazplus.sunnah.db.dao.SearchFtsStore
 import com.alfaazplus.sunnah.db.dao.SearchIndexDao
 import com.alfaazplus.sunnah.db.databases.SearchIndexDatabase
 import com.alfaazplus.sunnah.db.entities.search.ExplanationSearchContentEntity
 import com.alfaazplus.sunnah.db.entities.search.SearchContentEntity
 import com.alfaazplus.sunnah.db.entities.search.SearchIndexMetaEntity
-import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
-import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlocksCodec
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.PagingProfile
 import com.alfaazplus.sunnah.helpers.SearchIndexConfig
 import com.alfaazplus.sunnah.helpers.checkpointAndOptimize
+import com.alfaazplus.sunnah.helpers.vacuumAndOptimize
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.ui.search.HadithSearchResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchRow
 import com.alfaazplus.sunnah.ui.search.SearchIndexMatchRow
 import com.alfaazplus.sunnah.ui.search.SearchMatchingStrategy
 import com.alfaazplus.sunnah.ui.theme.alpha
+import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,6 +50,7 @@ import kotlinx.coroutines.withContext
 data class ExplanationSearchResult(
     val summary: ExplanationSummaryRow,
     val snippet: AnnotatedString?,
+    val highlightedTitle: AnnotatedString? = null,
 )
 
 class SearchRepository(
@@ -59,6 +61,7 @@ class SearchRepository(
     private val pagingProfile: PagingProfile = DeviceProfile.DEFAULT_PAGING,
 ) {
     private val dao get() = database.searchIndexDao
+    private val fts = SearchFtsStore(database)
 
     suspend fun buildIndexForLangIfNeeded(langCode: String, rebuildFts: Boolean = true): Boolean {
         val fingerprint = hadithRepo.getSearchIndexFingerprint(langCode)
@@ -68,7 +71,7 @@ class SearchRepository(
             buildIndexForLang(langCode, fingerprint)
 
             if (rebuildFts) {
-                dao.optimizeFtsIndex()
+                fts.optimizeHadithFts()
             }
 
             updated = true
@@ -91,7 +94,7 @@ class SearchRepository(
     ): Boolean {
         val fingerprint = explanationsRepo.getSearchIndexFingerprint(langCode)
         if (fingerprint.startsWith("0:")) {
-            dao.removeExplanationLang(langCode)
+            removeExplanationLang(langCode)
             return false
         }
         if (dao.getFingerprint(SearchIndexDao.explanationMetaKey(langCode)) == fingerprint) {
@@ -101,50 +104,88 @@ class SearchRepository(
         buildExplanationIndexForLang(langCode, fingerprint)
 
         if (rebuildFts) {
-            dao.optimizeExplanationFtsIndex()
+            fts.optimizeExplanationFts()
         }
 
         return true
     }
 
     suspend fun buildAllIndexes() {
+        val activeHadithLangs = hadithRepo.getSearchIndexLangCodes()
+        val activeHadithSet = activeHadithLangs.toSet()
+        var anyHadithPruned = false
         var anyHadithUpdated = false
-        hadithRepo
-            .getSearchIndexLangCodes()
-            .forEach { langCode ->
-                val fingerprint = hadithRepo.getSearchIndexFingerprint(langCode)
-                if (dao.getFingerprint(SearchIndexDao.metaKey(langCode)) != fingerprint) {
-                    buildIndexForLang(langCode, fingerprint)
-                    anyHadithUpdated = true
-                }
-            }
 
-        if (anyHadithUpdated) {
-            dao.optimizeFtsIndex()
+        for (indexedLang in dao.getIndexedHadithLangs()) {
+            if (indexedLang !in activeHadithSet) {
+                removeHadithLang(indexedLang)
+                anyHadithPruned = true
+            }
         }
 
+        for (langCode in activeHadithLangs) {
+            val fingerprint = hadithRepo.getSearchIndexFingerprint(langCode)
+            if (dao.getFingerprint(SearchIndexDao.metaKey(langCode)) != fingerprint) {
+                buildIndexForLang(langCode, fingerprint)
+                anyHadithUpdated = true
+            }
+        }
+
+        if (anyHadithUpdated || anyHadithPruned) {
+            fts.optimizeHadithFts()
+        }
+
+        val activeExpLangs = explanationsRepo.getAvailableLanguages()
+        val activeExpSet = activeExpLangs.toSet()
+        var anyExpPruned = false
         var anyExpUpdated = false
-        explanationsRepo
-            .getAvailableLanguages()
-            .forEach { langCode ->
-                if (buildExplanationIndexForLangIfNeeded(langCode, rebuildFts = false)) {
-                    anyExpUpdated = true
-                }
-            }
 
-        if (anyExpUpdated) {
-            dao.optimizeExplanationFtsIndex()
+        for (indexedLang in dao.getIndexedExplanationLangs()) {
+            if (indexedLang !in activeExpSet) {
+                removeExplanationLang(indexedLang)
+                anyExpPruned = true
+            }
         }
 
-        if (anyHadithUpdated || anyExpUpdated) {
+        for (langCode in activeExpLangs) {
+            if (buildExplanationIndexForLangIfNeeded(langCode, rebuildFts = false)) {
+                anyExpUpdated = true
+            }
+        }
+
+        if (anyExpUpdated || anyExpPruned) {
+            fts.optimizeExplanationFts()
+        }
+
+        if (anyHadithPruned || anyExpPruned) {
+            database.vacuumAndOptimize("search_index:prune")
+        } else if (anyHadithUpdated || anyExpUpdated) {
             database.checkpointAndOptimize("search_index:all")
         }
     }
 
     suspend fun removeLang(langCode: String) {
-        dao.removeLang(langCode)
-        dao.removeExplanationLang(langCode)
-        database.checkpointAndOptimize("search_index:remove:$langCode")
+        removeHadithLang(langCode)
+        removeExplanationLang(langCode)
+        fts.optimizeHadithFts()
+        fts.optimizeExplanationFts()
+        database.vacuumAndOptimize("search_index:remove:$langCode")
+    }
+
+    private suspend fun removeHadithLang(langCode: String) {
+        val rowIds = dao.getRowIdsForLang(langCode)
+        if (rowIds.isNotEmpty()) {
+            fts.deleteHadithTokens(rowIds)
+        }
+        dao.removeLangMeta(langCode)
+    }
+
+    private suspend fun removeExplanationLang(langCode: String) {
+        val rowIds = dao.getExplanationRowIdsForLang(langCode)
+        if (rowIds.isNotEmpty()) {
+            fts.deleteExplanationTokens(rowIds)
+        }
+        dao.removeExplanationLangMeta(langCode)
     }
 
     fun searchExplanations(
@@ -153,7 +194,7 @@ class SearchRepository(
         displayLangCode: String,
         highlightColor: Color = Color.Unspecified,
     ): Flow<PagingData<ExplanationSearchResult>> {
-        val matchQuery = query.toExplanationFtsMatchQuery(matchingStrategy) ?: return flow {
+        val matchQuery = query.toFtsMatchQuery(matchingStrategy) ?: return flow {
             emit(
                 PagingData.empty()
             )
@@ -179,19 +220,24 @@ class SearchRepository(
         ).flow
     }
 
-    suspend fun searchExplanationsInline(
+    suspend fun searchExplanationsInScope(
         query: String,
+        allowedIds: IntArray?,
         displayLangCode: String,
         highlightColor: Color = Color.Unspecified,
-        limit: Int = 20,
+        limit: Int,
+        offset: Int,
     ): List<ExplanationSearchResult> {
-        val matchQuery = query.toExplanationFtsMatchQuery(SearchMatchingStrategy.ALL_WORDS) ?: return emptyList()
-        val matches = getExplanationMatches(
+        val matchQuery = query.toFtsMatchQuery(SearchMatchingStrategy.ALL_WORDS) ?: return emptyList()
+        val matches = fts.searchExplanationMatches(
             matchQuery = matchQuery,
             displayLangCode = displayLangCode,
             limit = limit,
-            offset = 0,
+            offset = offset,
+            allowedIds = allowedIds,
         )
+        if (matches.isEmpty()) return emptyList()
+
         return getExplanationSearchResults(
             matches = matches,
             rawQuery = query,
@@ -206,7 +252,7 @@ class SearchRepository(
         limit: Int,
         offset: Int,
     ): List<ExplanationSearchMatchRow> {
-        return dao.searchExplanationMatches(
+        return fts.searchExplanationMatches(
             matchQuery = matchQuery,
             displayLangCode = displayLangCode,
             limit = limit,
@@ -215,7 +261,7 @@ class SearchRepository(
     }
 
     suspend fun countExplanationMatches(matchQuery: String): Int {
-        return dao.countExplanationMatches(matchQuery)
+        return fts.countExplanationMatches(matchQuery)
     }
 
     suspend fun getExplanationSearchResults(
@@ -226,35 +272,64 @@ class SearchRepository(
     ): List<ExplanationSearchResult> {
         if (matches.isEmpty()) return emptyList()
 
-        val rowsById = matches
-            .groupBy { it.matchedLang }
-            .flatMap { (matchedLang, group) ->
-                explanationsRepo.getSummariesByIds(group.map { it.explanationId }, matchedLang)
-            }
-            .associateBy { it.id }
-
+        val grouped = matches.groupBy { it.matchedLang }
         val effectiveHighlight = if (highlightColor != Color.Unspecified) highlightColor else null
-
-        return matches.mapNotNull { match ->
-            val row = rowsById[match.explanationId] ?: return@mapNotNull null
-            val snippet = match.matchedBody
-                .takeIf { it.isNotBlank() }
-                ?.toExplanationSnippet(
-                    query = rawQuery,
-                    strategy = matchingStrategy,
-                    highlightColor = effectiveHighlight,
-                    langCode = match.matchedLang,
-                )
-            ExplanationSearchResult(
-                summary = row,
-                snippet = snippet,
-            )
+        val highlightPatterns = if (effectiveHighlight != null) {
+            getHighlightPatterns(rawQuery, matchingStrategy)
+        } else {
+            emptyList()
         }
+
+        val normalizedTerms = extractNormalizedTerms(rawQuery, matchingStrategy)
+        val plainBuffer = StringBuilder(512)
+        val resultsByKey = HashMap<Pair<Int, String>, ExplanationSearchResult>(matches.size)
+
+        for ((matchedLang, group) in grouped) {
+            val ids = group.map { it.explanationId }
+            val rowsById = explanationsRepo
+                .getSummariesByIds(ids, matchedLang)
+                .associateBy { it.id }
+
+            // Process and discard raw explanation bodies one language group at a time.
+            val rawBodiesById = explanationsRepo.getSearchSnippetsByIds(ids, matchedLang)
+
+            for (match in group) {
+                val row = rowsById[match.explanationId] ?: continue
+                val cleanTitle = row.title
+                    .stripHtml()
+                    .trim()
+                val cleanSummary = row.copy(title = cleanTitle)
+                val highlightedTitle = if (effectiveHighlight != null && highlightPatterns.isNotEmpty()) {
+                    highlightText(cleanTitle, highlightPatterns, effectiveHighlight)
+                } else {
+                    null
+                }
+                val snippet = rawBodiesById[match.explanationId]
+                    ?.let { rawHtml ->
+                        buildExplanationSnippetFromHtml(
+                            html = rawHtml,
+                            plainBuffer = plainBuffer,
+                            normalizedTerms = normalizedTerms,
+                            highlightPatterns = highlightPatterns,
+                            highlightColor = effectiveHighlight,
+                            langCode = match.matchedLang,
+                        )
+                    }
+
+                resultsByKey[match.explanationId to match.matchedLang] = ExplanationSearchResult(
+                    summary = cleanSummary,
+                    snippet = snippet,
+                    highlightedTitle = highlightedTitle,
+                )
+            }
+        }
+
+        return matches.mapNotNull { match -> resultsByKey[match.explanationId to match.matchedLang] }
     }
 
     private suspend fun buildExplanationIndexForLang(langCode: String, fingerprint: String) {
         val startTime = System.currentTimeMillis()
-        dao.removeExplanationLang(langCode)
+        removeExplanationLang(langCode)
 
         val batchSize = searchIndexConfig.explanationBatchSize
         val parallelism = searchIndexConfig.parallelism
@@ -265,33 +340,45 @@ class SearchRepository(
             val rows = explanationsRepo.getSearchIndexSourceRows(langCode, afterExplanationId, batchSize)
             if (rows.isEmpty()) break
 
-            val entities = mapNotNullParallel(rows, parallelism) { row ->
-                val title = row.title
-                    .stripHtml()
-                    .trim()
+            val prepared = mapNotNullParallel(rows, parallelism) { row ->
+                val title = StringUtils.normalizeArabicForSearch(
+                    row.title
+                        .stripHtml()
+                        .trim(),
+                )
                 val blocksPlain = HadithBlocksCodec.decodePlainSearchText(row.blocksBlob)
                 val expPlain = row.explanation
                     .stripHtml()
                     .trim()
-                val body = buildString {
-                    if (blocksPlain.isNotBlank()) append(blocksPlain)
-                    if (expPlain.isNotBlank()) {
-                        if (isNotEmpty()) append(' ')
-                        append(expPlain)
-                    }
-                }
+                val body = StringUtils.normalizeArabicForSearch(
+                    buildString {
+                        if (blocksPlain.isNotBlank()) append(blocksPlain)
+                        if (expPlain.isNotBlank()) {
+                            if (isNotEmpty()) append(' ')
+                            append(expPlain)
+                        }
+                    },
+                )
                 if (title.isBlank() && body.isBlank()) null
-                else ExplanationSearchContentEntity(
-                    explanationId = row.explanationId,
-                    lang = row.lang,
-                    title = title,
-                    body = body,
+                else Triple(
+                    ExplanationSearchContentEntity(
+                        explanationId = row.explanationId,
+                        lang = row.lang,
+                    ),
+                    title,
+                    body,
                 )
             }
 
-            if (entities.isNotEmpty()) {
-                dao.insertExplanationContent(entities)
-                indexedCount += entities.size
+            if (prepared.isNotEmpty()) {
+                val entities = prepared.map { it.first }
+                val rowIds = dao.insertExplanationContent(entities)
+                fts.insertExplanationTokens(
+                    rowIds = rowIds,
+                    titles = prepared.map { it.second },
+                    bodies = prepared.map { it.third },
+                )
+                indexedCount += prepared.size
             }
 
             afterExplanationId = rows.last().explanationId
@@ -358,10 +445,9 @@ class SearchRepository(
         limit: Int,
         offset: Int,
     ): List<SearchIndexMatchRow> {
-        return dao.searchHadithMatches(
+        return fts.searchHadithMatches(
             matchQuery = matchQuery,
             collectionIds = collectionIds,
-            collectionCount = collectionIds.size,
             displayLangCode = displayLangCode,
             limit = limit,
             offset = offset,
@@ -372,10 +458,9 @@ class SearchRepository(
         matchQuery: String,
         collectionIds: List<Int>,
     ): Int {
-        return dao.countHadithMatches(
+        return fts.countHadithMatches(
             matchQuery = matchQuery,
             collectionIds = collectionIds,
-            collectionCount = collectionIds.size,
         )
     }
 
@@ -385,8 +470,8 @@ class SearchRepository(
     ): List<HadithSearchRow> {
         if (matches.isEmpty()) return emptyList()
 
-        val rowsById = matches
-            .groupBy { it.matchedLang }
+        val grouped = matches.groupBy { it.matchedLang }
+        val rowsById = grouped
             .flatMap { [matchedLang, langMatches] ->
                 hadithRepo.getHadithSearchRowsByIds(
                     hadithIds = langMatches.map { it.hadithId },
@@ -396,9 +481,17 @@ class SearchRepository(
             }
             .associateBy { it.hadithId }
 
+        val snippetsByKey = HashMap<Pair<Int, String>, String>(matches.size)
+        for ((matchedLang, langMatches) in grouped) {
+            val ids = langMatches.map { it.hadithId }
+            for ((hadithId, plainText) in hadithRepo.getPlainSearchTextByIds(ids, matchedLang)) {
+                snippetsByKey[hadithId to matchedLang] = plainText
+            }
+        }
+
         return matches.mapNotNull { match ->
             rowsById[match.hadithId]?.copy(
-                blocksJson = match.matchedText,
+                blocksJson = snippetsByKey[match.hadithId to match.matchedLang].orEmpty(),
                 matchedLang = match.matchedLang,
             )
         }
@@ -406,7 +499,7 @@ class SearchRepository(
 
     private suspend fun buildIndexForLang(langCode: String, fingerprint: String) {
         val startTime = System.currentTimeMillis()
-        dao.removeLang(langCode)
+        removeHadithLang(langCode)
 
         val batchSize = searchIndexConfig.hadithBatchSize
         val parallelism = searchIndexConfig.parallelism
@@ -417,21 +510,26 @@ class SearchRepository(
             val rows = hadithRepo.getSearchIndexSourceRows(langCode, afterHadithId, batchSize)
             if (rows.isEmpty()) break
 
-            val content = mapNotNullParallel(rows, parallelism) { row ->
-                val text = HadithBlocksCodec.decodePlainSearchText(row.blocks)
+            val prepared = mapNotNullParallel(rows, parallelism) { row ->
+                val text = StringUtils.normalizeArabicForSearch(
+                    HadithBlocksCodec.decodePlainSearchText(row.blocks),
+                )
 
                 if (text.isBlank()) null
                 else SearchContentEntity(
                     hadithId = row.hadithId,
                     collectionId = row.collectionId,
                     langCode = langCode,
-                    text = text,
-                )
+                ) to text
             }
 
-            if (content.isNotEmpty()) {
-                dao.insertContent(content)
-                indexedCount += content.size
+            if (prepared.isNotEmpty()) {
+                val rowIds = dao.insertContent(prepared.map { it.first })
+                fts.insertHadithTokens(
+                    rowIds = rowIds,
+                    texts = prepared.map { it.second },
+                )
+                indexedCount += prepared.size
             }
 
             afterHadithId = rows.last().hadithId
@@ -465,7 +563,7 @@ class SearchRepository(
         val sliceCount = (items.size + chunkSize - 1) / chunkSize
 
         return coroutineScope {
-            val parts = ArrayList<kotlinx.coroutines.Deferred<List<R>>>(sliceCount)
+            val parts = ArrayList<Deferred<List<R>>>(sliceCount)
             var start = 0
 
             while (start < items.size) {
@@ -559,14 +657,24 @@ private class ExplanationFtsPagingSource(
     }
 }
 
-private fun String.toExplanationSnippet(
+private val WORD_TOKEN_REGEX = Regex("""[\p{L}\p{N}\p{M}_]+""")
+private val QUOTED_PHRASE_REGEX = Regex("\"([^\"]+)\"")
+private val NEAR_TOKEN_REGEX = Regex("""(?i)\bNEAR(?:[/:]\d+)?\b""")
+private val FTS_TOKEN_REGEX = Regex("""("[^"]+"|\bNEAR(?:[/:]\d+)?\b|[\p{L}\p{N}\p{M}_]+)""", RegexOption.IGNORE_CASE)
+
+private fun buildSearchSnippet(
+    source: String,
     query: String,
     strategy: SearchMatchingStrategy,
     highlightColor: Color?,
     langCode: String,
+    maxUnmatchedLength: Int,
+    prePadding: Int,
+    postPadding: Int,
+    ellipsis: String,
+    includeSpanStyle: Boolean,
 ): AnnotatedString {
     val patterns = getHighlightPatterns(query, strategy)
-    val source = this
     var earliestStart = -1
     var earliestLength = 0
 
@@ -579,56 +687,281 @@ private fun String.toExplanationSnippet(
     }
 
     val snippetBody = when {
-        source.length <= 200 -> source
-        earliestStart == -1 -> source
-            .take(200)
-            .trimEnd() + "…"
-
+        source.length <= maxUnmatchedLength -> source
+        earliestStart == -1 -> source.take(maxUnmatchedLength).trimEnd() + ellipsis
         else -> {
             val end = (earliestStart + earliestLength).coerceAtMost(source.length)
-            val pre = (earliestStart - 60).coerceAtLeast(0)
-            val post = (end + 120).coerceAtMost(source.length)
+            val pre = (earliestStart - prePadding).coerceAtLeast(0)
+            val post = (end + postPadding).coerceAtMost(source.length)
             buildString {
-                if (pre > 0) append('…')
+                if (pre > 0) append(ellipsis)
                 append(source, pre, post)
-                if (post < source.length) append('…')
+                if (post < source.length) append(ellipsis)
             }
         }
     }
 
     val textStyle = textStyleForLang(langCode)
+
     return buildAnnotatedString {
         withStyle(textStyle.toParagraphStyle()) {
-            append(snippetBody)
-        }
-        if (highlightColor != null) {
-            val highlightStyle = SpanStyle(
-                color = highlightColor,
-                fontWeight = FontWeight.Bold,
-                background = highlightColor.alpha(0.15f),
-            )
-            for (pattern in patterns) {
-                pattern
-                    .findAll(snippetBody)
-                    .forEach { match ->
-                        addStyle(highlightStyle, match.range.first, match.range.last + 1)
-                    }
+            if (includeSpanStyle) {
+                withStyle(textStyle.toSpanStyle()) {
+                    append(snippetBody)
+                }
+            } else {
+                append(snippetBody)
             }
+        }
+
+        if (highlightColor != null && patterns.isNotEmpty()) {
+            applyHighlights(this, snippetBody, patterns, highlightColor)
         }
     }
 }
 
-private fun String.toExplanationFtsMatchQuery(strategy: SearchMatchingStrategy): String? {
-    val terms = Regex("""[\p{L}\p{N}\p{M}_]+""")
-        .findAll(this)
-        .map { it.value.trim() }
-        .filter { it.isNotEmpty() }
-        .toList()
+private fun highlightText(
+    source: String,
+    patterns: List<Regex>,
+    highlightColor: Color,
+): AnnotatedString = buildAnnotatedString {
+    append(source)
+    applyHighlights(this, source, patterns, highlightColor)
+}
 
-    if (terms.isEmpty()) return null
+private fun applyHighlights(
+    builder: AnnotatedString.Builder,
+    source: String,
+    patterns: List<Regex>,
+    highlightColor: Color,
+) {
+    val highlightStyle = SpanStyle(
+        color = highlightColor,
+        fontWeight = FontWeight.Bold,
+        background = highlightColor.alpha(0.15f),
+    )
 
-    val operator = if (strategy == SearchMatchingStrategy.ANY_WORD) " OR " else " AND "
-    return terms.joinToString(operator) { term -> "$term*" }
+    for (pattern in patterns) {
+        pattern.findAll(source).forEach { match ->
+            builder.addStyle(highlightStyle, match.range.first, match.range.last + 1)
+        }
+    }
+}
+
+private const val EXPLANATION_SNIPPET_PRE_PADDING = 60
+private const val EXPLANATION_SNIPPET_POST_PADDING = 120
+private const val EXPLANATION_SNIPPET_FALLBACK_LENGTH = 200
+
+private fun extractNormalizedTerms(
+    query: String,
+    strategy: SearchMatchingStrategy,
+): List<String> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return emptyList()
+
+    if (strategy == SearchMatchingStrategy.EXACT_PHRASE) {
+        val normalized = StringUtils
+            .normalizeArabicForSearch(trimmed)
+            .lowercase()
+        return if (normalized.isNotEmpty()) listOf(normalized) else emptyList()
+    }
+
+    val terms = ArrayList<String>()
+    for (match in FTS_TOKEN_REGEX.findAll(trimmed)) {
+        val raw = match.value.trim('"')
+        if (raw.isEmpty() || NEAR_TOKEN_REGEX.matches(raw)) continue
+
+        val normalized = StringUtils
+            .normalizeArabicForSearch(raw)
+            .lowercase()
+        if (normalized.isNotEmpty()) {
+            terms.add(normalized)
+        }
+    }
+
+    return terms
+}
+
+private fun buildExplanationSnippetFromHtml(
+    html: String,
+    plainBuffer: StringBuilder,
+    normalizedTerms: List<String>,
+    highlightPatterns: List<Regex>,
+    highlightColor: Color?,
+    langCode: String,
+): AnnotatedString? {
+    if (html.isEmpty()) return null
+
+    // Single-pass HTML strip into a page-scoped reusable buffer (no regex, no full intermediate copy).
+    stripHtmlInto(html, plainBuffer)
+
+    val plainLen = plainBuffer.length
+    if (plainLen == 0) return null
+
+    var matchStart = -1
+    var matchEnd = -1
+
+    if (normalizedTerms.isNotEmpty()) {
+        for (term in normalizedTerms) {
+            val found = findNormalizedTerm(plainBuffer, term)
+            if (found != null && (matchStart == -1 || found.first < matchStart)) {
+                matchStart = found.first
+                matchEnd = found.second
+            }
+        }
+    }
+
+    val rawStart: Int
+    val rawEnd: Int
+    if (matchStart != -1) {
+        rawStart = (matchStart - EXPLANATION_SNIPPET_PRE_PADDING).coerceAtLeast(0)
+        rawEnd = (matchEnd + EXPLANATION_SNIPPET_POST_PADDING).coerceAtMost(plainLen)
+    } else {
+        rawStart = 0
+        rawEnd = EXPLANATION_SNIPPET_FALLBACK_LENGTH.coerceAtMost(plainLen)
+    }
+
+    var start = rawStart
+    while (start < rawEnd && plainBuffer[start].isWhitespace()) start++
+
+    var end = rawEnd
+    while (end > start && plainBuffer[end - 1].isWhitespace()) end--
+
+    if (start >= end) return null
+
+    val hasPrefixEllipsis = start > 0
+    val hasSuffixEllipsis = end < plainLen
+
+    val window = buildString((end - start) + 2) {
+        if (hasPrefixEllipsis) append('…')
+        append(plainBuffer, start, end)
+        if (hasSuffixEllipsis) append('…')
+    }
+
+    return buildAnnotatedString {
+        append(window)
+
+        if (highlightColor != null && highlightPatterns.isNotEmpty()) {
+            applyHighlights(this, window, highlightPatterns, highlightColor)
+        }
+    }
+}
+
+private fun stripHtmlInto(source: String, out: StringBuilder) {
+    out.setLength(0)
+
+    var inTag = false
+    var i = 0
+    val n = source.length
+
+    while (i < n) {
+        val c = source[i]
+
+        if (c == '<') {
+            inTag = true
+            i++
+            continue
+        }
+
+        if (c == '>') {
+            inTag = false
+            if (out.isNotEmpty() && !out[out.length - 1].isWhitespace()) {
+                out.append(' ')
+            }
+            i++
+            continue
+        }
+
+        if (inTag) {
+            i++
+            continue
+        }
+
+        if (c == '&') {
+            val end = source.indexOf(';', i + 1)
+            if (end != -1 && end - i < 10) {
+                val decoded = decodeHtmlEntity(source, i + 1, end)
+                if (decoded != null) {
+                    out.append(decoded)
+                    i = end + 1
+                    continue
+                }
+            }
+        }
+
+        out.append(c)
+        i++
+    }
+}
+
+private fun decodeHtmlEntity(source: String, start: Int, end: Int): Char? {
+    val len = end - start
+    if (len <= 0) return null
+
+    if (source[start] == '#') {
+        val isHex = len > 1 && (source[start + 1] == 'x' || source[start + 1] == 'X')
+        val numStart = if (isHex) start + 2 else start + 1
+        if (numStart >= end) return null
+
+        return try {
+            source.substring(numStart, end).toInt(if (isHex) 16 else 10).toChar()
+        } catch (_: NumberFormatException) {
+            null
+        }
+    }
+
+    return when {
+        len == 3 && source.regionMatches(start, "amp", 0, 3) -> '&'
+        len == 2 && source.regionMatches(start, "lt", 0, 2) -> '<'
+        len == 2 && source.regionMatches(start, "gt", 0, 2) -> '>'
+        len == 4 && source.regionMatches(start, "quot", 0, 4) -> '"'
+        len == 4 && source.regionMatches(start, "apos", 0, 4) -> '\''
+        len == 4 && source.regionMatches(start, "nbsp", 0, 4) -> ' '
+        else -> null
+    }
+}
+
+private fun findNormalizedTerm(text: CharSequence, normalizedTerm: String): Pair<Int, Int>? {
+    val textLen = text.length
+    val termLen = normalizedTerm.length
+    if (termLen == 0 || textLen == 0) return null
+
+    val firstTarget = normalizedTerm[0]
+    var i = 0
+
+    while (i < textLen) {
+        val mapped = StringUtils.mapArabicSearchChar(text[i])
+        if (mapped == '\u0000' || mapped.lowercaseChar() != firstTarget) {
+            i++
+            continue
+        }
+
+        var ti = i + 1
+        var qi = 1
+
+        while (qi < termLen && ti < textLen) {
+            val nextMapped = StringUtils.mapArabicSearchChar(text[ti])
+            if (nextMapped == '\u0000') {
+                ti++
+                continue
+            }
+
+            if (nextMapped.lowercaseChar() != normalizedTerm[qi]) {
+                break
+            }
+
+            ti++
+            qi++
+        }
+
+        if (qi == termLen) {
+            return i to ti
+        }
+
+        i++
+    }
+
+    return null
 }
 
 private class HadithFtsPagingSource(
@@ -680,8 +1013,7 @@ internal fun String.toFtsMatchQuery(strategy: SearchMatchingStrategy): String? {
             ?.let { phrase -> "\"${phrase.replace("\"", "\"\"")}\"" }
     }
 
-    val tokenRegex = Regex("""("[^"]+"|\bNEAR(?:[/:]\d+)?\b|[\p{L}\p{N}\p{M}_]+)""", RegexOption.IGNORE_CASE)
-    val matches = tokenRegex
+    val matches = FTS_TOKEN_REGEX
         .findAll(this)
         .toList()
 
@@ -709,7 +1041,9 @@ internal fun String.toFtsMatchQuery(strategy: SearchMatchingStrategy): String? {
                 .toIntOrNull()
             QueryToken.Near(distance)
         } else {
-            val normalized = text.lowercase()
+            val normalized = StringUtils
+                .normalizeArabicForSearch(text)
+                .lowercase()
             if (normalized.isNotBlank()) {
                 QueryToken.Term("$normalized*")
             } else {
@@ -792,30 +1126,10 @@ private fun formatNearGroup(terms: List<String>, distance: Int?): String {
 }
 
 private fun String.normalizeSearchPhrase(): String {
-    return Regex("[\\p{L}\\p{N}\\p{M}_]+")
-        .findAll(this)
+    return WORD_TOKEN_REGEX
+        .findAll(StringUtils.normalizeArabicForSearch(this))
         .joinToString(" ") { it.value.lowercase() }
 }
-
-private fun String.toPlainSearchText(): String = try {
-    JsonHelper.json
-        .decodeFromString<List<HadithBlock>>(this)
-        .asSequence()
-        .filter {
-            it.type == HadithBlockType.MATN || it.type == HadithBlockType.TRANSLATION || it.type == HadithBlockType.NARRATOR || it.type == HadithBlockType.SANAD
-        }
-        .mapNotNull { block ->
-            block.text
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.stripHtml()
-                ?.takeIf { it.isNotEmpty() }
-        }
-        .joinToString(" ")
-} catch (_: Exception) {
-    ""
-}
-
 
 private fun String.toSearchSnippet(
     query: String,
@@ -823,64 +1137,20 @@ private fun String.toSearchSnippet(
     highlightColor: Color,
     langCode: String,
 ): AnnotatedString {
-    val textStyle = textStyleForLang(langCode)
-    val highlightStyle = SpanStyle(
-        color = highlightColor,
-        fontWeight = FontWeight.Bold,
-        background = highlightColor.alpha(0.15f),
-    )
-
     if (isBlank() || query.isBlank()) return buildAnnotatedString { }
 
-    val source = this
-    val patterns = getHighlightPatterns(query, strategy)
-
-    var earliestMatchStart = -1
-    var earliestMatchLength = 0
-
-    for (pattern in patterns) {
-        val matchResult = pattern.find(source)
-        if (matchResult != null) {
-            val start = matchResult.range.first
-            if (earliestMatchStart == -1 || start < earliestMatchStart) {
-                earliestMatchStart = start
-                earliestMatchLength = matchResult.value.length
-            }
-        }
-    }
-
-    val snippetBody = when {
-        source.length <= 400 -> source
-        earliestMatchStart == -1 -> source.take(400)
-        else -> {
-            val highlightEnd = (earliestMatchStart + earliestMatchLength).coerceAtMost(source.length)
-            val padding = 200
-            val preContextStart = (earliestMatchStart - padding).coerceAtLeast(0)
-            val postContextEnd = (highlightEnd + padding).coerceAtMost(source.length)
-            buildString {
-                if (preContextStart > 0) append("...")
-                append(source, preContextStart, postContextEnd)
-                if (postContextEnd < source.length) append("...")
-            }
-        }
-    }
-
-    return buildAnnotatedString {
-        withStyle(textStyle.toParagraphStyle()) {
-            withStyle(textStyle.toSpanStyle()) {
-                append(snippetBody)
-            }
-        }
-        for (pattern in patterns) {
-            pattern
-                .findAll(snippetBody)
-                .forEach { matchResult ->
-                    val start = matchResult.range.first
-                    val end = matchResult.range.last + 1
-                    addStyle(highlightStyle, start, end)
-                }
-        }
-    }
+    return buildSearchSnippet(
+        source = this,
+        query = query,
+        strategy = strategy,
+        highlightColor = highlightColor,
+        langCode = langCode,
+        maxUnmatchedLength = 400,
+        prePadding = 200,
+        postPadding = 200,
+        ellipsis = "...",
+        includeSpanStyle = true,
+    )
 }
 
 internal fun getHighlightPatterns(query: String, strategy: SearchMatchingStrategy): List<Regex> {
@@ -888,7 +1158,7 @@ internal fun getHighlightPatterns(query: String, strategy: SearchMatchingStrateg
 
     return when (strategy) {
         SearchMatchingStrategy.EXACT_PHRASE -> {
-            val words = Regex("[\\p{L}\\p{N}\\p{M}_]+")
+            val words = WORD_TOKEN_REGEX
                 .findAll(query)
                 .map { it.value }
                 .toList()
@@ -898,7 +1168,7 @@ internal fun getHighlightPatterns(query: String, strategy: SearchMatchingStrateg
         }
 
         SearchMatchingStrategy.ANY_WORD, SearchMatchingStrategy.ALL_WORDS -> {
-            val quotedPhrases = Regex("\"([^\"]+)\"")
+            val quotedPhrases = QUOTED_PHRASE_REGEX
                 .findAll(query)
                 .mapNotNull { match ->
                     val phrase = match.groupValues.getOrNull(1)
@@ -906,9 +1176,9 @@ internal fun getHighlightPatterns(query: String, strategy: SearchMatchingStrateg
                 }
                 .toList()
 
-            val unquoted = query.replace(Regex("\"([^\"]+)\""), " ")
-            val cleanedUnquoted = unquoted.replace(Regex("(?i)\\bNEAR(?:[/:]\\d+)?\\b"), " ")
-            val terms = Regex("[\\p{L}\\p{N}\\p{M}_]+")
+            val unquoted = query.replace(QUOTED_PHRASE_REGEX, " ")
+            val cleanedUnquoted = unquoted.replace(NEAR_TOKEN_REGEX, " ")
+            val terms = WORD_TOKEN_REGEX
                 .findAll(cleanedUnquoted)
                 .map { it.value }
                 .filter { it.isNotBlank() }
@@ -918,7 +1188,7 @@ internal fun getHighlightPatterns(query: String, strategy: SearchMatchingStrateg
             val patterns = mutableListOf<Regex>()
 
             quotedPhrases.forEach { phrase ->
-                val words = Regex("[\\p{L}\\p{N}\\p{M}_]+")
+                val words = WORD_TOKEN_REGEX
                     .findAll(phrase)
                     .map { it.value }
                     .toList()

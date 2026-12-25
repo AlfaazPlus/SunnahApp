@@ -26,7 +26,7 @@ fun HadithTextOptionsSheet(isOpen: Boolean, onClose: () -> Unit) {
     val selectedHadithTextOption = ReaderPreferences.observeHadithTextOption()
     val arabicTextSizePercent = ReaderPreferences.observeTextSizePercentArabic()
     val translationTextSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
-    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -74,7 +74,7 @@ fun HadithTextOptionsSheet(isOpen: Boolean, onClose: () -> Unit) {
                             arabicTextSizePercent,
                             isArabic = true,
                             isSerif = false,
-                            showTashkeel = showTashkeel,
+                            hideTashkeel = hideTashkeel,
                         )
                     }
                 }

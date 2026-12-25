@@ -21,10 +21,4 @@ data class ExplanationSearchContentEntity(
 
     @ColumnInfo(name = "lang")
     val lang: String,
-
-    @ColumnInfo(name = "title")
-    val title: String,
-
-    @ColumnInfo(name = "body")
-    val body: String,
 )

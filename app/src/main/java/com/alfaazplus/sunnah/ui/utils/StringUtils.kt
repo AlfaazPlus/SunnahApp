@@ -1,7 +1,5 @@
 package com.alfaazplus.sunnah.ui.utils
 
-import java.util.Locale
-
 object StringUtils {
     const val DASH: String = "–"
     const val VERTICAL_BAR: String = "│"
@@ -59,22 +57,6 @@ object StringUtils {
         }
     }.joinToString("")
 
-    /**
-     * Title case a text.
-     * 
-     * @param text Text to be cased.
-     * @return Returns title cased text.
-     */
-    fun toTitleCase(text: String?): String? {
-        if (text.isNullOrEmpty()) return null
-
-        return text[0]
-            .titlecaseChar()
-            .toString() + text
-            .substring(1)
-            .lowercase(Locale.getDefault())
-    }
-
 
     fun isRTL(c: Char): Boolean {
         val d = Character.getDirectionality(c)
@@ -121,6 +103,58 @@ object StringUtils {
 
     private fun isStrippableTashkeel(c: Char): Boolean =
         c in '\u064B'..'\u0652' && c != '\u0651'
+
+    /**
+     * Normalizes Arabic text for search indexing and querying:
+     * strips harakat/tashkeel, dagger alef, and tatweel, and folds hamza/alif/ya/ta-marbuta
+     * variants so queries match regardless of keyboard diacritics or spelling style.
+     *
+     * Returns the original [String] without allocating when no character needs normalization.
+     */
+    fun normalizeArabicForSearch(text: String): String {
+        val len = text.length
+        var firstChangeIndex = -1
+
+        for (i in 0 until len) {
+            if (needsArabicSearchNormalization(text[i])) {
+                firstChangeIndex = i
+                break
+            }
+        }
+
+        if (firstChangeIndex == -1) return text
+
+        val buffer = CharArray(len)
+
+        text.toCharArray(buffer, 0, 0, firstChangeIndex)
+
+        var writeIndex = firstChangeIndex
+
+        for (i in firstChangeIndex until len) {
+            val mapped = mapArabicSearchChar(text[i])
+            if (mapped != '\u0000') {
+                buffer[writeIndex++] = mapped
+            }
+        }
+
+        return String(buffer, 0, writeIndex)
+    }
+
+    private fun needsArabicSearchNormalization(c: Char): Boolean {
+        return c in '\u0622'..'\u0671' && mapArabicSearchChar(c) != c
+    }
+
+    internal fun mapArabicSearchChar(c: Char): Char = when (c) {
+        '\u0640', // Tatweel
+        in '\u064B'..'\u065F', // Tashkeel, shadda, maddah, hamza above/below
+        '\u0670', // Superscript/dagger alef
+        -> '\u0000'
+        '\u0622', '\u0623', '\u0625', '\u0671' -> '\u0627' // Alef variants -> ا
+        '\u0649', '\u0626' -> '\u064A' // Alef maqsura / ya-hamza -> ي
+        '\u0624' -> '\u0648' // Waw-hamza -> و
+        '\u0629' -> '\u0647' // Ta marbuta -> ه
+        else -> c
+    }
 
     fun isRtlLanguage(langCode: String?): Boolean {
         if (langCode.isNullOrEmpty()) {

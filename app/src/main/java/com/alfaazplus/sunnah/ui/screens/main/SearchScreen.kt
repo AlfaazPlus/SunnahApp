@@ -1,5 +1,7 @@
 package com.alfaazplus.sunnah.ui.screens.main
 
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,9 +55,27 @@ import com.alfaazplus.sunnah.ui.viewModels.SearchViewModel
 @Composable
 fun SearchScreen(
     withBackButton: Boolean = true,
-    vm: SearchViewModel = hiltViewModel(),
+    initialQuery: String? = null,
+    initialTab: SearchResultTab = SearchResultTab.Hadiths,
 ) {
+    val activity = LocalActivity.current as? ComponentActivity
+    val vm: SearchViewModel = if (activity != null) {
+        hiltViewModel(viewModelStoreOwner = activity)
+    } else {
+        hiltViewModel()
+    }
+
     vm.primaryColor = colorScheme.primary
+
+    var initializedQuery by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialQuery) {
+        if (!initializedQuery && !initialQuery.isNullOrBlank()) {
+            vm.onSearchQueryChanged(initialQuery)
+        }
+
+        initializedQuery = true
+    }
 
     var showSearchFilterSheet by remember { mutableStateOf(false) }
 
@@ -160,7 +180,7 @@ fun SearchScreen(
                     )
                 }
             } else {
-                SearchResultTabs { tab ->
+                SearchResultTabs(initialTab = initialTab) { tab ->
                     when (tab) {
                         SearchResultTab.Hadiths -> HadithSearchResults(vm, hadithListState)
                         SearchResultTab.Books -> BookSearchResults(vm, bookListState)

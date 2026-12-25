@@ -63,13 +63,14 @@ fun buildHadithAnnotatedString(
 ): AnnotatedString {
     if (parts.isEmpty()) return EMPTY_ANNOTATED_STRING
 
+    fun maybeStrip(text: String): String =
+        if (stripTashkeel) StringUtils.stripArabicTashkeel(text) else text
+
     // Fast path: single unstyled plain chunk skips AnnotatedString.Builder completely.
     if (parts.size == 1) {
         val only = parts[0]
         if (only is HadithRichTextPart.Plain && only.styles == 0) {
-            return AnnotatedString(
-                if (stripTashkeel) StringUtils.stripArabicTashkeel(only.text) else only.text
-            )
+            return AnnotatedString(maybeStrip(only.text))
         }
     }
 
@@ -90,14 +91,14 @@ fun buildHadithAnnotatedString(
 
                 is HadithRichTextPart.HadithRef -> appendClickablePart(
                     tag = "ref:${part.id}",
-                    text = if (stripTashkeel) StringUtils.stripArabicTashkeel(part.text) else part.text,
+                    text = maybeStrip(part.text),
                     styles = ensureLinkStyles(),
                     onClick = { part.id.toIntOrNull()?.let(actions.onQuickReferenceRequest) },
                 )
 
                 is HadithRichTextPart.QuranRef -> appendClickablePart(
                     tag = "qref:${part.chapter}:${part.verses}",
-                    text = if (stripTashkeel) StringUtils.stripArabicTashkeel(part.text) else part.text,
+                    text = maybeStrip(part.text),
                     styles = ensureLinkStyles(),
                     onClick = {
                         QuranReference.parse(part.chapter, part.verses)

@@ -104,7 +104,6 @@ import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
-import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextPart
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
 import com.alfaazplus.sunnah.ui.utils.text.textStyle
 import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
@@ -129,7 +128,6 @@ fun ExplanationDetailScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExplanationDetailContent(
     explanationId: Int,
@@ -394,8 +392,8 @@ private fun ExplanationDetailPage(
     onOpenSource: (String) -> Unit,
 ) {
     val lang = content.model.lang
-    val showTashkeel = ReaderPreferences.observeShowTashkeel()
-    val stripArabicTashkeel = lang == "ar" && !showTashkeel
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
+    val stripArabicTashkeel = lang == "ar" && hideTashkeel
     val direction = layoutDirectionForLang(lang)
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -455,13 +453,11 @@ private fun ExplanationDetailPage(
 
     val hadithText = remember(
         content.parsedBlocks,
-        bodyStyle,
         richTextColors,
         stripArabicTashkeel,
     ) {
         buildHadithBlocksAnnotated(
             blocks = content.parsedBlocks,
-            style = bodyStyle,
             colors = richTextColors,
             actions = hadithActions,
             stripTashkeel = stripArabicTashkeel,
@@ -470,13 +466,11 @@ private fun ExplanationDetailPage(
 
     val explanationText = remember(
         content.parsedExplanationParts,
-        bodyStyle,
         richTextColors,
         stripArabicTashkeel,
     ) {
-        buildRichParagraphAnnotated(
+        buildHadithAnnotatedString(
             parts = content.parsedExplanationParts,
-            style = bodyStyle,
             colors = richTextColors,
             actions = hadithActions,
             stripTashkeel = stripArabicTashkeel,
@@ -485,14 +479,12 @@ private fun ExplanationDetailPage(
 
     val hintsText = remember(
         content.parsedHintsParts,
-        bodyStyle,
         richTextColors,
         stripArabicTashkeel,
     ) {
         content.parsedHintsParts.map { parts ->
-            buildRichParagraphAnnotated(
+            buildHadithAnnotatedString(
                 parts = parts,
-                style = bodyStyle,
                 colors = richTextColors,
                 actions = hadithActions,
                 stripTashkeel = stripArabicTashkeel,
@@ -521,9 +513,7 @@ private fun ExplanationDetailPage(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            bottom = 64.dp, start = 16.dp, end = 16.dp
-        ),
+        contentPadding = PaddingValues(bottom = 64.dp),
     ) {
         item(key = "header") {
             val gradeAccent = gradeCategoryForId(content.model.gradeId)?.accentColor(
@@ -537,6 +527,8 @@ private fun ExplanationDetailPage(
                         .fillMaxWidth()
                         .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
                         .padding(
+                            start = 16.dp,
+                            end = 16.dp,
                             top = 20.dp,
                             bottom = 10.dp,
                         ),
@@ -644,12 +636,15 @@ private fun ExplanationDetailPage(
             item(key = "content") {
                 SelectionContainer {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
                     ) {
                         if (hadithText.isNotEmpty()) {
                             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                 Text(
                                     text = hadithText,
+                                    style = bodyStyle,
                                     color = colorScheme.onSurface,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -668,6 +663,7 @@ private fun ExplanationDetailPage(
                             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                 Text(
                                     text = explanationText,
+                                    style = bodyStyle,
                                     modifier = Modifier.fillMaxWidth(),
                                     color = colorScheme.onSurface,
                                 )
@@ -726,6 +722,7 @@ private fun ExplanationDetailPage(
 
                                             Text(
                                                 text = hintText,
+                                                style = bodyStyle,
                                                 color = colorScheme.onSurface,
                                                 modifier = Modifier.weight(1f),
                                             )
@@ -745,6 +742,8 @@ private fun ExplanationDetailPage(
             item(key = "navigation") {
                 NavigationFooter(
                     modifier = Modifier.padding(
+                        start = 16.dp,
+                        end = 16.dp,
                         top = 28.dp,
                     ),
                     previousId = previousExplanationId,
@@ -769,7 +768,11 @@ private fun ExplanationDetailPage(
                     SectionLabel(
                         text = relatedLabel,
                         lang = lang,
-                        modifier = Modifier.padding(bottom = 16.dp),
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = 16.dp,
+                        ),
                     )
 
                     relatedExplanations.forEachIndexed { index, related ->
@@ -781,7 +784,10 @@ private fun ExplanationDetailPage(
                         )
 
                         if (index < relatedExplanations.lastIndex) {
-                            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.4f))
+                            HorizontalDivider(
+                                color = colorScheme.outlineVariant.alpha(0.4f),
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
                         }
                     }
                 }
@@ -795,6 +801,8 @@ private fun ExplanationDetailPage(
                 referencesLabel = referencesLabel,
                 onOpenSource = onOpenSource,
                 modifier = Modifier.padding(
+                    start = 16.dp,
+                    end = 16.dp,
                     top = 28.dp,
                 ),
             )
@@ -923,7 +931,7 @@ private fun ReferencesAndSourceFooter(
                                         color = colorScheme.onSurfaceVariant,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(14.dp),
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
                                     )
                                 }
                             }
@@ -1061,74 +1069,39 @@ private fun AdjacentNavButton(
 
 private fun buildHadithBlocksAnnotated(
     blocks: List<ParsedHadithBlock>,
-    style: TextStyle,
     colors: HadithRichTextColors,
     actions: HadithActions,
     stripTashkeel: Boolean,
 ): AnnotatedString = buildAnnotatedString {
     if (blocks.isEmpty()) return@buildAnnotatedString
 
-    withStyle(style.toParagraphStyle()) {
-        blocks.forEachIndexed { index, parsed ->
-            val partText = buildHadithAnnotatedString(
-                parts = parsed.parts,
-                colors = colors,
-                actions = actions,
-                stripTashkeel = stripTashkeel,
-            )
+    blocks.forEachIndexed { index, parsed ->
+        val partText = buildHadithAnnotatedString(
+            parts = parsed.parts,
+            colors = colors,
+            actions = actions,
+            stripTashkeel = stripTashkeel,
+        )
 
-            when (parsed.block.type) {
-                HadithBlockType.NARRATOR, HadithBlockType.SANAD -> {
-                    withStyle(
-                        style
-                            .toSpanStyle()
-                            .copy(color = colors.muted)
-                    ) {
-                        append(partText)
-                    }
-
-                    if (index < blocks.lastIndex) append("\n\n")
+        when (parsed.block.type) {
+            HadithBlockType.NARRATOR, HadithBlockType.SANAD -> {
+                withStyle(SpanStyle(color = colors.muted)) {
+                    append(partText)
                 }
 
-                HadithBlockType.MATN -> {
-                    withStyle(style.toSpanStyle()) {
-                        append(partText)
-                    }
-
-                    if (index < blocks.lastIndex) append(" ")
-                }
-
-                else -> {
-                    withStyle(style.toSpanStyle()) {
-                        append(partText)
-                    }
-
-                    if (index < blocks.lastIndex) append("\n")
-                }
+                if (index < blocks.lastIndex) append("\n\n")
             }
-        }
-    }
-}
 
-private fun buildRichParagraphAnnotated(
-    parts: List<HadithRichTextPart>,
-    style: TextStyle,
-    colors: HadithRichTextColors,
-    actions: HadithActions,
-    stripTashkeel: Boolean,
-): AnnotatedString {
-    if (parts.isEmpty()) return AnnotatedString("")
-    return buildAnnotatedString {
-        withStyle(style.toParagraphStyle()) {
-            withStyle(style.toSpanStyle()) {
-                append(
-                    buildHadithAnnotatedString(
-                        parts = parts,
-                        colors = colors,
-                        actions = actions,
-                        stripTashkeel = stripTashkeel,
-                    ),
-                )
+            HadithBlockType.MATN -> {
+                append(partText)
+
+                if (index < blocks.lastIndex) append(" ")
+            }
+
+            else -> {
+                append(partText)
+
+                if (index < blocks.lastIndex) append("\n")
             }
         }
     }

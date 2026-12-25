@@ -88,6 +88,7 @@ import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
 import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
+import com.alfaazplus.sunnah.ui.components.explore.ExplanationSummaryCard
 import com.alfaazplus.sunnah.ui.components.explore.ExploreCategoryRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreSectionLabel
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
@@ -122,6 +123,11 @@ fun ExploreCategoryScreen(
     val arabicSizePercent = ReaderPreferences.observeTextSizePercentArabic()
     val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
     val isSerif = ReaderPreferences.observeIsSerifFontStyle()
+    val primaryColor = colorScheme.primary
+
+    LaunchedEffect(primaryColor) {
+        viewModel.updateHighlightColor(primaryColor)
+    }
 
     LaunchedEffect(categoryId, filterMode) {
         viewModel.initArgs(categoryId, filterMode)
@@ -209,7 +215,7 @@ fun ExploreCategoryScreen(
 
     val showTitleInAppBar = searchExpanded || isScrolledPastHeader
     val showHadithsSection =
-        state.explanations.isNotEmpty() || state.gradeFilter != null || state.searchQuery.isNotBlank() || searchExpanded
+        state.explanations.isNotEmpty() || state.searchResults.isNotEmpty() || state.gradeFilter != null || state.searchQuery.isNotBlank() || searchExpanded
 
     val onOpenCategory: (Int) -> Unit = { targetId ->
         searchExpanded = false
@@ -301,7 +307,7 @@ fun ExploreCategoryScreen(
 
     val hadithsCount = when {
         state.filterMode == ExploreFilterMode.CATEGORY && state.gradeFilter == null && state.searchQuery.isBlank() -> state.currentCategory?.count
-        !state.hasMore -> state.explanations.size
+        !state.hasMore -> if (state.searchQuery.isNotBlank()) state.searchResults.size else state.explanations.size
         else -> null
     }
 
@@ -435,7 +441,6 @@ fun ExploreCategoryScreen(
                                         fontRevision = fontRevision,
                                         isLargeFontScale = isLargeFontScale,
                                         onClick = { onOpenCategory(sub.id) },
-                                        modifier = Modifier.padding(horizontal = 16.dp),
                                     )
 
                                     if (index < state.subcategories.lastIndex) {
@@ -483,10 +488,60 @@ fun ExploreCategoryScreen(
                                     }
                                 }
 
-                                if (state.explanations.isEmpty()) {
+                                if (state.searchQuery.isNotBlank()) {
+                                    if (state.isSearching && state.searchResults.isEmpty()) {
+                                        item(key = "searching", contentType = "loading") {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 48.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(28.dp),
+                                                    strokeWidth = 2.5.dp,
+                                                )
+                                            }
+                                        }
+                                    } else if (state.searchResults.isEmpty()) {
+                                        item(key = "empty_filtered", contentType = "empty") {
+                                            EmptyCategoryState(
+                                                hasActiveFilter = true,
+                                                onClearFilter = onClearFilters,
+                                            )
+                                        }
+                                    } else {
+                                        itemsIndexed(
+                                            items = state.searchResults,
+                                            key = { _, result -> "exp-search-${result.summary.id}" },
+                                            contentType = { _, _ -> "explanation_result" },
+                                        ) { index, result ->
+                                            ExplanationSummaryCard(
+                                                item = result.summary,
+                                                preferredLang = state.preferredLang,
+                                                snippet = result.snippet,
+                                                highlightedTitle = result.highlightedTitle,
+                                                containerColor = colorScheme.surface,
+                                                fontRevision = fontRevision,
+                                                isSerif = isSerif,
+                                                modifier = Modifier.padding(
+                                                    start = 16.dp,
+                                                    end = 16.dp,
+                                                    top = if (index == 0) 8.dp else 6.dp,
+                                                    bottom = 6.dp,
+                                                ),
+                                                onClick = {
+                                                    navController.safeNavigate(
+                                                        Routes.EXPLANATION_DETAIL.arg(result.summary.id),
+                                                    )
+                                                },
+                                            )
+                                        }
+                                    }
+                                } else if (state.explanations.isEmpty()) {
                                     item(key = "empty_filtered", contentType = "empty") {
                                         EmptyCategoryState(
-                                            hasActiveFilter = state.gradeFilter != null || state.searchQuery.isNotBlank(),
+                                            hasActiveFilter = state.gradeFilter != null,
                                             onClearFilter = onClearFilters,
                                         )
                                     }

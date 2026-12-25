@@ -149,7 +149,7 @@ private fun ReferenceScreenContent(
                 translationSizePercent = config.txtSizePercentTranslation,
                 isSerifFontStyle = config.isSerifFontStyle,
                 isJustifyText = config.isJustifyText,
-                showTashkeel = config.showTashkeel,
+                hideTashkeel = config.hideTashkeel,
             )
         }
     }
@@ -167,7 +167,7 @@ private fun ReferenceScreenContent(
             translationSizePercent = config.txtSizePercentTranslation,
             isSerifFontStyle = config.isSerifFontStyle,
             isJustifyText = config.isJustifyText,
-            showTashkeel = config.showTashkeel,
+            hideTashkeel = config.hideTashkeel,
         )
         viewModel.ensureLoaded(key, params)
     }

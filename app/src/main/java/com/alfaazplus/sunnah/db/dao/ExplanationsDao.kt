@@ -59,6 +59,13 @@ data class ExplanationSearchSourceRow(
     }
 }
 
+data class ExplanationSearchSnippetRow(
+    @ColumnInfo(name = "explanation_id")
+    val explanationId: Int,
+    @ColumnInfo(name = "snippet_body")
+    val snippetBody: String,
+)
+
 @Dao
 interface ExplanationsDao {
     // --- Queries ---
@@ -68,6 +75,30 @@ interface ExplanationsDao {
 
     @Query("SELECT id FROM explanation_categories ORDER BY id ASC")
     suspend fun getAllCategoryIds(): IntArray
+
+    @Query(
+        "SELECT l.explanation_id " +
+            "FROM explanation_category_links l " +
+            "INNER JOIN explanations e ON e.id = l.explanation_id " +
+            "WHERE l.category_id = :categoryId " +
+            "AND (:hasGradeFilter = 0 OR e.grade_id IN (:gradeIds))"
+    )
+    suspend fun getExplanationIdsForCategory(
+        categoryId: Int,
+        gradeIds: List<String>,
+        hasGradeFilter: Int,
+    ): IntArray
+
+    @Query(
+        "SELECT e.id " +
+            "FROM explanations e " +
+            "WHERE EXISTS (SELECT 1 FROM explanation_hadith_links hl WHERE hl.explanation_id = e.id) " +
+            "AND (:hasGradeFilter = 0 OR e.grade_id IN (:gradeIds))"
+    )
+    suspend fun getHadithLinkedExplanationIds(
+        gradeIds: List<String>,
+        hasGradeFilter: Int,
+    ): IntArray
 
     @Query("SELECT id FROM explanations ORDER BY id ASC")
     suspend fun getAllExplanationIds(): IntArray
@@ -322,6 +353,16 @@ interface ExplanationsDao {
         ids: List<Int>,
         matchedLang: String,
     ): List<ExplanationSummaryRow>
+
+    @Query(
+        "SELECT explanation_id, explanation AS snippet_body " +
+            "FROM explanation_translations " +
+            "WHERE lang = :matchedLang AND explanation_id IN (:ids)"
+    )
+    suspend fun getSearchSnippetsByIds(
+        ids: List<Int>,
+        matchedLang: String,
+    ): List<ExplanationSearchSnippetRow>
 
     // --- Streaming import ---
 

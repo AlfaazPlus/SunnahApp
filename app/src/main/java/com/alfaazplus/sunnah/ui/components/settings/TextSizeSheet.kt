@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,12 +23,14 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.SwitchItem
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.utils.StringUtils
+import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_HIDE_TASHKEEL
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_IS_JUSTIFY_TEXT
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_IS_SERIF_FONT_STYLE
-import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_SHOW_TASHKEEL
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_TEXT_SIZE_PER_ARABIC
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_TEXT_SIZE_PER_TRANSLATION
+import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import com.alfaazplus.sunnah.ui.utils.shared_preference.DataStoreManager
 import com.alfaazplus.sunnah.ui.utils.shared_preference.PrefKey
 import com.alfaazplus.sunnah.ui.utils.text.ArabicTextStyleParams
@@ -44,7 +47,7 @@ fun TextSizeSheet(isOpen: Boolean, onDismiss: () -> Unit) {
     val translationId = ReaderPreferences.observeHadithTranslation()
     val isSerifFontStyle = ReaderPreferences.observeIsSerifFontStyle()
     val isJustifyText = ReaderPreferences.observeIsJustifyText()
-    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
 
     BottomSheet(
         isOpen = isOpen,
@@ -65,6 +68,24 @@ fun TextSizeSheet(isOpen: Boolean, onDismiss: () -> Unit) {
                 isJustifyText,
             )
 
+            TextSizeSlider(
+                KEY_TEXT_SIZE_PER_ARABIC,
+                R.string.arabic_text_size,
+                translationId,
+                isJustify = isJustifyText,
+                hideTashkeel = hideTashkeel,
+            )
+
+            SwitchItem(
+                modifier = Modifier.padding(top = 16.dp),
+                title = R.string.hide_tashkeel,
+                checked = hideTashkeel,
+            ) {
+                coroutineScope.launch {
+                    DataStoreManager.write(KEY_HIDE_TASHKEEL, it)
+                }
+            }
+
             SwitchItem(
                 modifier = Modifier.padding(top = 16.dp),
                 title = R.string.serif_font_style,
@@ -84,24 +105,6 @@ fun TextSizeSheet(isOpen: Boolean, onDismiss: () -> Unit) {
                     DataStoreManager.write(KEY_IS_JUSTIFY_TEXT, it)
                 }
             }
-
-            TextSizeSlider(
-                KEY_TEXT_SIZE_PER_ARABIC,
-                R.string.arabic_text_size,
-                translationId,
-                isJustify = isJustifyText,
-                showTashkeel = showTashkeel,
-            )
-
-            SwitchItem(
-                modifier = Modifier.padding(top = 16.dp),
-                title = R.string.show_tashkeel,
-                checked = showTashkeel,
-            ) {
-                coroutineScope.launch {
-                    DataStoreManager.write(KEY_SHOW_TASHKEEL, it)
-                }
-            }
         }
     }
 }
@@ -113,7 +116,7 @@ private fun TextSizeSlider(
     translationId: String,
     isSerif: Boolean = false,
     isJustify: Boolean = false,
-    showTashkeel: Boolean = true,
+    hideTashkeel: Boolean = false,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val textSizePercent = DataStoreManager.observe(key)
@@ -169,11 +172,13 @@ private fun TextSizeSlider(
             key == KEY_TEXT_SIZE_PER_ARABIC,
             isSerif,
             isJustify,
-            showTashkeel,
+            hideTashkeel,
         )
     }
 }
 
+private const val ENGLISH_PREVIEW =
+    "Whoever fasts Ramadan out of faith and in the hope of reward, he will be forgiven his previous sins."
 private const val ARABIC_PREVIEW_WITH_TASHKEEL =
     "مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ"
 private val ARABIC_PREVIEW_NO_TASHKEEL by lazy {
@@ -187,17 +192,16 @@ fun HadithTextPreview(
     isArabic: Boolean,
     isSerif: Boolean,
     isJustify: Boolean = false,
-    showTashkeel: Boolean = true,
+    hideTashkeel: Boolean = false,
 ) {
     // hadith id = nasai_urn_1122120
-    val previewText = when {
-        isArabic -> if (showTashkeel) ARABIC_PREVIEW_WITH_TASHKEEL else ARABIC_PREVIEW_NO_TASHKEEL
-        else -> when (translationId) {
-            "en" -> "Whoever fasts Ramadan out of faith and in the hope of reward, he will be forgiven his previous sins."
-            "bn" -> "যে ব্যক্তি আল্লাহ তা’আলার উপর দূঢ় বিশ্বাস রেখে সওয়াবের নিয়তে রমযান মাসের সাওম (রোযা) পালন করে, তার পূর্বাপর সমস্ত গুনাহ ক্ষমা করে দেওয়া হয়।"
-            "fr" -> "Quiconque jeûne pendant le Ramadan par foi et dans l'espoir d'une récompense, ses péchés antérieurs lui seront pardonnés."
-            "ur" -> "جس نے رمضان میں ایمان کے ساتھ ثواب کی نیت سے روزہ رکھا تو اس کے پچھلے گناہ بخش دئیے جائیں گے"
-            else -> ""
+    val previewText = remember(translationId, isArabic, hideTashkeel) {
+        when {
+            isArabic -> if (hideTashkeel) ARABIC_PREVIEW_NO_TASHKEEL else ARABIC_PREVIEW_WITH_TASHKEEL
+            translationId == TranslationUtils.ENGLISH_LANG -> ENGLISH_PREVIEW
+            else -> ResourceUpdateManager.getTranslationPack(
+                translationId
+            )?.previewText?.takeIf { it.isNotBlank() } ?: ENGLISH_PREVIEW
         }
     }
 

@@ -49,7 +49,6 @@ data class SearchIndexSourceRow(
 data class SearchIndexMatchRow(
     @ColumnInfo(name = "hadith_id") val hadithId: Int,
     @ColumnInfo(name = "matched_lang") val matchedLang: String,
-    @ColumnInfo(name = "matched_text") val matchedText: String,
 )
 
 data class HadithSearchResult(

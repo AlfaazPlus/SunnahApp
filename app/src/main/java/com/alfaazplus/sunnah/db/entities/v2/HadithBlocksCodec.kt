@@ -1,6 +1,5 @@
 package com.alfaazplus.sunnah.db.entities.v2
 
-import com.alfaazplus.sunnah.api.JsonHelper
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -45,10 +44,14 @@ object HadithBlocksCodec {
         override fun initialValue(): InflaterState = InflaterState()
     }
 
+    private class ExposedByteArrayOutputStream(initialCapacity: Int) : ByteArrayOutputStream(initialCapacity) {
+        val buffer: ByteArray get() = buf
+    }
+
     private class InflaterState {
         val inflater = Inflater()
         val scratch = ByteArray(SCRATCH_BUFFER_BYTES)
-        val out = ByteArrayOutputStream(2048)
+        val out = ExposedByteArrayOutputStream(2048)
     }
 
     /**
@@ -58,40 +61,26 @@ object HadithBlocksCodec {
     class Encoder(compressionLevel: Int = Deflater.DEFAULT_COMPRESSION) : Closeable {
         private val deflater = Deflater(compressionLevel)
         private val scratch = ByteArray(SCRATCH_BUFFER_BYTES)
-        private val rawOut = ByteArrayOutputStream(1024)
+        private val rawOut = ExposedByteArrayOutputStream(1024)
         private val compressedOut = ByteArrayOutputStream(1024)
-
-        fun encodeJson(blocksJson: String): ByteArray {
-            if (blocksJson.isBlank()) {
-                return byteArrayOf(FORMAT_RAW, 0)
-            }
-
-            val blocks = try {
-                JsonHelper.json.decodeFromString<List<HadithBlock>>(blocksJson)
-            } catch (_: Exception) {
-                return byteArrayOf(FORMAT_RAW, 0)
-            }
-
-            return encodeBlocks(blocks)
-        }
 
         /**
          * Wraps precompiled raw `blocks_bin` bytes with optional zlib compression.
          */
-        fun encodeBinary(raw: ByteArray): ByteArray {
-            if (raw.isEmpty()) {
+        fun encodeBinary(raw: ByteArray, length: Int = raw.size): ByteArray {
+            if (length <= 0) {
                 return byteArrayOf(FORMAT_RAW, 0)
             }
 
-            if (raw.size < MIN_COMPRESS_BYTES) {
-                return prependFlag(FORMAT_RAW, raw)
+            if (length < MIN_COMPRESS_BYTES) {
+                return prependFlag(FORMAT_RAW, raw, length)
             }
 
             compressedOut.reset()
             compressedOut.write(FORMAT_ZLIB.toInt())
 
             deflater.reset()
-            deflater.setInput(raw)
+            deflater.setInput(raw, 0, length)
             deflater.finish()
 
             while (!deflater.finished()) {
@@ -103,10 +92,10 @@ object HadithBlocksCodec {
                 }
             }
 
-            return if (compressedOut.size() < raw.size + 1) {
+            return if (compressedOut.size() < length + 1) {
                 compressedOut.toByteArray()
             } else {
-                prependFlag(FORMAT_RAW, raw)
+                prependFlag(FORMAT_RAW, raw, length)
             }
         }
 
@@ -123,7 +112,7 @@ object HadithBlocksCodec {
                 rawOut.write(textBytes)
             }
 
-            return encodeBinary(rawOut.toByteArray())
+            return encodeBinary(rawOut.buffer, rawOut.size())
         }
 
         override fun close() {
@@ -139,8 +128,11 @@ object HadithBlocksCodec {
         val end = payload.length
         var pos = payload.offset
 
-        val count = readVarint32(data, pos, end)
-        pos = nextVarintOffset(data, pos, end)
+        val countPacked = readVarintPacked(data, pos, end)
+        if (countPacked < 0L) return emptyList()
+
+        val count = countPacked.toInt()
+        pos = (countPacked ushr 32).toInt()
 
         if (count <= 0) return emptyList()
 
@@ -152,8 +144,11 @@ object HadithBlocksCodec {
             val typeCode = data[pos].toInt() and 0xFF
             pos++
 
-            val textLen = readVarint32(data, pos, end)
-            pos = nextVarintOffset(data, pos, end)
+            val lenPacked = readVarintPacked(data, pos, end)
+            if (lenPacked < 0L) break
+
+            val textLen = lenPacked.toInt()
+            pos = (lenPacked ushr 32).toInt()
 
             if (textLen < 0 || pos + textLen > end) break
 
@@ -179,8 +174,11 @@ object HadithBlocksCodec {
         val end = payload.length
         var pos = payload.offset
 
-        val count = readVarint32(data, pos, end)
-        pos = nextVarintOffset(data, pos, end)
+        val countPacked = readVarintPacked(data, pos, end)
+        if (countPacked < 0L) return ""
+
+        val count = countPacked.toInt()
+        pos = (countPacked ushr 32).toInt()
 
         if (count <= 0) return ""
 
@@ -192,8 +190,11 @@ object HadithBlocksCodec {
             val typeCode = data[pos].toInt() and 0xFF
             pos++
 
-            val textLen = readVarint32(data, pos, end)
-            pos = nextVarintOffset(data, pos, end)
+            val lenPacked = readVarintPacked(data, pos, end)
+            if (lenPacked < 0L) break
+
+            val textLen = lenPacked.toInt()
+            pos = (lenPacked ushr 32).toInt()
 
             if (textLen < 0 || pos + textLen > end) break
 
@@ -265,17 +266,17 @@ object HadithBlocksCodec {
                 }
             }
 
-            val bytes = out.toByteArray()
-            PayloadSlice(bytes, 0, bytes.size)
+            // Safe because inflate() results are consumed synchronously on the same thread.
+            PayloadSlice(out.buffer, 0, out.size())
         } catch (_: Exception) {
             null
         }
     }
 
-    private fun prependFlag(flag: Byte, payload: ByteArray): ByteArray {
-        val out = ByteArray(payload.size + 1)
+    private fun prependFlag(flag: Byte, payload: ByteArray, length: Int = payload.size): ByteArray {
+        val out = ByteArray(length + 1)
         out[0] = flag
-        System.arraycopy(payload, 0, out, 1, payload.size)
+        System.arraycopy(payload, 0, out, 1, length)
 
         return out
     }
@@ -289,31 +290,26 @@ object HadithBlocksCodec {
         out.write(v)
     }
 
-    private fun readVarint32(data: ByteArray, start: Int, end: Int): Int {
+    /**
+     * Reads a varint32 in a single pass, packing `(nextOffset << 32) | (value & 0xFFFFFFFFL)`
+     * to avoid boxing or scanning the same bytes twice. Returns `-1L` if malformed.
+     */
+    private fun readVarintPacked(data: ByteArray, start: Int, end: Int): Long {
         var result = 0
         var shift = 0
         var pos = start
 
         while (pos < end && shift <= 28) {
             val b = data[pos].toInt() and 0xFF
+            pos++
             result = result or ((b and 0x7F) shl shift)
-            if ((b and 0x80) == 0) return result
+            if ((b and 0x80) == 0) {
+                return (pos.toLong() shl 32) or (result.toLong() and 0xFFFFFFFFL)
+            }
             shift += 7
-            pos++
         }
 
-        return -1
-    }
-
-    private fun nextVarintOffset(data: ByteArray, start: Int, end: Int): Int {
-        var pos = start
-        while (pos < end) {
-            val b = data[pos].toInt() and 0xFF
-            pos++
-            if ((b and 0x80) == 0) return pos
-        }
-
-        return end
+        return -1L
     }
 
     private val EMPTY_BYTES = ByteArray(0)

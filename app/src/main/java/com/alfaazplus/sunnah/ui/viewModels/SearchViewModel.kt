@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
@@ -80,14 +81,14 @@ open class SearchViewModel @Inject constructor(
     val hadithsSearchResults: Flow<PagingData<HadithSearchResult>> = combine(
         _currentFilters,
         _searchQuery
-            .debounce(300)
+            .debounce(300.milliseconds)
             .distinctUntilChanged(),
         ReaderPreferences.hadithTranslationFlow(),
         ftsIndexGeneration,
     ) { filters, query, langCode, _ ->
         Triple(filters, query, langCode)
     }
-        .flatMapLatest { (filters, query, langCode) ->
+        .flatMapLatest { [filters, query, langCode] ->
             searchRepo.searchHadiths(
                 query,
                 collectionIds = filters.selectedCollections
@@ -110,13 +111,13 @@ open class SearchViewModel @Inject constructor(
     val booksSearchResults: Flow<PagingData<BooksSearchResult>> = combine(
         _currentFilters,
         _searchQuery
-            .debounce(300)
+            .debounce(300.milliseconds)
             .distinctUntilChanged(),
         ReaderPreferences.hadithTranslationFlow(),
     ) { filters, query, langCode ->
         Triple(filters, query, langCode)
     }
-        .flatMapLatest { (filters, query, langCode) ->
+        .flatMapLatest { [filters, query, langCode] ->
             searchRepo.searchBooks(
                 query,
                 collectionIds = filters.selectedCollections
@@ -134,7 +135,7 @@ open class SearchViewModel @Inject constructor(
         )
 
     val scholarsSearchResults: Flow<PagingData<Scholar>> = _searchQuery
-        .debounce(300)
+        .debounce(300.milliseconds)
         .distinctUntilChanged()
         .flatMapLatest { query ->
             repo.searchScholars(query)
@@ -149,14 +150,14 @@ open class SearchViewModel @Inject constructor(
     val explanationsSearchResults: Flow<PagingData<ExplanationSearchResult>> = combine(
         _currentFilters,
         _searchQuery
-            .debounce(300)
+            .debounce(300.milliseconds)
             .distinctUntilChanged(),
         ReaderPreferences.hadithTranslationFlow(),
         ftsIndexGeneration,
     ) { filters, query, langCode, _ ->
         Triple(filters, query, langCode)
     }
-        .flatMapLatest { (filters, query, langCode) ->
+        .flatMapLatest { [filters, query, langCode] ->
             searchRepo.searchExplanations(
                 query = query,
                 matchingStrategy = filters.matchingStrategy,
@@ -172,13 +173,21 @@ open class SearchViewModel @Inject constructor(
         )
 
     val quickHadithResults: StateFlow<List<HadithSearchQuickResult>> = combine(
+        _currentFilters,
         _searchQuery
-            .debounce(300)
+            .debounce(300.milliseconds)
             .distinctUntilChanged(),
         ReaderPreferences.hadithTranslationFlow(),
-    ) { query, langCode -> query to langCode }
-        .mapLatest { (query, langCode) ->
-            repo.getQuickHadithSearchResults(query, langCode)
+    ) { filters, query, langCode -> Triple(filters, query, langCode) }
+        .mapLatest { [filters, query, langCode] ->
+            repo.getQuickHadithSearchResults(
+                query = query,
+                collectionIds = filters.selectedCollections
+                    ?.mapNotNull { it.toIntOrNull() }
+                    ?.toSet()
+                    ?.takeIf { it.isNotEmpty() },
+                displayLangCode = langCode,
+            )
         }
         .stateIn(
             viewModelScope,
@@ -187,13 +196,21 @@ open class SearchViewModel @Inject constructor(
         )
 
     val quickBookResults: StateFlow<List<BookSearchQuickResult>> = combine(
+        _currentFilters,
         _searchQuery
-            .debounce(300)
+            .debounce(300.milliseconds)
             .distinctUntilChanged(),
         ReaderPreferences.hadithTranslationFlow(),
-    ) { query, langCode -> query to langCode }
-        .mapLatest { (query, langCode) ->
-            repo.getQuickBookSearchResults(query, langCode)
+    ) { filters, query, langCode -> Triple(filters, query, langCode) }
+        .mapLatest { [filters, query, langCode] ->
+            repo.getQuickBookSearchResults(
+                query = query,
+                collectionIds = filters.selectedCollections
+                    ?.mapNotNull { it.toIntOrNull() }
+                    ?.toSet()
+                    ?.takeIf { it.isNotEmpty() },
+                displayLangCode = langCode,
+            )
         }
         .stateIn(
             viewModelScope,

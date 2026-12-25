@@ -246,11 +246,11 @@ private fun NarratorCard(
                 )
 
                 if (!narrator.arabic.isNullOrBlank()) {
-                    val showTashkeel = ReaderPreferences.observeShowTashkeel()
-                    val arabicName = if (showTashkeel) {
-                        narrator.arabic
-                    } else {
+                    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
+                    val arabicName = if (hideTashkeel) {
                         StringUtils.stripArabicTashkeel(narrator.arabic)
+                    } else {
+                        narrator.arabic
                     }
 
                     Text(

@@ -12,7 +12,6 @@ import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.db.relations.ChapterWithTranslation
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.helpers.HadithHelper
-import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.models.HadithChapterUi
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
@@ -231,16 +230,14 @@ object ReaderItemsBuilder {
             ids, params.translationId
         )
 
+        if (hadiths.isEmpty()) return@withContext emptyList()
+
         val hadithMap = hadiths.associateBy { it.hadithId }
         val narratorIdsDeferred = async {
-            repo.dao
-                .getHadithIdsWithNarrators(hadithIds)
-                .toSet()
+            repo.getHadithIdsWithNarrators(ids)
         }
         val relatedIdsDeferred = async {
-            repo.dao
-                .getHadithIdsWithRelated(hadithIds)
-                .toSet()
+            repo.getHadithIdsWithRelated(ids)
         }
 
         val collectionsIds = hadiths
@@ -258,26 +255,37 @@ object ReaderItemsBuilder {
         val hadithIdsWithNarrators = narratorIdsDeferred.await()
         val hadithIdsWithRelated = relatedIdsDeferred.await()
 
-        ids.mapIndexedNotNull { index, id ->
-            val hwc = hadithMap[id] ?: return@mapIndexedNotNull null
+        val items = ArrayList<ReaderLayoutItem.HadithUI>(hadiths.size)
+
+        for (id in ids) {
+            val hwc = hadithMap[id] ?: continue
             val collectionName = collectionNameMap[hwc.collectionId]?.getTitle(params.translationId) ?: ""
 
-            buildHadithUi(
-                repo = repo,
-                hwc = hwc,
-                params = params,
-                styles = styles,
-                chapterUi = null,
-                numbering = buildNumbering(
-                    collectionName = collectionName,
-                    hwc.hadith.number,
-                    params.translationId,
-                ),
-                showDivider = index != ids.lastIndex,
-                hasNarratorsChain = id in hadithIdsWithNarrators,
-                hasRelatedHadiths = id in hadithIdsWithRelated,
+            items.add(
+                buildHadithUi(
+                    repo = repo,
+                    hwc = hwc,
+                    params = params,
+                    styles = styles,
+                    chapterUi = null,
+                    numbering = buildNumbering(
+                        collectionName = collectionName,
+                        hwc.hadith.number,
+                        params.translationId,
+                    ),
+                    showDivider = true,
+                    hasNarratorsChain = hadithIdsWithNarrators.binarySearch(id) >= 0,
+                    hasRelatedHadiths = hadithIdsWithRelated.binarySearch(id) >= 0,
+                )
             )
         }
+
+        if (items.isNotEmpty()) {
+            val lastIndex = items.lastIndex
+            items[lastIndex] = items[lastIndex].copy(showDivider = false)
+        }
+
+        return@withContext items
     }
 
     private suspend fun buildHadithUi(
@@ -385,7 +393,7 @@ object ReaderItemsBuilder {
             chapter
                 .getTitle(langCode)
                 ?.let { rawTitle ->
-                    val text = if (langCode == "ar" && !params.showTashkeel) {
+                    val text = if (langCode == "ar" && params.hideTashkeel) {
                         StringUtils.stripArabicTashkeel(rawTitle)
                     } else {
                         rawTitle
@@ -413,7 +421,7 @@ object ReaderItemsBuilder {
                 .getIntro(langCode)
                 ?.let { rawIntro ->
                     val trimmed = rawIntro.trim()
-                    val text = if (langCode == "ar" && !params.showTashkeel) {
+                    val text = if (langCode == "ar" && params.hideTashkeel) {
                         StringUtils.stripArabicTashkeel(trimmed)
                     } else {
                         trimmed
@@ -482,10 +490,10 @@ object ReaderItemsBuilder {
                         }
 
                         val trimmed = block.text.trim()
-                        val rawArabic = if (params.showTashkeel) {
-                            trimmed
-                        } else {
+                        val rawArabic = if (params.hideTashkeel) {
                             StringUtils.stripArabicTashkeel(trimmed)
+                        } else {
+                            trimmed
                         }
 
                         val text = buildHadithAnnotatedString(

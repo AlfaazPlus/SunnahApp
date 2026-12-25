@@ -20,3 +20,20 @@ suspend fun RoomDatabase.checkpointAndOptimize(label: String) {
         Logger.e(e, "DatabaseMaintenance", "checkpointAndOptimize failed for $label")
     }
 }
+
+/**
+ * Reclaims free pages back to the filesystem after bulk deletes, then truncates the WAL.
+ */
+suspend fun RoomDatabase.vacuumAndOptimize(label: String) {
+    try {
+        useWriterConnection { transactor ->
+            transactor.usePrepared("VACUUM") { it.step() }
+            transactor.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() }
+            transactor.usePrepared("PRAGMA optimize") { it.step() }
+        }
+
+        Logger.d("DatabaseMaintenance: vacuumed and optimized ($label)")
+    } catch (e: Exception) {
+        Logger.e(e, "DatabaseMaintenance", "vacuumAndOptimize failed for $label")
+    }
+}

@@ -126,10 +126,10 @@ fun TextStyle.forLanguage(
     } else {
         lineHeight
     }
-    val resolvedLetterSpacing = if (resolvedFontSize.isSpecified && metrics.letterSpacingEm != 0f) {
-        (resolvedFontSize.value * metrics.letterSpacingEm).sp
-    } else {
-        letterSpacing
+    val resolvedLetterSpacing = when {
+        textAlign == TextAlign.Justify && metrics.letterSpacingEm < 0f -> 0.sp
+        resolvedFontSize.isSpecified && metrics.letterSpacingEm != 0f -> (resolvedFontSize.value * metrics.letterSpacingEm).sp
+        else -> letterSpacing
     }
 
     return copy(
@@ -160,7 +160,7 @@ data class TextBuilderParams(
     val translationSizePercent: Int,
     val isSerifFontStyle: Boolean,
     val isJustifyText: Boolean = false,
-    val showTashkeel: Boolean = true,
+    val hideTashkeel: Boolean = false,
 )
 
 data class TranslationTextStyleParams(
@@ -178,44 +178,58 @@ data class ArabicTextStyleParams(
 private val TranslationBaselineFontSize = 16.sp
 private val ArabicBaselineFontSize = 20.sp
 
-fun getTranslationTextStyle(
-    params: TranslationTextStyleParams,
+private fun buildBaseTextStyle(
+    langCode: String,
+    role: FontRole,
+    fontFamily: FontFamily?,
+    resolvedFontSize: TextUnit,
+    isJustify: Boolean,
 ): TextStyle {
-    val resolvedFontSize = TranslationBaselineFontSize * params.sizePercent / 100
-    val langCode = TranslationUtils.langCodeFromId(params.translationId)
-    val role = if (params.isSerif) FontRole.BODY_SERIF else FontRole.BODY
     val metrics = metricsForLang(langCode, role)
 
-    val fontFamily = LanguageFontRegistry.bodyFont(langCode, isSerif = params.isSerif)
-        ?: if (params.isSerif) FontFamily.Serif else FontFamily.SansSerif
+    val resolvedLetterSpacing = when {
+        isJustify && metrics.letterSpacingEm < 0f -> 0.sp
+        metrics.letterSpacingEm != 0f -> resolvedFontSize * metrics.letterSpacingEm
+        else -> TextUnit.Unspecified
+    }
 
     return TextStyle(
         fontFamily = fontFamily,
-        textAlign = if (params.isJustify) TextAlign.Justify else TextAlign.Unspecified,
-        textDirection = metrics.textDirection,
-        platformStyle = if (metrics.includeFontPadding) PlatformTextStyleIncludePadding else PlatformTextStyleNoPadding,
         fontSize = resolvedFontSize,
+        textAlign = if (isJustify) TextAlign.Justify else TextAlign.Unspecified,
+        textDirection = metrics.textDirection,
         lineHeight = resolvedFontSize * metrics.lineHeightMultiplier,
-        letterSpacing = if (metrics.letterSpacingEm != 0f) resolvedFontSize * metrics.letterSpacingEm else TextUnit.Unspecified,
+        letterSpacing = resolvedLetterSpacing,
         lineHeightStyle = metrics.lineHeightStyle,
+        platformStyle = if (metrics.includeFontPadding) PlatformTextStyleIncludePadding else PlatformTextStyleNoPadding,
+    )
+}
+
+fun getTranslationTextStyle(
+    params: TranslationTextStyleParams,
+): TextStyle {
+    val langCode = TranslationUtils.langCodeFromId(params.translationId)
+    val fontFamily = LanguageFontRegistry.bodyFont(langCode, isSerif = params.isSerif)
+        ?: if (params.isSerif) FontFamily.Serif else FontFamily.SansSerif
+
+    return buildBaseTextStyle(
+        langCode = langCode,
+        role = if (params.isSerif) FontRole.BODY_SERIF else FontRole.BODY,
+        fontFamily = fontFamily,
+        resolvedFontSize = TranslationBaselineFontSize * params.sizePercent / 100,
+        isJustify = params.isJustify,
     )
 }
 
 fun getArabicTextStyle(
     params: ArabicTextStyleParams,
 ): TextStyle {
-    val resolvedFontSize = ArabicBaselineFontSize * params.sizePercent / 100
-    val metrics = metricsForLang(TranslationUtils.ARABIC_LANG, FontRole.BODY)
-
-    return TextStyle(
+    return buildBaseTextStyle(
+        langCode = TranslationUtils.ARABIC_LANG,
+        role = FontRole.BODY,
         fontFamily = LanguageFontRegistry.bodyFont(TranslationUtils.ARABIC_LANG),
-        fontSize = resolvedFontSize,
-        textAlign = if (params.isJustify) TextAlign.Justify else TextAlign.Unspecified,
-        textDirection = metrics.textDirection,
-        lineHeight = resolvedFontSize * metrics.lineHeightMultiplier,
-        letterSpacing = if (metrics.letterSpacingEm != 0f) resolvedFontSize * metrics.letterSpacingEm else TextUnit.Unspecified,
-        lineHeightStyle = metrics.lineHeightStyle,
-        platformStyle = if (metrics.includeFontPadding) PlatformTextStyleIncludePadding else PlatformTextStyleNoPadding,
+        resolvedFontSize = ArabicBaselineFontSize * params.sizePercent / 100,
+        isJustify = params.isJustify,
     )
 }
 
@@ -231,7 +245,7 @@ fun textStyleForLang(
     isSerifFontStyle: Boolean = false,
     isJustifyText: Boolean = false,
 ): TextStyle {
-    return if (langCode == "ar") {
+    return if (langCode == TranslationUtils.ARABIC_LANG) {
         getArabicTextStyle(
             ArabicTextStyleParams(
                 sizePercent = sizePercent,
@@ -282,7 +296,7 @@ private fun scaleTextStyleFontSize(
     val baseFontSize = base.fontSize
     val baseLineHeight = base.lineHeight
 
-    if (baseFontSize == TextUnit.Unspecified || baseLineHeight == TextUnit.Unspecified) {
+    if (!baseFontSize.isSpecified || !baseLineHeight.isSpecified) {
         return base.copy(fontSize = fontSize)
     }
 

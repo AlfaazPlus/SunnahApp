@@ -130,12 +130,21 @@ interface HadithSearchDao {
             ON b.id = bt.book_id AND bt.lang = :displayLangId
         INNER JOIN collection_translations AS ct
             ON h.collection_id = ct.collection_id AND ct.lang = :displayLangId
-        WHERE h.number = :hadithNumber COLLATE NOCASE
+        WHERE (
+            h.number = :hadithNumber COLLATE NOCASE
+            OR (',' || REPLACE(h.number, ' ', '') || ',') LIKE '%,' || :hadithNumber || ',%' COLLATE NOCASE
+        )
+            AND (
+                :collectionCount = 0
+                OR h.collection_id IN (:collectionIds)
+            )
         ORDER BY h.id
         """
     )
     suspend fun searchQuickHadithsByHadithNumber(
         hadithNumber: String,
+        collectionIds: List<Int>,
+        collectionCount: Int,
         displayLangId: Int,
     ): List<HadithSearchQuickResult>
 
@@ -164,6 +173,10 @@ interface HadithSearchDao {
         INNER JOIN collection_translations AS ct
             ON h.collection_id = ct.collection_id AND ct.lang = :displayLangId
         WHERE b.number = :bookNumber
+            AND (
+                :collectionCount = 0
+                OR h.collection_id IN (:collectionIds)
+            )
         ORDER BY h.id
         LIMIT 1 OFFSET :offset
         """
@@ -171,6 +184,8 @@ interface HadithSearchDao {
     suspend fun searchQuickHadithByBookOrder(
         bookNumber: String,
         offset: Int,
+        collectionIds: List<Int>,
+        collectionCount: Int,
         displayLangId: Int,
     ): List<HadithSearchQuickResult>
 
@@ -190,11 +205,17 @@ interface HadithSearchDao {
         INNER JOIN collection_translations AS ct
             ON b.collection_id = ct.collection_id AND ct.lang = :displayLangId
         WHERE b.number = :bookNumber
+            AND (
+                :collectionCount = 0
+                OR b.collection_id IN (:collectionIds)
+            )
         ORDER BY b.number + 0
         """
     )
     suspend fun searchQuickBooks(
         bookNumber: String,
+        collectionIds: List<Int>,
+        collectionCount: Int,
         displayLangId: Int,
     ): List<BookSearchQuickResult>
 }

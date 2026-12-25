@@ -80,7 +80,7 @@ private fun Content(bwt: BookWithTranslation) {
     val arabicSizePercent = ReaderPreferences.observeTextSizePercentArabic()
     val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
     val isSerifFontStyle = ReaderPreferences.observeIsSerifFontStyle()
-    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
     val colors = colorScheme
     val actions = LocalHadithActions.current
 
@@ -93,7 +93,7 @@ private fun Content(bwt: BookWithTranslation) {
         arabicSizePercent,
         translationSizePercent,
         isSerifFontStyle,
-        showTashkeel,
+        hideTashkeel,
     ) {
         val langCodes = buildList {
             if (hadithTextOption != HadithTextOption.ONLY_ARABIC) {
@@ -117,7 +117,7 @@ private fun Content(bwt: BookWithTranslation) {
                             sizePercent = if (lang == "ar") arabicSizePercent else translationSizePercent,
                             isSerifFontStyle = isSerifFontStyle,
                             actions = actions,
-                            stripTashkeel = lang == "ar" && !showTashkeel,
+                            stripTashkeel = lang == "ar" && hideTashkeel,
                         ),
                     )
                 }
@@ -173,7 +173,7 @@ private fun Content(bwt: BookWithTranslation) {
 
 @Composable
 private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String) {
-    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -217,7 +217,7 @@ private fun BookInfoHeader(bwt: BookWithTranslation, translationLangCode: String
                         ?.takeIf { it.isNotBlank() }
                         ?.let { title ->
                             val isArabic = langCode == "ar"
-                            val displayTitle = if (isArabic && !showTashkeel) {
+                            val displayTitle = if (isArabic && hideTashkeel) {
                                 com.alfaazplus.sunnah.ui.utils.StringUtils.stripArabicTashkeel(title)
                             } else {
                                 title

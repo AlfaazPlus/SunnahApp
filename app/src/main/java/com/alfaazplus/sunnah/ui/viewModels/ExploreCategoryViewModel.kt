@@ -1,5 +1,6 @@
 package com.alfaazplus.sunnah.ui.viewModels
 
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
@@ -8,6 +9,8 @@ import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.repository.explanations.ExplanationCategoryModel
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.explanations.ExploreFilterMode
+import com.alfaazplus.sunnah.repository.hadith.ExplanationSearchResult
+import com.alfaazplus.sunnah.repository.hadith.SearchRepository
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +41,7 @@ data class ScrollRestoreTarget(
 data class ExploreCategoryState(
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,
+    val isSearching: Boolean = false,
     val hasMore: Boolean = false,
     val preferredLang: String = "en",
     val filterMode: ExploreFilterMode = ExploreFilterMode.CATEGORY,
@@ -45,6 +49,7 @@ data class ExploreCategoryState(
     val breadcrumbs: List<ExplanationCategoryModel> = emptyList(),
     val subcategories: List<ExplanationCategoryModel> = emptyList(),
     val explanations: List<ExplanationSummaryRow> = emptyList(),
+    val searchResults: List<ExplanationSearchResult> = emptyList(),
     val gradeFilter: HadithGradeCategory? = null,
     val searchQuery: String = "",
     val scrollRestore: ScrollRestoreTarget? = null,
@@ -54,6 +59,7 @@ data class ExploreCategoryState(
 @HiltViewModel
 class ExploreCategoryViewModel @Inject constructor(
     private val repository: ExplanationsRepository,
+    private val searchRepository: SearchRepository,
     deviceProfile: DeviceProfile,
 ) : ViewModel() {
     private val pageSize: Int = deviceProfile.paging.listPageSize
@@ -66,11 +72,13 @@ class ExploreCategoryViewModel @Inject constructor(
     private val _filterMode = MutableStateFlow(ExploreFilterMode.CATEGORY)
     private val _gradeFilter = MutableStateFlow<HadithGradeCategory?>(null)
     private val _searchQuery = MutableStateFlow("")
+    private val _highlightColor = MutableStateFlow(Color.Unspecified)
 
     private var cachedLang: String? = null
-    private var cachedCategories: List<ExplanationCategoryModel> = emptyList()
     private var categoriesById: Map<Int, ExplanationCategoryModel> = emptyMap()
     private var childrenByParent: Map<Int, List<ExplanationCategoryModel>> = emptyMap()
+    private var cachedScopeKey: ScopeKey? = null
+    private var cachedScopeIds: IntArray? = null
 
     private val pagingMutex = Mutex()
     private var nextOffset = 0
@@ -108,6 +116,12 @@ class ExploreCategoryViewModel @Inject constructor(
                 val categoryId = req.categoryId ?: return@collectLatest
                 reload(req.copy(categoryId = categoryId))
             }
+        }
+    }
+
+    fun updateHighlightColor(color: Color) {
+        if (_highlightColor.value != color) {
+            _highlightColor.value = color
         }
     }
 
@@ -156,7 +170,12 @@ class ExploreCategoryViewModel @Inject constructor(
         if (_searchQuery.value == query) return
         saveCurrentScroll(currentScrollIndex, currentScrollOffset)
         _searchQuery.value = query
-        _state.update { it.copy(searchQuery = query) }
+        _state.update {
+            it.copy(
+                searchQuery = query,
+                isSearching = query.isNotBlank(),
+            )
+        }
     }
 
     fun clearFilters(
@@ -167,7 +186,13 @@ class ExploreCategoryViewModel @Inject constructor(
         saveCurrentScroll(currentScrollIndex, currentScrollOffset)
         _searchQuery.value = ""
         _gradeFilter.value = null
-        _state.update { it.copy(searchQuery = "", gradeFilter = null) }
+        _state.update {
+            it.copy(
+                searchQuery = "",
+                isSearching = false,
+                gradeFilter = null,
+            )
+        }
     }
 
     fun loadMore() {
@@ -201,17 +226,31 @@ class ExploreCategoryViewModel @Inject constructor(
                 nextOffset += page.size
 
                 _state.update { st ->
-                    val existingIds = st.explanations.mapTo(HashSet(st.explanations.size)) { it.id }
-                    val merged = ArrayList<ExplanationSummaryRow>(st.explanations.size + page.size)
-                    merged.addAll(st.explanations)
-                    for (row in page) {
-                        if (existingIds.add(row.id)) merged.add(row)
+                    if (query.isNotBlank()) {
+                        val existingIds = st.searchResults.mapTo(HashSet(st.searchResults.size)) { it.summary.id }
+                        val merged = ArrayList<ExplanationSearchResult>(st.searchResults.size + page.searchResults.size)
+                        merged.addAll(st.searchResults)
+                        for (row in page.searchResults) {
+                            if (existingIds.add(row.summary.id)) merged.add(row)
+                        }
+                        st.copy(
+                            isLoadingMore = false,
+                            hasMore = page.size >= pageSize,
+                            searchResults = merged,
+                        )
+                    } else {
+                        val existingIds = st.explanations.mapTo(HashSet(st.explanations.size)) { it.id }
+                        val merged = ArrayList<ExplanationSummaryRow>(st.explanations.size + page.explanations.size)
+                        merged.addAll(st.explanations)
+                        for (row in page.explanations) {
+                            if (existingIds.add(row.id)) merged.add(row)
+                        }
+                        st.copy(
+                            isLoadingMore = false,
+                            hasMore = page.size >= pageSize,
+                            explanations = merged,
+                        )
                     }
-                    st.copy(
-                        isLoadingMore = false,
-                        hasMore = page.size >= pageSize,
-                        explanations = merged,
-                    )
                 }
             }
         }
@@ -290,13 +329,15 @@ class ExploreCategoryViewModel @Inject constructor(
         _state.value = ExploreCategoryState(
             isLoading = false,
             isLoadingMore = false,
+            isSearching = false,
             hasMore = firstPage.size >= initialLimit,
             preferredLang = req.lang,
             filterMode = req.mode,
             currentCategory = currentCat,
             breadcrumbs = breadcrumbs,
             subcategories = subcategories,
-            explanations = firstPage,
+            explanations = firstPage.explanations,
+            searchResults = firstPage.searchResults,
             gradeFilter = req.grade,
             searchQuery = _searchQuery.value,
             scrollRestore = restoreTarget,
@@ -304,10 +345,9 @@ class ExploreCategoryViewModel @Inject constructor(
     }
 
     private suspend fun ensureCategoriesLoaded(lang: String) {
-        if (cachedLang == lang && cachedCategories.isNotEmpty()) return
+        if (cachedLang == lang && categoriesById.isNotEmpty()) return
         val cats = repository.getCategories(preferredLang = lang)
         cachedLang = lang
-        cachedCategories = cats
         categoriesById = cats.associateBy { it.id }
         childrenByParent = cats
             .filter { it.parentId != null }
@@ -326,6 +366,46 @@ class ExploreCategoryViewModel @Inject constructor(
         return chain
     }
 
+    private suspend fun resolveScopeIds(
+        categoryId: Int,
+        mode: ExploreFilterMode,
+        grade: HadithGradeCategory?,
+    ): IntArray? {
+        val effectiveGrade = if (mode == ExploreFilterMode.SAHIH) {
+            grade ?: HadithGradeCategory.SAHIH
+        } else {
+            grade
+        }
+
+        if (mode == ExploreFilterMode.ALL && effectiveGrade == null) {
+            return null
+        }
+
+        val key = ScopeKey(categoryId, mode, effectiveGrade)
+        val cached = cachedScopeIds
+
+        if (cachedScopeKey == key && cached != null) {
+            return cached
+        }
+
+        val ids = when (mode) {
+            ExploreFilterMode.CATEGORY -> repository.getExplanationIdsForCategory(
+                categoryId = categoryId,
+                gradeFilter = effectiveGrade,
+            )
+
+            ExploreFilterMode.ALL,
+            ExploreFilterMode.SAHIH,
+            -> repository.getHadithLinkedExplanationIds(
+                gradeFilter = effectiveGrade,
+            )
+        }
+
+        cachedScopeKey = key
+        cachedScopeIds = ids
+        return ids
+    }
+
     private suspend fun fetchPage(
         categoryId: Int,
         mode: ExploreFilterMode,
@@ -334,13 +414,26 @@ class ExploreCategoryViewModel @Inject constructor(
         searchQuery: String,
         limit: Int = pageSize,
         offset: Int,
-    ): List<ExplanationSummaryRow> {
-        return when (mode) {
+    ): FetchedPage {
+        if (searchQuery.isNotBlank()) {
+            val allowedIds = resolveScopeIds(categoryId, mode, grade)
+            val results = searchRepository.searchExplanationsInScope(
+                query = searchQuery,
+                allowedIds = allowedIds,
+                displayLangCode = lang,
+                highlightColor = _highlightColor.value,
+                limit = limit,
+                offset = offset,
+            )
+
+            return FetchedPage(searchResults = results)
+        }
+
+        val rows = when (mode) {
             ExploreFilterMode.CATEGORY -> repository.getSummariesForCategoryPaged(
                 categoryId = categoryId,
                 preferredLang = lang,
                 gradeFilter = grade,
-                searchQuery = searchQuery,
                 limit = limit,
                 offset = offset,
             )
@@ -348,7 +441,6 @@ class ExploreCategoryViewModel @Inject constructor(
             ExploreFilterMode.ALL -> repository.getAllSummariesPaged(
                 preferredLang = lang,
                 gradeFilter = grade,
-                searchQuery = searchQuery,
                 limit = limit,
                 offset = offset,
             )
@@ -356,12 +448,19 @@ class ExploreCategoryViewModel @Inject constructor(
             ExploreFilterMode.SAHIH -> repository.getAllSummariesPaged(
                 preferredLang = lang,
                 gradeFilter = grade ?: HadithGradeCategory.SAHIH,
-                searchQuery = searchQuery,
                 limit = limit,
                 offset = offset,
             )
         }
+
+        return FetchedPage(explanations = rows)
     }
+
+    private data class ScopeKey(
+        val categoryId: Int,
+        val mode: ExploreFilterMode,
+        val grade: HadithGradeCategory?,
+    )
 
     private data class ScrollKey(
         val categoryId: Int,
@@ -384,10 +483,18 @@ class ExploreCategoryViewModel @Inject constructor(
         val lang: String,
     )
 
+    private data class FetchedPage(
+        val explanations: List<ExplanationSummaryRow> = emptyList(),
+        val searchResults: List<ExplanationSearchResult> = emptyList(),
+    ) {
+        val size: Int
+            get() = if (searchResults.isNotEmpty()) searchResults.size else explanations.size
+    }
+
     private data class ReloadResult(
         val currentCat: ExplanationCategoryModel?,
         val breadcrumbs: List<ExplanationCategoryModel>,
         val subcategories: List<ExplanationCategoryModel>,
-        val firstPage: List<ExplanationSummaryRow>,
+        val firstPage: FetchedPage,
     )
 }

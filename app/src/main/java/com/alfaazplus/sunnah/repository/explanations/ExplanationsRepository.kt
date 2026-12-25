@@ -4,6 +4,7 @@ import com.alfaazplus.sunnah.db.dao.ExplanationSearchSourceRow
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.db.dao.ExplanationsDao
 import com.alfaazplus.sunnah.db.entities.explanations.ExplanationHadithLinkEntity
+import com.alfaazplus.sunnah.db.entities.explanations.ExplanationTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 
@@ -107,18 +108,16 @@ class ExplanationsRepository(
         limit: Int = 30,
         offset: Int = 0,
     ): List<ExplanationSummaryRow> {
-        val gradeIds = gradeFilter?.gradeIds
-            ?.toList()
-            .orEmpty()
-        val trimmedQuery = searchQuery.trim()
+        val filter = SummaryFilterArgs.of(gradeFilter, searchQuery)
+
         return dao.getSummariesForCategoryPagedFiltered(
             categoryId = categoryId,
             preferredLang = preferredLang,
             fallbackLang = fallbackLang,
-            gradeIds = if (gradeIds.isEmpty()) listOf("") else gradeIds,
-            hasGradeFilter = if (gradeFilter != null) 1 else 0,
-            hasSearch = if (trimmedQuery.isNotEmpty()) 1 else 0,
-            searchPattern = if (trimmedQuery.isNotEmpty()) "%$trimmedQuery%" else "",
+            gradeIds = filter.gradeIds,
+            hasGradeFilter = filter.hasGradeFilter,
+            hasSearch = filter.hasSearch,
+            searchPattern = filter.searchPattern,
             limit = limit,
             offset = offset,
         )
@@ -132,17 +131,15 @@ class ExplanationsRepository(
         limit: Int = 30,
         offset: Int = 0,
     ): List<ExplanationSummaryRow> {
-        val gradeIds = gradeFilter?.gradeIds
-            ?.toList()
-            .orEmpty()
-        val trimmedQuery = searchQuery.trim()
+        val filter = SummaryFilterArgs.of(gradeFilter, searchQuery)
+
         return dao.getAllSummariesPagedFiltered(
             preferredLang = preferredLang,
             fallbackLang = fallbackLang,
-            gradeIds = if (gradeIds.isEmpty()) listOf("") else gradeIds,
-            hasGradeFilter = if (gradeFilter != null) 1 else 0,
-            hasSearch = if (trimmedQuery.isNotEmpty()) 1 else 0,
-            searchPattern = if (trimmedQuery.isNotEmpty()) "%$trimmedQuery%" else "",
+            gradeIds = filter.gradeIds,
+            hasGradeFilter = filter.hasGradeFilter,
+            hasSearch = filter.hasSearch,
+            searchPattern = filter.searchPattern,
             limit = limit,
             offset = offset,
         )
@@ -218,7 +215,7 @@ class ExplanationsRepository(
 
         val linkedHadiths = dao.getHadithLinksForExplanation(explanationId)
 
-        fun toModel(row: com.alfaazplus.sunnah.db.entities.explanations.ExplanationTranslationEntity) =
+        fun toModel(row: ExplanationTranslationEntity) =
             ExplanationDetailModel(
                 id = base.id,
                 lang = row.lang,
@@ -275,6 +272,41 @@ class ExplanationsRepository(
         return dao.getSummariesByIds(ids, matchedLang)
     }
 
+    suspend fun getExplanationIdsForCategory(
+        categoryId: Int,
+        gradeFilter: HadithGradeCategory?,
+    ): IntArray {
+        val filter = SummaryFilterArgs.of(gradeFilter, "")
+
+        return dao.getExplanationIdsForCategory(
+            categoryId = categoryId,
+            gradeIds = filter.gradeIds,
+            hasGradeFilter = filter.hasGradeFilter,
+        )
+    }
+
+    suspend fun getHadithLinkedExplanationIds(
+        gradeFilter: HadithGradeCategory?,
+    ): IntArray {
+        val filter = SummaryFilterArgs.of(gradeFilter, "")
+
+        return dao.getHadithLinkedExplanationIds(
+            gradeIds = filter.gradeIds,
+            hasGradeFilter = filter.hasGradeFilter,
+        )
+    }
+
+    suspend fun getSearchSnippetsByIds(
+        ids: List<Int>,
+        matchedLang: String,
+    ): Map<Int, String> {
+        if (ids.isEmpty()) return emptyMap()
+
+        return dao
+            .getSearchSnippetsByIds(ids, matchedLang)
+            .associate { it.explanationId to it.snippetBody }
+    }
+
     suspend fun deleteTranslationData(lang: String) {
         dao.deleteTranslationData(lang)
     }
@@ -285,5 +317,28 @@ class ExplanationsRepository(
 
         fun categorySourceUrl(id: Int, displayedLang: String): String =
             "https://hadeethenc.com/$displayedLang/browse/category/$id"
+    }
+}
+
+private class SummaryFilterArgs(
+    val gradeIds: List<String>,
+    val hasGradeFilter: Int,
+    val hasSearch: Int,
+    val searchPattern: String,
+) {
+    companion object {
+        private val EMPTY_GRADE_IDS = listOf("")
+
+        fun of(gradeFilter: HadithGradeCategory?, searchQuery: String): SummaryFilterArgs {
+            val gradeIds = gradeFilter?.gradeIds?.toList()
+            val trimmedQuery = searchQuery.trim()
+
+            return SummaryFilterArgs(
+                gradeIds = if (gradeIds.isNullOrEmpty()) EMPTY_GRADE_IDS else gradeIds,
+                hasGradeFilter = if (gradeFilter != null) 1 else 0,
+                hasSearch = if (trimmedQuery.isNotEmpty()) 1 else 0,
+                searchPattern = if (trimmedQuery.isNotEmpty()) "%$trimmedQuery%" else "",
+            )
+        }
     }
 }

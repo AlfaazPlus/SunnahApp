@@ -151,11 +151,11 @@ private fun Header(scholar: Scholar) {
         }
 
         if (!scholar.arabic.isNullOrBlank()) {
-            val showTashkeel = ReaderPreferences.observeShowTashkeel()
-            val arabicName = if (showTashkeel) {
-                scholar.arabic
-            } else {
+            val hideTashkeel = ReaderPreferences.observeHideTashkeel()
+            val arabicName = if (hideTashkeel) {
                 StringUtils.stripArabicTashkeel(scholar.arabic)
+            } else {
+                scholar.arabic
             }
 
             Text(

@@ -57,6 +57,7 @@ import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.theme.tightTextStyle
 import com.alfaazplus.sunnah.ui.utils.StringUtils
+import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
@@ -313,7 +314,7 @@ private fun Header(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .basicMarquee(),
-                text = currentBook.getTitle(translationLangCode) ?: "…",
+                text = currentBook.getTitle(translationLangCode)?.stripHtml() ?: "…",
                 style = textStyle,
                 maxLines = 1,
             )

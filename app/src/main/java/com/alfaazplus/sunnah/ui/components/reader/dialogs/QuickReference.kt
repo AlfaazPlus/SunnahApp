@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,14 +27,17 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.navOptions
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.reader.HadithItemView
@@ -59,6 +64,7 @@ import com.alfaazplus.sunnah.ui.utils.text.TextBuilderParams
 import com.alfaazplus.sunnah.ui.viewModels.AppViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 data class QuickReferenceData(
@@ -109,47 +115,103 @@ private fun QuickReferenceContent(
 
     val colors by rememberUpdatedState(colorScheme)
 
-    var items by remember { mutableStateOf<List<ReaderLayoutItem.HadithUI>>(emptyList()) }
+    val paging = remember(context) { DeviceProfile.of(context).paging }
+    val uniqueIds = remember(data.hadithIds) { data.hadithIds.distinct() }
+    val listState = rememberLazyListState()
+    val items = remember { mutableStateListOf<ReaderLayoutItem.HadithUI>() }
     var isLoading by remember { mutableStateOf(true) }
+    var isLoadingMore by remember { mutableStateOf(false) }
 
-    LaunchedEffect(data.hadithIds, hadithActions, colors) {
+    LaunchedEffect(uniqueIds, hadithActions, colors, paging) {
         ReaderChangeManager
             .changeFlow()
             .collectLatest { config ->
+                val params = TextBuilderParams(
+                    uiConfig = ComposeUiConfig(
+                        context = context,
+                        colors = colors,
+                    ),
+                    hadithActions = hadithActions,
+                    translationId = config.selectedTranslationLangCode,
+                    arabicSizePercent = config.txtSizePercentArabic,
+                    translationSizePercent = config.txtSizePercentTranslation,
+                    hadithTextOption = config.hadithTextOption,
+                    isSanadEnabled = config.isSanadEnabled,
+                    isSerifFontStyle = config.isSerifFontStyle,
+                    isJustifyText = config.isJustifyText,
+                    hideTashkeel = config.hideTashkeel,
+                )
+
+                items.clear()
                 isLoading = true
+                isLoadingMore = false
 
-                withContext(Dispatchers.IO) {
-                    val params = TextBuilderParams(
-                        uiConfig = ComposeUiConfig(
-                            context = context,
-                            colors = colors,
-                        ),
-                        hadithActions = hadithActions,
-                        translationId = config.selectedTranslationLangCode,
-                        arabicSizePercent = config.txtSizePercentArabic,
-                        translationSizePercent = config.txtSizePercentTranslation,
-                        hadithTextOption = config.hadithTextOption,
-                        isSanadEnabled = config.isSanadEnabled,
-                        isSerifFontStyle = config.isSerifFontStyle,
-                        isJustifyText = config.isJustifyText,
-                        showTashkeel = config.showTashkeel,
-                    )
+                var offset = 0
 
-                    items = ReaderItemsBuilder.buildQuickReferenceItems(
-                        repo = appVm.repo,
-                        hadithIds = data.hadithIds,
-                        params = params,
-                    )
+                while (offset < uniqueIds.size) {
+                    val isInitial = items.isEmpty()
+                    if (!isInitial) {
+                        isLoadingMore = true
+                    }
+
+                    val end = (offset + paging.listPageSize).coerceAtMost(uniqueIds.size)
+                    val idSlice = uniqueIds.subList(offset, end)
+                    val isLastChunk = end >= uniqueIds.size
+
+                    val builtItems = withContext(Dispatchers.IO) {
+                        ReaderItemsBuilder.buildQuickReferenceItems(
+                            repo = appVm.repo,
+                            hadithIds = idSlice,
+                            params = params,
+                        )
+                    }
+
+                    if (builtItems.isNotEmpty()) {
+                        val lastIndex = builtItems.lastIndex
+                        for (index in builtItems.indices) {
+                            val built = builtItems[index]
+                            items.add(
+                                built.copy(
+                                    showDivider = if (isLastChunk) index != lastIndex else true,
+                                )
+                            )
+                        }
+                    } else if (isLastChunk && items.isNotEmpty()) {
+                        val lastIndex = items.lastIndex
+                        items[lastIndex] = items[lastIndex].copy(showDivider = false)
+                    }
+
+                    offset = end
+
+                    if (isInitial) {
+                        if (items.isNotEmpty() || offset >= uniqueIds.size) {
+                            isLoading = false
+                        }
+                    } else {
+                        isLoadingMore = false
+                    }
+
+                    if (offset >= uniqueIds.size) break
+
+                    if (items.isNotEmpty()) {
+                        snapshotFlow {
+                            val layoutInfo = listState.layoutInfo
+                            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                            val total = layoutInfo.totalItemsCount
+                            total > 0 && lastVisible >= total - paging.listPrefetchDistance
+                        }.first { it }
+                    }
                 }
 
                 isLoading = false
+                isLoadingMore = false
             }
     }
 
     val resolvedTitle = when {
         !data.title.isNullOrEmpty() -> AnnotatedString(data.title)
-        items.size == 1 -> items.first().visibleNumbering
-        items.size > 1 -> AnnotatedString(stringResource(R.string.quick_reference_n_hadiths, items.size))
+        uniqueIds.size == 1 && items.isNotEmpty() -> items.first().visibleNumbering
+        uniqueIds.size > 1 -> AnnotatedString(pluralStringResource(R.plurals.hadith_count, uniqueIds.size, uniqueIds.size))
         else -> AnnotatedString("")
     }
 
@@ -206,6 +268,7 @@ private fun QuickReferenceContent(
 
             else -> {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -219,6 +282,19 @@ private fun QuickReferenceContent(
                             hadithUi = hadithUi,
                             isVertical = true,
                         )
+                    }
+
+                    if (isLoadingMore) {
+                        item(key = "quick-ref-loader") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Loader()
+                            }
+                        }
                     }
                 }
             }

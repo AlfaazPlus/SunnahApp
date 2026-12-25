@@ -3,6 +3,8 @@ package com.alfaazplus.sunnah.ui.viewModels
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.repository.explanations.ExplanationCategoryModel
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
@@ -10,12 +12,14 @@ import com.alfaazplus.sunnah.repository.hadith.ExplanationSearchResult
 import com.alfaazplus.sunnah.repository.hadith.SearchRepository
 import com.alfaazplus.sunnah.ui.components.explore.formatExplanationShareText
 import com.alfaazplus.sunnah.ui.components.explore.parseExplanationHints
+import com.alfaazplus.sunnah.ui.search.SearchMatchingStrategy
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,9 +27,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -35,12 +40,6 @@ data class ExplanationsExploreState(
     val preferredLang: String = "en",
     val rootCategories: List<ExplanationCategoryModel> = emptyList(),
     val recentExplanation: ExplanationSummaryRow? = null,
-)
-
-data class ExploreInlineSearchState(
-    val isSearching: Boolean = false,
-    val query: String = "",
-    val results: List<ExplanationSearchResult> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -53,6 +52,9 @@ class ExplanationsViewModel @Inject constructor(
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _appliedSearchQuery = MutableStateFlow("")
+    val appliedSearchQuery: StateFlow<String> = _appliedSearchQuery.asStateFlow()
 
     val exploreState: StateFlow<ExplanationsExploreState> = combine(
         ReaderPreferences.hadithTranslationFlow(),
@@ -82,42 +84,32 @@ class ExplanationsViewModel @Inject constructor(
             initialValue = ExplanationsExploreState(),
         )
 
-    val inlineSearchState: StateFlow<ExploreInlineSearchState> = combine(
+    val inlineSearchResults: Flow<PagingData<ExplanationSearchResult>> = combine(
         _searchQuery
             .debounce(250.milliseconds)
             .distinctUntilChanged(),
         ReaderPreferences.hadithTranslationFlow(),
         _highlightColor,
     ) { query, langCode, highlight -> Triple(query, langCode, highlight) }
-        .transformLatest { [query, langCode, highlight] ->
+        .flatMapLatest { (query, langCode, highlight) ->
             val trimmed = query.trim()
+            _appliedSearchQuery.value = trimmed
             if (trimmed.isEmpty()) {
-                emit(ExploreInlineSearchState(query = ""))
-                return@transformLatest
-            }
-
-            emit(ExploreInlineSearchState(isSearching = true, query = trimmed))
-
-            val results = withContext(Dispatchers.IO) {
-                searchRepository.searchExplanationsInline(
+                flowOf(PagingData.empty())
+            } else {
+                searchRepository.searchExplanations(
                     query = trimmed,
+                    matchingStrategy = SearchMatchingStrategy.ALL_WORDS,
                     displayLangCode = langCode,
                     highlightColor = highlight,
-                    limit = 25,
                 )
             }
-            emit(
-                ExploreInlineSearchState(
-                    isSearching = false,
-                    query = trimmed,
-                    results = results,
-                ),
-            )
         }
+        .cachedIn(viewModelScope)
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = ExploreInlineSearchState(),
+            started = SharingStarted.Lazily,
+            initialValue = PagingData.empty(),
         )
 
     fun updateHighlightColor(color: Color) {

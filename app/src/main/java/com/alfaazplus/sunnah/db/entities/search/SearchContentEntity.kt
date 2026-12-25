@@ -24,7 +24,4 @@ data class SearchContentEntity(
 
     @ColumnInfo(name = "langCode")
     val langCode: String,
-
-    @ColumnInfo(name = "text")
-    val text: String,
 )

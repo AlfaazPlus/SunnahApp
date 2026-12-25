@@ -27,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.alfaazplus.sunnah.ui.components.search.SearchResultTab
 import com.alfaazplus.sunnah.ui.screens.AboutScreen
 import com.alfaazplus.sunnah.ui.screens.BookmarksScreen
 import com.alfaazplus.sunnah.ui.screens.BooksIndexScreen
@@ -135,6 +136,26 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
             ) {
                 route(Routes.MAIN) { MainScreen() }
                 route(Routes.SEARCH) { SearchScreen() }
+                route(
+                    Routes.SEARCH_WITH_QUERY(),
+                    arguments = listOf(
+                        navArgument(Keys.SEARCH_QUERY) {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                        navArgument(Keys.SEARCH_TAB) {
+                            type = NavType.IntType
+                            defaultValue = 0
+                        },
+                    ),
+                ) { entry ->
+                    SearchScreen(
+                        initialQuery = entry.savedStateHandle.get<String>(Keys.SEARCH_QUERY),
+                        initialTab = SearchResultTab.fromType(
+                            entry.savedStateHandle.get<Int>(Keys.SEARCH_TAB) ?: 0,
+                        ),
+                    )
+                }
                 route(
                     Routes.SETTINGS(), arguments = listOf(
                         navArgument(Keys.SHOW_READER_SETTINGS_ONLY) { type = NavType.BoolType },

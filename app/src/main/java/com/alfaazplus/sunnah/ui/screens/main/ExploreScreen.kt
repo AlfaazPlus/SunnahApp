@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +58,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.repository.explanations.ExploreFilterMode
@@ -64,12 +70,13 @@ import com.alfaazplus.sunnah.ui.components.IndexMenuButton
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
-import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
+import com.alfaazplus.sunnah.ui.components.explore.ExplanationSummaryCard
 import com.alfaazplus.sunnah.ui.components.explore.ExploreCategoryRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreSectionLabel
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
 import com.alfaazplus.sunnah.ui.components.explore.resolveLanguageDisplayName
+import com.alfaazplus.sunnah.ui.components.search.SearchResultTab
 import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.FontRole
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
@@ -88,8 +95,10 @@ fun ExploreScreen(
     val navController = LocalNavHostController.current
     val state by viewModel.exploreState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val searchState by viewModel.inlineSearchState.collectAsStateWithLifecycle()
+    val appliedSearchQuery by viewModel.appliedSearchQuery.collectAsStateWithLifecycle()
+    val inlineSearchResults = viewModel.inlineSearchResults.collectAsLazyPagingItems()
     val listState = rememberLazyListState()
+    val searchListState = rememberLazyListState()
     val fontRevision = LanguageFontRegistry.fontRevision
     val isLargeFontScale = LocalDensity.current.fontScale >= 1.3f
     val arabicSizePercent = ReaderPreferences.observeTextSizePercentArabic()
@@ -153,23 +162,30 @@ fun ExploreScreen(
             when {
                 searchQuery.isNotBlank() -> {
                     ExploreInlineSearchResults(
-                        query = searchState.query,
-                        isSearching = searchState.isSearching,
-                        results = searchState.results,
+                        results = inlineSearchResults,
+                        isPendingQuery = searchQuery.trim() != appliedSearchQuery,
+                        listState = searchListState,
                         preferredLang = state.preferredLang,
                         fontRevision = fontRevision,
-                        arabicSizePercent = arabicSizePercent,
-                        translationSizePercent = translationSizePercent,
                         isSerif = isSerif,
                         onOpenDetail = { id ->
                             navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id))
                         },
                         onOpenGlobalSearch = {
-                            navController.safeNavigate(Routes.SEARCH)
+                            val trimmed = searchQuery.trim()
+                            if (trimmed.isNotEmpty()) {
+                                navController.safeNavigate(
+                                    Routes.SEARCH_WITH_QUERY.args(trimmed, SearchResultTab.Explanations.type),
+                                )
+                            } else {
+                                navController.safeNavigate(Routes.SEARCH)
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
+                            .consumeWindowInsets(WindowInsets.navigationBars)
+                            .consumeWindowInsets(PaddingValues(bottom = 80.dp))
                             .imePadding(),
                     )
                 }
@@ -276,7 +292,6 @@ fun ExploreScreen(
                                         ),
                                     )
                                 },
-                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
 
                             if (index < state.rootCategories.lastIndex) {
@@ -295,19 +310,20 @@ fun ExploreScreen(
 
 @Composable
 private fun ExploreInlineSearchResults(
-    query: String,
-    isSearching: Boolean,
-    results: List<ExplanationSearchResult>,
+    results: LazyPagingItems<ExplanationSearchResult>,
+    isPendingQuery: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
     preferredLang: String,
     fontRevision: Int,
-    arabicSizePercent: Int,
-    translationSizePercent: Int,
     isSerif: Boolean,
     onOpenDetail: (Int) -> Unit,
     onOpenGlobalSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (isSearching && results.isEmpty()) {
+    val isLoading = isPendingQuery || results.loadState.refresh is LoadState.Loading
+    val refreshError = (results.loadState.refresh as? LoadState.Error)?.error
+
+    if (isLoading) {
         Box(
             modifier = modifier,
             contentAlignment = Alignment.Center,
@@ -320,7 +336,26 @@ private fun ExploreInlineSearchResults(
         return
     }
 
-    if (!isSearching && query.isNotEmpty() && results.isEmpty()) {
+    if (refreshError != null && results.itemCount == 0) {
+        Column(
+            modifier = modifier.padding(32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = refreshError.localizedMessage ?: stringResource(R.string.no_explanations_found),
+                style = typography.bodyLarge,
+                color = colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+            TextButton(onClick = onOpenGlobalSearch) {
+                Text(text = stringResource(R.string.explore_open_global_search))
+            }
+        }
+        return
+    }
+
+    if (results.itemCount == 0) {
         Column(
             modifier = modifier.padding(32.dp),
             verticalArrangement = Arrangement.spacedBy(
@@ -346,63 +381,60 @@ private fun ExploreInlineSearchResults(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
             top = 12.dp,
-            bottom = 120.dp,
+            bottom = 24.dp,
         ),
     ) {
-        if (results.isNotEmpty()) {
-            item(key = "results_heading", contentType = "section_heading") {
-                ExploreSectionLabel(
-                    text = stringResource(R.string.hadiths),
-                    count = results.size,
-                    lang = preferredLang,
-                    fontRevision = fontRevision,
-                    modifier = Modifier.padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 4.dp,
-                        bottom = 4.dp,
-                    ),
-                )
-            }
-        }
-
-        itemsIndexed(
-            items = results,
-            key = { _, result -> "search-${result.summary.id}" },
-            contentType = { _, _ -> "hadith" },
-        ) { index, result ->
-            CompactHadithRow(
-                item = result.summary,
-                sizePercent = if (result.summary.lang == "ar") arabicSizePercent else translationSizePercent,
-                isSerif = isSerif,
-                onClick = { onOpenDetail(result.summary.id) },
+        item(key = "results_heading", contentType = "section_heading") {
+            ExploreSectionLabel(
+                text = stringResource(R.string.hadiths),
+                count = results.itemCount,
+                lang = preferredLang,
+                fontRevision = fontRevision,
             )
+        }
 
-            if (index < results.lastIndex) {
-                HorizontalDivider(
-                    color = colorScheme.outlineVariant.alpha(0.4f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+        items(
+            count = results.itemCount,
+            key = { index ->
+                val item = results[index]
+                "${item?.summary?.id ?: "placeholder"}-$index"
+            },
+            contentType = { "explanation_result" },
+        ) { index ->
+            val result = results[index]
+            if (result != null) {
+                ExplanationSummaryCard(
+                    item = result.summary,
+                    preferredLang = preferredLang,
+                    snippet = result.snippet,
+                    highlightedTitle = result.highlightedTitle,
+                    containerColor = colorScheme.surface,
+                    fontRevision = fontRevision,
+                    isSerif = isSerif,
+                    onClick = { onOpenDetail(result.summary.id) },
                 )
             }
         }
 
-        if (results.isNotEmpty()) {
-            item(key = "global_search_link", contentType = "footer_link") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    TextButton(onClick = onOpenGlobalSearch) {
-                        Text(
-                            text = stringResource(R.string.explore_open_global_search),
-                            style = typography.labelMedium,
-                        )
-                    }
+        item(key = "global_search_link", contentType = "footer_link") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                TextButton(onClick = onOpenGlobalSearch) {
+                    Text(
+                        text = stringResource(R.string.explore_open_global_search),
+                        style = typography.labelMedium,
+                    )
                 }
             }
         }

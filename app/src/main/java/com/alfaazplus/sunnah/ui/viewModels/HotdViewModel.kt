@@ -65,7 +65,7 @@ class HotdViewModel @Inject constructor(
                     isSanadEnabled = false,
                     isSerifFontStyle = config.isSerifFontStyle,
                     isJustifyText = config.isJustifyText,
-                    showTashkeel = config.showTashkeel,
+                    hideTashkeel = config.hideTashkeel,
                 )
 
                 ReaderItemsBuilder

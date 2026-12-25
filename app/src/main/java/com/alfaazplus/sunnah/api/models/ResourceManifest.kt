@@ -104,6 +104,8 @@ data class ResourcePack(
     val label: String,
     @SerialName("native_label")
     val nativeLabel: String? = null,
+    @SerialName("preview_text")
+    val previewText: String? = null,
     @SerialName("rtl")
     val rtl: Boolean = false,
     @SerialName("is_coming_soon")

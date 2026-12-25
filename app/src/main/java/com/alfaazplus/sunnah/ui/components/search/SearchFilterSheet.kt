@@ -158,9 +158,9 @@ private fun CollectionsSection(
 ) {
     val translationLangCode = ReaderPreferences.observeHadithTranslation()
 
-    val effectiveSelected = remember(draft.selectedCollections, available) {
+    val effectiveSelected: Set<String> = remember(draft.selectedCollections, available) {
         draft.selectedCollections ?: available
-            .map { it.collection.id }
+            .map { it.collection.id.toString() }
             .toSet()
     }
 
@@ -219,7 +219,7 @@ private fun CollectionsSection(
                                 if (checked) remove(collectionId) else add(collectionId)
                             }
 
-                        onChange(draft.copy(selectedCollections = next.map { it.toString() }.toSet()))
+                        onChange(draft.copy(selectedCollections = next))
                     },
                 )
             }

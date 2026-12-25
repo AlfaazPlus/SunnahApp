@@ -9,7 +9,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
+import com.alfaazplus.sunnah.ui.utils.app.normalizedLanguageTag
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.observeHadithTranslation
+import java.util.Locale
 
 
 data class TranslationCatalogItem(
@@ -102,24 +104,41 @@ object TranslationUtils {
         return resolveTranslationLabel(observeHadithTranslation())
     }
 
-    fun getNoTranslationMessage(context: Context, langCode: String): AnnotatedString {
-        val message = when (langCode) {
-            "bn" -> context.getString(R.string.noBanglaTranslation)
-            "fr" -> context.getString(R.string.noFrenchTranslation)
-            "in" -> context.getString(R.string.noIndonesianTranslation)
-            "ur" -> context.getString(R.string.noUrduTranslation)
-            else -> ""
-        }
+    private data class NoTranslationCache(
+        val displayLocale: Locale,
+        val langCode: String,
+        val message: AnnotatedString,
+    )
 
-        return buildAnnotatedString {
-            withStyle(
-                SpanStyle(
-                    fontStyle = FontStyle.Italic,
-                )
-            ) {
-                append(message)
+    private val NO_TRANSLATION_SPAN_STYLE = SpanStyle(fontStyle = FontStyle.Italic)
+
+    @Volatile
+    private var noTranslationCache: NoTranslationCache? = null
+
+    fun getNoTranslationMessage(context: Context, langCode: String): AnnotatedString {
+        val displayLocale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+
+        noTranslationCache?.let { cached ->
+            if (cached.displayLocale == displayLocale && cached.langCode == langCode) {
+                return cached.message
             }
         }
+
+        val languageName = Locale.forLanguageTag(langCode.normalizedLanguageTag())
+            .getDisplayLanguage(displayLocale)
+            .replaceFirstChar { it.uppercase(displayLocale) }
+            .ifBlank { resolveTranslationLabel(langCode) }
+
+        val formatted = context.getString(R.string.no_translation_available, languageName)
+        val message = buildAnnotatedString {
+            withStyle(NO_TRANSLATION_SPAN_STYLE) {
+                append(formatted)
+            }
+        }
+
+        noTranslationCache = NoTranslationCache(displayLocale, langCode, message)
+
+        return message
     }
 
     fun langCodeFromId(translationId: String): String {

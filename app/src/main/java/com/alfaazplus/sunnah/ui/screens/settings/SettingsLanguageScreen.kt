@@ -57,6 +57,8 @@ fun availableAppLocales(): Set<Pair<String, String>> {
         "ar" to "العربية",
         "bn" to "বাংলা",
         "fr" to "Français",
+        "id" to "Bahasa Indonesia",
+        "tr" to "Türkçe",
         "ur" to "اردو",
     )
 }
@@ -68,7 +70,7 @@ fun SettingsLanguageScreen() {
     val availableLocales = availableAppLocales()
 
     val languages = remember(platformLocale) {
-        availableLocales.map { (rawLanguageTag, nativeName) ->
+        availableLocales.map { [rawLanguageTag, nativeName] ->
             val locale = if (rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT) {
                 null
             } else {

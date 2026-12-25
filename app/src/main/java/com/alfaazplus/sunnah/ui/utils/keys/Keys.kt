@@ -19,5 +19,8 @@ object Keys {
     const val USER_COLLECTION_ID = "user_collection_id"
     const val USER_COLLECTION_NAME = "user_collection_name"
 
+    const val SEARCH_QUERY = "search_query"
+    const val SEARCH_TAB = "search_tab"
+
     const val NAV_DESTINATION = "nav_destination"
 }

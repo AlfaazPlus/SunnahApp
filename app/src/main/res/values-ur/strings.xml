@@ -23,15 +23,12 @@
     <string name="downloaded">ڈاؤن لوڈ مکمل</string>
     <string name="viewAll">سب دیکھیں</string>
 
-    <string name="hadithNumber">حدیث %s</string>
-    <string name="hadithNumberFull">حدیث نمبر %s</string>
     <string name="bookNumberTitle">کتاب %1$s: %2$s</string>
 
     <string name="books">کتابیں</string>
     <string name="hadiths">احادیث</string>
-    <string name="hadithRangeValue" formatted="false">%d سے %d</string>
-    <string name="totalBooks" formatted="false">کل کتابیں: %d</string>
-    <string name="totalHadiths" formatted="false">کل احادیث: %d</string>
+    <string name="totalBooks">کل کتابیں: %1$d</string>
+    <string name="totalHadiths">کل احادیث: %1$d</string>
     <string name="previousHadith">پچھلی حدیث</string>
     <string name="nextHadith">اگلی حدیث</string>
     <string name="previousBook">پچھلی کتاب</string>
@@ -55,11 +52,12 @@
     <string name="search_match_exact_phrase_desc">الفاظ اسی ترتیب میں تلاش کریں، جیسے «پچھلے گناہ»۔</string>
     <string name="apply_filter">فلٹر لاگو کریں</string>
     <string name="no_results_found">کوئی نتیجہ نہیں ملا</string>
-    <string name="one_result_found">1 نتیجہ ملا</string>
-    <string name="n_results_found" formatted="false">%d نتائج ملے</string>
+    <plurals name="results_found">
+        <item quantity="one">%1$d نتیجہ ملا</item>
+        <item quantity="other">%1$d نتائج ملے</item>
+    </plurals>
     <string name="search_result_menu">تلاش نتائج مینو</string>
     <string name="clear_search">تلاش صاف کریں</string>
-    <string name="noResults">کوئی نتیجہ نہیں ملا</string>
     <string name="searchTips">احادیث، کتابیں یا علماء تلاش کریں</string>
     <string name="searchIndexingInProgress">احادیث کی تلاش تیار کی جا رہی ہے۔ انڈیکسنگ مکمل ہونے تک نتائج نامکمل ہو سکتے ہیں۔</string>
 
@@ -103,7 +101,7 @@
 
     <string name="share_app_msg">SunnahApp ایک مفت اور اوپن سورس ایپ ہے جس کے ذریعے آپ نبی ﷺ کی سنت
         پڑھ اور دریافت کر سکتے ہیں۔ اس میں خوبصورت اور آسان انٹرفیس کے ساتھ ترجمہ، ایڈوانس سرچ، یاد
-        دہانی اور بہت سے مفید فیچرز شامل ہیں۔ \n\nابھی ڈاؤن لوڈ کریں:\n%s</string>
+        دہانی اور بہت سے مفید فیچرز شامل ہیں۔ \n\nابھی ڈاؤن لوڈ کریں:\n%1$s</string>
 
     <string name="install_quranapp">QuranApp انسٹال کریں</string>
     <string name="install_quranapp_description">ترجمہ، لفظی معنی، تلاوت اور مزید خصوصیات کے ساتھ
@@ -175,7 +173,6 @@
     <string name="scholar_rank_4th_century">چوتھی صدی ہجری</string>
     <string name="scholar_rank_5th_century">پانچویں صدی ہجری</string>
     <string name="scholar_kunya">کنیت: %1$s</string>
-    <string name="scholar_interests">دلچسپیاں</string>
     <string name="scholar_lifespan_places">حیات اور مقامات</string>
     <string name="scholar_academic_lineage">علمی سلسلہ</string>
     <string name="scholar_family">خاندان</string>
@@ -249,7 +246,6 @@
 
     <string name="open_in_reader">ریڈر میں کھولیں</string>
 
-    <string name="quick_reference_n_hadiths">%1$d احادیث</string>
 
     <string name="quick_reference_not_found">دی گئی حدیث لوڈ نہیں ہو سکی۔</string>
 
@@ -346,12 +342,9 @@
     <string name="primaryCollections">بنیادی مجموعے</string>
     <string name="selection">منتخب مجموعے</string>
 
-    <string name="noUrduTranslation">اس حدیث کا اردو ترجمہ ابھی دستیاب نہیں ہے۔</string>
-    <string name="noBanglaTranslation">اس حدیث کا بنگالی ترجمہ ابھی دستیاب نہیں ہے۔</string>
-    <string name="noFrenchTranslation">اس حدیث کا فرانسیسی ترجمہ ابھی دستیاب نہیں ہے۔</string>
-    <string name="noIndonesianTranslation">اس حدیث کا انڈونیشیائی ترجمہ ابھی دستیاب نہیں ہے۔</string>
+    <string name="no_translation_available">اس آئٹم کے لیے %1$s ترجمہ دستیاب نہیں ہے۔</string>
 
-    <string name="hadith_grade_label_format">حکم: %s</string>
+    <string name="hadith_grade_label_format">حکم: %1$s</string>
 
     <string name="hadith_grade_sahih">صحیح</string>
     <string name="hadith_grade_sahih_desc">صحیح حدیث</string>
@@ -488,6 +481,43 @@
     <string name="reader_book_number">کتاب %1$s</string>
     <string name="organizing_collection">%1$s ترتیب دیا جا رہا ہے…</string>
     <string name="hadith_setup_storage_full">حدیث ڈیٹابیس سیٹ اپ کرنے کے لیے اسٹوریج کی جگہ ناکافی ہے۔</string>
+
+    <string name="download_fonts_pending">فونٹ ڈاؤن لوڈ زیرِ التوا ہے</string>
+    <string name="justify_text">متن برابر کریں</string>
+    <string name="hide_tashkeel">اعراب (تشکیل) چھپائیں</string>
+    <string name="updateApp">ڈاؤن لوڈ کے لیے ایپ اپ ڈیٹ کریں</string>
+
+    <string name="explore">دریافت کریں</string>
+    <string name="explanations">شروحات</string>
+    <string name="explanation">حدیث</string>
+    <string name="explanations_subtitle">زمرے کے لحاظ سے احادیث اور شروحات دیکھیں</string>
+    <string name="no_explanations_found">کوئی حدیث نہیں ملی</string>
+    <string name="explore_search_placeholder">احادیث تلاش کریں…</string>
+    <string name="explore_open_global_search">عالمی تلاش میں تلاش کریں</string>
+    <string name="explore_featured_label">منتخب حدیث</string>
+    <string name="explore_continue_reading">پڑھنا جاری رکھیں</string>
+    <string name="explore_filter_all">سب</string>
+    <string name="explore_filter_sahih">صحیح</string>
+    <string name="explore_categories">زمرے</string>
+    <string name="explore_subcategories">ذیلی زمرے</string>
+    <string name="explore_loading_more">مزید احادیث لوڈ ہو رہی ہیں</string>
+    <string name="explore_section_explanation">تشریح</string>
+    <string name="explore_section_benefits">اہم نکات</string>
+    <string name="explore_section_related">متعلقہ</string>
+    <string name="explore_section_references">حوالہ جات</string>
+    <string name="explore_share_explanation">حدیث شیئر کریں</string>
+    <string name="explore_copy_explanation">حدیث کاپی کریں</string>
+    <string name="explore_explanations_for_hadith">اس حدیث کی شروحات</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$d ذیلی زمرہ</item>
+        <item quantity="other">%1$d ذیلی زمرے</item>
+    </plurals>
+    <string name="all_collections">تمام مجموعے</string>
+    <string name="reference_not_found">حوالہ جاتی عناصر لوڈ نہیں ہو سکے۔</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$d حدیث</item>
+        <item quantity="other">%1$d احادیث</item>
+    </plurals>
 
     <!-- Notification channel labels -->
 </resources>

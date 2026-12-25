@@ -43,13 +43,13 @@ fun AboutCollectionSheet(cwt: CollectionWithTranslation) {
     var showSheet by remember { mutableStateOf(false) }
     val colors by rememberUpdatedState(colorScheme)
     val translationId = ReaderPreferences.observeHadithTranslation()
-    val showTashkeel = ReaderPreferences.observeShowTashkeel()
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
 
     ActionsProvider {
         val actions = LocalHadithActions.current
 
         val richTextColors = remember(colors) { colors.toHadithRichTextColors() }
-        val infoAr = remember(cwt, showTashkeel, richTextColors, actions) {
+        val infoAr = remember(cwt, hideTashkeel, richTextColors, actions) {
             cwt
                 .getIntro("ar")
                 ?.let {
@@ -57,7 +57,7 @@ fun AboutCollectionSheet(cwt: CollectionWithTranslation) {
                         it,
                         colors = richTextColors,
                         actions = actions,
-                        stripTashkeel = !showTashkeel,
+                        stripTashkeel = hideTashkeel,
                     )
                 }
         }

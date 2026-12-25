@@ -312,66 +312,30 @@ object LanguageFontRegistry {
 
     private fun resolveFontFamilyById(fontId: String): FontFamily? {
         bundledFontsById[fontId]?.let { spec ->
-            return getOrLoadBundled(spec)
+            return getOrLoad(spec.fontId) { runCatching { spec.factory() }.getOrNull() }
         }
 
         resolvedRemoteFonts[fontId]?.let { variants ->
-            return getOrLoadRemote(fontId, variants)
+            return getOrLoad(fontId) { FontPackManager.buildFontFamily(variants) }
         }
 
         return null
     }
 
-    private fun getOrLoadBundled(spec: BundledFontSpec): FontFamily? {
-        val hit = lastHit
-        if (hit != null && hit.fontId == spec.fontId) return hit.family
-
-        val family = familyCache.get(spec.fontId) ?: runCatching { spec.factory() }
-            .getOrNull()
-            ?.also {
-                familyCache.put(
-                    spec.fontId,
-                    it
-                )
-            } ?: return null
-
-        lastHit = CacheHit(
-            spec.fontId,
-            family
-        )
-
-        return family
-    }
-
-    private fun getOrLoadRemote(
+    private inline fun getOrLoad(
         fontId: String,
-        variants: List<ResolvedFontFile>,
+        load: () -> FontFamily?,
     ): FontFamily? {
         val hit = lastHit
         if (hit != null && hit.fontId == fontId) return hit.family
 
-        familyCache
-            .get(fontId)
-            ?.let { cached ->
-                lastHit = CacheHit(
-                    fontId,
-                    cached
-                )
-                return cached
-            }
+        val family = familyCache.get(fontId)
+            ?: load()?.also { familyCache.put(fontId, it) }
+            ?: return null
 
-        return FontPackManager
-            .buildFontFamily(variants)
-            ?.also { created ->
-                familyCache.put(
-                    fontId,
-                    created
-                )
-                lastHit = CacheHit(
-                    fontId,
-                    created
-                )
-            }
+        lastHit = CacheHit(fontId, family)
+
+        return family
     }
 
     private fun normalizeLangCode(langCode: String): String {

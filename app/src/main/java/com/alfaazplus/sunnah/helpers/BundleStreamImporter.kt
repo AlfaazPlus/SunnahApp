@@ -172,6 +172,59 @@ suspend fun HadithDatabase.importBundleStream(
     )
 }
 
+private suspend fun streamWithHeader(
+    stream: InputStream,
+    label: String,
+    batchConfig: BundleBatchConfig,
+    pipelineCapacity: Int,
+    onHeaderValidated: suspend (BundleHeader) -> Unit,
+    onChunk: suspend (BundleEnvelope, HadithBlocksCodec.Encoder) -> Unit,
+): BundleStreamMetadata {
+    val startTime = System.currentTimeMillis()
+    var header: BundleHeader? = null
+    val blocksEncoder = HadithBlocksCodec.Encoder()
+
+    try {
+        forEachEnvelope(stream, pipelineCapacity) { envelope ->
+            if (header == null) {
+                if (envelope.chunkCase != BundleEnvelope.ChunkCase.HEADER) {
+                    throw BundleImportException(
+                        BundleErrorCode.CORRUPT_BUNDLE,
+                        "Stream ($label) did not begin with BundleHeader",
+                    )
+                }
+
+                val parsedHeader = envelope.header
+                validateHeader(parsedHeader)
+                header = parsedHeader
+                onHeaderValidated(parsedHeader)
+                return@forEachEnvelope
+            }
+
+            onChunk(envelope, blocksEncoder)
+        }
+    } finally {
+        blocksEncoder.close()
+    }
+
+    val validHeader = header ?: throw BundleImportException(
+        BundleErrorCode.CORRUPT_BUNDLE,
+        "Empty bundle stream ($label)",
+    )
+
+    Logger.d(
+        "BundleStreamImporter: stream ($label) imported in ${System.currentTimeMillis() - startTime} ms " +
+            "(pipeline=$pipelineCapacity, batches=${batchConfig.wide}/${batchConfig.hadith}/${batchConfig.content})"
+    )
+
+    return BundleStreamMetadata(
+        schemaVersion = validHeader.schemaVersion,
+        contentVersion = validHeader.contentVersion,
+        blocksVersion = validHeader.blocksVersion,
+        sections = validHeader.sectionsMap,
+    )
+}
+
 /**
  * Imports the bundled base explanations [BundleEnvelope] stream into [ExplanationsDatabase].
  * Emitted rows arrive parent-before-child so SQLite foreign-key constraints hold.
@@ -182,28 +235,15 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
     batchConfig: BundleBatchConfig = DeviceProfile.DEFAULT_BATCHES,
     pipelineCapacity: Int = 0,
 ): BundleStreamMetadata {
-    val startTime = System.currentTimeMillis()
     val dao = explanationsDao
-    var header: BundleHeader? = null
-    val blocksEncoder = HadithBlocksCodec.Encoder()
 
-    try {
-        forEachEnvelope(stream, pipelineCapacity) { envelope ->
-        if (header == null) {
-            if (envelope.chunkCase != BundleEnvelope.ChunkCase.HEADER) {
-                throw BundleImportException(
-                    BundleErrorCode.CORRUPT_BUNDLE,
-                    "Explanations stream did not begin with BundleHeader",
-                )
-            }
-
-            val parsedHeader = envelope.header
-            validateHeader(parsedHeader)
-            header = parsedHeader
-            dao.deleteAllBaseData()
-            return@forEachEnvelope
-        }
-
+    return streamWithHeader(
+        stream = stream,
+        label = "corpus=explanations",
+        batchConfig = batchConfig,
+        pipelineCapacity = pipelineCapacity,
+        onHeaderValidated = { dao.deleteAllBaseData() },
+    ) { envelope, blocksEncoder ->
         when (envelope.chunkCase) {
             BundleEnvelope.ChunkCase.EXPLANATION_CATEGORIES -> {
                 insertBatched(
@@ -296,27 +336,7 @@ suspend fun ExplanationsDatabase.importExplanationsCorpusStream(
                 Logger.d("BundleStreamImporter: skipping chunk ${envelope.chunkCase} (corpus=explanations)")
             }
         }
-        }
-    } finally {
-        blocksEncoder.close()
     }
-
-    val validHeader = header ?: throw BundleImportException(
-        BundleErrorCode.CORRUPT_BUNDLE,
-        "Empty explanations bundle stream",
-    )
-
-    Logger.d(
-        "BundleStreamImporter: explanations corpus imported in ${System.currentTimeMillis() - startTime} ms " +
-            "(pipeline=$pipelineCapacity, batches=${batchConfig.wide}/${batchConfig.hadith}/${batchConfig.content})"
-    )
-
-    return BundleStreamMetadata(
-        schemaVersion = validHeader.schemaVersion,
-        contentVersion = validHeader.contentVersion,
-        blocksVersion = validHeader.blocksVersion,
-        sections = validHeader.sectionsMap,
-    )
 }
 
 /**
@@ -356,7 +376,6 @@ private suspend fun HadithDatabase.importEnvelopeStream(
     pipelineCapacity: Int = 0,
     onHeaderValidated: suspend (BundleHeader) -> Unit,
 ): BundleStreamMetadata {
-    val startTime = System.currentTimeMillis()
     val dao = importDao
     val expDao = explanationsDatabase?.explanationsDao
     var clearedExplanationsLang = false
@@ -364,27 +383,22 @@ private suspend fun HadithDatabase.importEnvelopeStream(
     var explanationIds: IntArray? = null
     var skippedExplanationCategories = 0
     var skippedExplanations = 0
-    var header: BundleHeader? = null
     val hadithIds = if (allowBaseTables) HashSet<Int>() else null
-    val blocksEncoder = HadithBlocksCodec.Encoder()
 
-    try {
-        forEachEnvelope(stream, pipelineCapacity) { envelope ->
-        if (header == null) {
-            if (envelope.chunkCase != BundleEnvelope.ChunkCase.HEADER) {
-                throw BundleImportException(
-                    BundleErrorCode.CORRUPT_BUNDLE,
-                    "Stream ($label) did not begin with BundleHeader",
-                )
-            }
-
-            val parsedHeader = envelope.header
-            validateHeader(parsedHeader)
-            header = parsedHeader
-            onHeaderValidated(parsedHeader)
-            return@forEachEnvelope
+    suspend fun clearExplanationsLangIfNeeded() {
+        if (!clearedExplanationsLang && explanationsLangToClear != null && expDao != null) {
+            expDao.deleteTranslationData(explanationsLangToClear)
+            clearedExplanationsLang = true
         }
+    }
 
+    val metadata = streamWithHeader(
+        stream = stream,
+        label = label,
+        batchConfig = batchConfig,
+        pipelineCapacity = pipelineCapacity,
+        onHeaderValidated = onHeaderValidated,
+    ) { envelope, blocksEncoder ->
         when (envelope.chunkCase) {
             BundleEnvelope.ChunkCase.COLLECTIONS -> if (allowBaseTables) {
                 insertBatched(
@@ -581,10 +595,7 @@ private suspend fun HadithDatabase.importEnvelopeStream(
             }
 
             BundleEnvelope.ChunkCase.EXPLANATION_CATEGORY_TRANSLATIONS -> if (expDao != null) {
-                if (!clearedExplanationsLang && explanationsLangToClear != null) {
-                    expDao.deleteTranslationData(explanationsLangToClear)
-                    clearedExplanationsLang = true
-                }
+                clearExplanationsLangIfNeeded()
 
                 val rows = envelope.explanationCategoryTranslations.rowsList
 
@@ -617,10 +628,7 @@ private suspend fun HadithDatabase.importEnvelopeStream(
             }
 
             BundleEnvelope.ChunkCase.EXPLANATION_TRANSLATIONS -> if (expDao != null) {
-                if (!clearedExplanationsLang && explanationsLangToClear != null) {
-                    expDao.deleteTranslationData(explanationsLangToClear)
-                    clearedExplanationsLang = true
-                }
+                clearExplanationsLangIfNeeded()
 
                 val rows = envelope.explanationTranslations.rowsList
 
@@ -674,9 +682,6 @@ private suspend fun HadithDatabase.importEnvelopeStream(
                 Logger.d("BundleStreamImporter: skipping unknown chunk ($label)")
             }
         }
-        }
-    } finally {
-        blocksEncoder.close()
     }
 
     if (skippedExplanationCategories > 0 || skippedExplanations > 0) {
@@ -686,22 +691,7 @@ private suspend fun HadithDatabase.importEnvelopeStream(
         )
     }
 
-    val validHeader = header ?: throw BundleImportException(
-        BundleErrorCode.CORRUPT_BUNDLE,
-        "Empty bundle stream ($label)",
-    )
-
-    Logger.d(
-        "BundleStreamImporter: stream ($label) imported in ${System.currentTimeMillis() - startTime} ms " +
-            "(pipeline=$pipelineCapacity, batches=${batchConfig.wide}/${batchConfig.hadith}/${batchConfig.content})"
-    )
-
-    return BundleStreamMetadata(
-        schemaVersion = validHeader.schemaVersion,
-        contentVersion = validHeader.contentVersion,
-        blocksVersion = validHeader.blocksVersion,
-        sections = validHeader.sectionsMap,
-    )
+    return metadata
 }
 
 /**

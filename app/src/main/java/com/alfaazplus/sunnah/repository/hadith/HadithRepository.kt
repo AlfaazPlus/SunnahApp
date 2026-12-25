@@ -10,6 +10,7 @@ import com.alfaazplus.sunnah.db.entities.scholars.Scholar
 import com.alfaazplus.sunnah.db.entities.v2.ChapterEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionEntity
 import com.alfaazplus.sunnah.db.entities.v2.CollectionTranslationEntity
+import com.alfaazplus.sunnah.db.entities.v2.HadithBlocksCodec
 import com.alfaazplus.sunnah.db.entities.v2.HadithEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 import com.alfaazplus.sunnah.db.entities.v2.IdCodes
@@ -85,8 +86,8 @@ class HadithRepository(
     suspend fun getCollectionsByIds(collectionIds: List<Int>, langCode: String): List<CollectionWithTranslation> {
         if (collectionIds.isEmpty()) return emptyList()
 
-        return dao
-            .getCollectionsByIds(collectionIds)
+        return collectionIds
+            .chunkedQuery { chunk -> dao.getCollectionsByIds(chunk) }
             .withCollectionTranslations(langCode)
     }
 
@@ -145,8 +146,8 @@ class HadithRepository(
     suspend fun getHadithsByIds(ids: List<Int>, langCode: String): List<HadithWithContents> {
         if (ids.isEmpty()) return emptyList()
 
-        return dao
-            .getHadithsByIds(ids)
+        return ids
+            .chunkedQuery { chunk -> dao.getHadithsByIds(chunk) }
             .withContents(langCode)
     }
 
@@ -155,7 +156,8 @@ class HadithRepository(
 
         val orderedIds = urns.map { it.toInt() }.distinct()
         val hadithById = HashMap<Int, HadithEntity>(orderedIds.size)
-        for (chunk in orderedIds.chunked(SQLITE_BIND_LIMIT)) {
+
+        orderedIds.forEachIdChunk { chunk ->
             for (entity in dao.getHadithsByIds(chunk)) {
                 hadithById[entity.id] = entity
             }
@@ -170,11 +172,32 @@ class HadithRepository(
         val relatedIds = dao.getRelatedHadithIds(hadithId)
         if (relatedIds.isEmpty()) return emptyList()
 
-        val hadithsById = dao.getHadithsByIds(relatedIds)
+        val hadithsById = relatedIds
+            .chunkedQuery { chunk -> dao.getHadithsByIds(chunk) }
             .associateBy { it.id }
 
         return relatedIds.mapNotNull(hadithsById::get)
             .withContents(langCode)
+    }
+
+    suspend fun getHadithIdsWithNarrators(hadithIds: List<Int>): IntArray {
+        val ids = hadithIds.chunkedQuery { chunk ->
+            dao.getHadithIdsWithNarrators(chunk)
+        }
+
+        if (ids.isEmpty()) return IntArray(0)
+
+        return ids.toIntArray().also { it.sort() }
+    }
+
+    suspend fun getHadithIdsWithRelated(hadithIds: List<Int>): IntArray {
+        val ids = hadithIds.chunkedQuery { chunk ->
+            dao.getHadithIdsWithRelated(chunk)
+        }
+
+        if (ids.isEmpty()) return IntArray(0)
+
+        return ids.toIntArray().also { it.sort() }
     }
 
     suspend fun getHadithsForBookPage(
@@ -292,6 +315,17 @@ class HadithRepository(
         )
     }
 
+    suspend fun getPlainSearchTextByIds(
+        hadithIds: List<Int>,
+        langCode: String,
+    ): Map<Int, String> {
+        if (hadithIds.isEmpty()) return emptyMap()
+
+        return dao
+            .getHadithContents(hadithIds, listOf(IdCodes.langCode(langCode)))
+            .associate { it.hadithId to HadithBlocksCodec.decodePlainSearchText(it.blocksBlob) }
+    }
+
     suspend fun deleteTranslationData(lang: String) {
         importDao.deleteTranslationData(IdCodes.langCode(lang))
     }
@@ -348,8 +382,10 @@ class HadithRepository(
 
     suspend fun getQuickHadithSearchResults(
         query: String,
+        collectionIds: Set<Int>?,
         displayLangCode: String,
     ): List<HadithSearchQuickResult> {
+        val ids = collectionIds.orEmpty().toList()
         val parts = query.split(":")
 
         if (parts.size > 1) {
@@ -357,19 +393,37 @@ class HadithRepository(
             val hadithOrder = parseSearchNumber(parts[1]) ?: return emptyList()
             val offset = (hadithOrder.second - 1).coerceAtLeast(0)
 
-            return searchDao.searchQuickHadithByBookOrder(bookNumber.first, offset, IdCodes.langCode(displayLangCode))
+            return searchDao.searchQuickHadithByBookOrder(
+                bookNumber = bookNumber.first,
+                offset = offset,
+                collectionIds = ids,
+                collectionCount = ids.size,
+                displayLangId = IdCodes.langCode(displayLangCode),
+            )
         }
 
         val hadithNumber = parseSearchNumber(query)?.first ?: return emptyList()
-        return searchDao.searchQuickHadithsByHadithNumber(hadithNumber, IdCodes.langCode(displayLangCode))
+        return searchDao.searchQuickHadithsByHadithNumber(
+            hadithNumber = hadithNumber,
+            collectionIds = ids,
+            collectionCount = ids.size,
+            displayLangId = IdCodes.langCode(displayLangCode),
+        )
     }
 
     suspend fun getQuickBookSearchResults(
         query: String,
+        collectionIds: Set<Int>?,
         displayLangCode: String,
     ): List<BookSearchQuickResult> {
+        val ids = collectionIds.orEmpty().toList()
         val bookNumber = parseSearchNumber(query)?.first ?: return emptyList()
-        return searchDao.searchQuickBooks(bookNumber, IdCodes.langCode(displayLangCode))
+        return searchDao.searchQuickBooks(
+            bookNumber = bookNumber,
+            collectionIds = ids,
+            collectionCount = ids.size,
+            displayLangId = IdCodes.langCode(displayLangCode),
+        )
     }
 
     suspend fun getScholarInfo(scholarId: Int): Scholar? {
@@ -485,18 +539,28 @@ class HadithRepository(
         if (isEmpty()) return emptyList()
 
         val hadithIds = map { it.id }.distinct()
-        val contents = dao
-            .getHadithContents(
-                hadithIds = hadithIds,
-                langCodes = TranslationUtils.contentLangCodes(langCode).map(IdCodes::langCode),
-            )
+        val contentLangCodes = TranslationUtils.contentLangCodes(langCode).map(IdCodes::langCode)
+        val contentChunkSize = (SQLITE_BIND_LIMIT - contentLangCodes.size).coerceAtLeast(1)
+
+        val contents = hadithIds
+            .chunkedQuery(contentChunkSize) { chunk ->
+                dao.getHadithContents(
+                    hadithIds = chunk,
+                    langCodes = contentLangCodes,
+                )
+            }
             .groupBy { it.hadithId }
 
-        val grades = dao
-            .getHadithGrades(
-                hadithIds = hadithIds,
-                langCodes = TranslationUtils.gradeLangCodes(langCode).map(IdCodes::langCode),
-            )
+        val gradeLangCodes = TranslationUtils.gradeLangCodes(langCode).map(IdCodes::langCode)
+        val gradeChunkSize = (SQLITE_BIND_LIMIT - gradeLangCodes.size).coerceAtLeast(1)
+
+        val grades = hadithIds
+            .chunkedQuery(gradeChunkSize) { chunk ->
+                dao.getHadithGrades(
+                    hadithIds = chunk,
+                    langCodes = gradeLangCodes,
+                )
+            }
             .groupBy { it.hadithId }
 
         return map { hadith ->
@@ -528,6 +592,44 @@ class HadithRepository(
 }
 
 private const val SQLITE_BIND_LIMIT = 900
+
+private inline fun List<Int>.forEachIdChunk(
+    maxBindArgs: Int = SQLITE_BIND_LIMIT,
+    block: (List<Int>) -> Unit,
+) {
+    if (isEmpty()) return
+
+    if (size <= maxBindArgs) {
+        block(this)
+        return
+    }
+
+    var start = 0
+    while (start < size) {
+        val end = (start + maxBindArgs).coerceAtMost(size)
+        block(subList(start, end))
+        start = end
+    }
+}
+
+private inline fun <T> List<Int>.chunkedQuery(
+    maxBindArgs: Int = SQLITE_BIND_LIMIT,
+    query: (List<Int>) -> List<T>,
+): List<T> {
+    if (isEmpty()) return emptyList()
+
+    if (size <= maxBindArgs) {
+        return query(this)
+    }
+
+    val result = ArrayList<T>(size)
+
+    forEachIdChunk(maxBindArgs) { chunk ->
+        result.addAll(query(chunk))
+    }
+
+    return result
+}
 
 private fun parseSearchNumber(query: String): Pair<String, Int>? {
     val cleaned = query

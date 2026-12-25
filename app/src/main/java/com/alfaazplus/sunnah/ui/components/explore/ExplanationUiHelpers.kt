@@ -2,12 +2,12 @@ package com.alfaazplus.sunnah.ui.components.explore
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -162,27 +162,46 @@ fun ExplanationSummaryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     snippet: AnnotatedString? = null,
-    containerColor: Color = colorScheme.surfaceContainerLow,
+    highlightedTitle: AnnotatedString? = null,
+    containerColor: Color = colorScheme.surface,
+    fontRevision: Int = 0,
+    isSerif: Boolean = false,
 ) {
     val showFallbackBadge = item.lang != preferredLang
     val direction = layoutDirectionForLang(item.lang)
     val displayLocale = LocalAppLocale.current.platformLocale
-    val a11yDescription = buildString {
-        append(item.title)
-        if (item.gradeLabel.isNotBlank()) {
-            append(", ")
-            append(item.gradeLabel)
-        }
-        if (showFallbackBadge) {
-            append(", ")
-            append(resolveLanguageDisplayName(item.lang, displayLocale))
+    val baseTitleStyle = typography.titleSmall
+    val titleStyle = remember(item.lang, fontRevision, isSerif, baseTitleStyle) {
+        baseTitleStyle.forLanguage(
+            langCode = item.lang,
+            role = FontRole.TITLE,
+            isSerif = isSerif,
+        )
+    }
+
+    val baseBodyStyle = typography.bodyMedium
+    val bodyStyle = remember(item.lang, fontRevision, isSerif, baseBodyStyle) {
+        baseBodyStyle.forLanguage(
+            langCode = item.lang,
+            role = FontRole.BODY,
+            isSerif = isSerif,
+        )
+    }
+
+    val a11yDescription = remember(item.title, showFallbackBadge, item.lang, displayLocale) {
+        buildString {
+            append(item.title)
+
+            if (showFallbackBadge) {
+                append(", ")
+                append(resolveLanguageDisplayName(item.lang, displayLocale))
+            }
         }
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = a11yDescription
             },
@@ -190,9 +209,7 @@ fun ExplanationSummaryCard(
             containerColor = containerColor,
             contentColor = colorScheme.onSurface,
         ),
-        border = BorderStroke(
-            1.dp, colorScheme.outlineVariant.alpha(0.4f)
-        ),
+        border = CardDefaults.outlinedCardBorder(),
         onClick = onClick,
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
@@ -200,17 +217,30 @@ fun ExplanationSummaryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (item.gradeId.isNotBlank() || item.gradeLabel.isNotBlank()) {
-                        ExplanationGradePill(
-                            gradeId = item.gradeId,
-                            gradeLabel = item.gradeLabel,
+                    if (highlightedTitle != null) {
+                        Text(
+                            text = highlightedTitle,
+                            style = titleStyle,
+                            color = colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Text(
+                            text = item.title,
+                            style = titleStyle,
+                            color = colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
 
@@ -219,18 +249,10 @@ fun ExplanationSummaryCard(
                     }
                 }
 
-                Text(
-                    text = item.title,
-                    style = typography.titleSmall,
-                    color = colorScheme.onSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
                 if (!snippet.isNullOrEmpty()) {
                     Text(
                         text = snippet,
-                        style = typography.bodySmall,
+                        style = bodyStyle,
                         color = colorScheme.onSurfaceVariant,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
@@ -301,6 +323,7 @@ fun ExploreCategoryRow(
     isLargeFontScale: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
 ) {
     val showFallbackBadge = category.lang != preferredLang
     val direction = layoutDirectionForLang(category.lang)
@@ -345,7 +368,7 @@ fun ExploreCategoryRow(
                 .semantics(mergeDescendants = true) {
                     contentDescription = a11yDescription
                 }
-                .padding(vertical = 12.dp),
+                .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -413,6 +436,8 @@ fun CompactHadithRow(
     sizePercent: Int,
     isSerif: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
 ) {
     val fontRevision = LanguageFontRegistry.fontRevision
     val titleStyle = remember(
@@ -432,13 +457,11 @@ fun CompactHadithRow(
     }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
-            .padding(
-                horizontal = 14.dp, vertical = 10.dp
-            ),
+            .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -459,15 +482,6 @@ fun CompactHadithRow(
             tint = colorScheme.onSurfaceVariant.alpha(0.65f),
             modifier = Modifier.size(16.dp),
         )
-    }
-}
-
-fun parseExplanationBlocks(blocksJson: String): List<HadithBlock> {
-    if (blocksJson.isBlank()) return emptyList()
-    return try {
-        JsonHelper.json.decodeFromString<List<HadithBlock>>(blocksJson)
-    } catch (_: Exception) {
-        emptyList()
     }
 }
 
