@@ -38,14 +38,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -75,7 +73,7 @@ import com.alfaazplus.sunnah.ui.components.explore.ExplanationSummaryCard
 import com.alfaazplus.sunnah.ui.components.explore.ExploreCategoryRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreSectionLabel
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
-import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
+import com.alfaazplus.sunnah.ui.components.explore.appPrimaryTextAlign
 import com.alfaazplus.sunnah.ui.components.explore.resolveLanguageDisplayName
 import com.alfaazplus.sunnah.ui.components.search.SearchResultTab
 import com.alfaazplus.sunnah.ui.safeNavigate
@@ -500,11 +498,13 @@ private fun ContinueReadingRow(
     modifier: Modifier = Modifier,
 ) {
     val showFallbackBadge = item.lang != preferredLang
+    val primaryTextAlign = appPrimaryTextAlign()
     val baseTitleStyle = typography.bodyMedium
-    val titleStyle = remember(item.lang, fontRevision, baseTitleStyle) {
+    val titleStyle = remember(item.lang, fontRevision, baseTitleStyle, primaryTextAlign) {
         baseTitleStyle.forLanguage(
             langCode = item.lang,
             role = FontRole.BODY,
+            textAlign = primaryTextAlign,
         )
     }
 
@@ -550,57 +550,54 @@ private fun ContinueReadingRow(
         ),
         onClick = onClick,
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(item.lang)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_history),
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-
-                        Text(
-                            text = continueLabel,
-                            style = typography.labelMedium,
-                            color = colorScheme.primary,
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_history),
+                        contentDescription = null,
+                        tint = colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
 
                     Text(
-                        text = displayTitle,
-                        style = titleStyle,
-                        color = colorScheme.onSurface,
-                        maxLines = if (isLargeFontScale) Int.MAX_VALUE else 2,
-                        overflow = TextOverflow.Ellipsis,
+                        text = continueLabel,
+                        style = typography.labelMedium,
+                        color = colorScheme.primary,
                     )
                 }
 
-                if (showFallbackBadge) {
-                    LanguageBadgeChip(langCode = item.lang)
-                }
-
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = colorScheme.onSurfaceVariant.alpha(0.65f),
-                    modifier = Modifier.size(18.dp),
+                Text(
+                    text = displayTitle,
+                    style = titleStyle,
+                    color = colorScheme.onSurface,
+                    maxLines = if (isLargeFontScale) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+
+            if (showFallbackBadge) {
+                LanguageBadgeChip(langCode = item.lang)
+            }
+
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colorScheme.onSurfaceVariant.alpha(0.65f),
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

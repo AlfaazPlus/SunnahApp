@@ -57,6 +57,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.theme.alpha
+import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
+import com.alfaazplus.sunnah.ui.utils.app.normalizedLanguageCode
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -90,8 +93,18 @@ fun OnboardingScreen(
         pageCount = { pageCount },
     )
 
+    val appLangCode = LocalAppLocale.current.platformLocale.language.normalizedLanguageCode()
+    var translationManuallyPicked by rememberSaveable { mutableStateOf(false) }
     var selectedTranslation by rememberSaveable {
         mutableStateOf(TranslationUtils.DEFAULT_TRANSLATION.langCode)
+    }
+
+    LaunchedEffect(appLangCode, translationManuallyPicked) {
+        if (!translationManuallyPicked) {
+            val matching = TranslationUtils.getAvailableTranslations()
+                .firstOrNull { !it.isComingSoon && it.id.normalizedLanguageCode() == appLangCode }
+            selectedTranslation = matching?.id ?: TranslationUtils.DEFAULT_TRANSLATION.langCode
+        }
     }
 
     LaunchedEffect(pagerState) {
@@ -210,7 +223,10 @@ fun OnboardingScreen(
                         1 -> OnboardingThemePage()
                         2 -> OnboardingTranslationsPage(
                             selectedId = selectedTranslation,
-                            onSelected = { selectedTranslation = it },
+                            onSelected = {
+                                translationManuallyPicked = true
+                                selectedTranslation = it
+                            },
                         )
                     }
                 }
@@ -282,7 +298,13 @@ fun OnboardingScreen(
                     Button(
                         onClick = {
                             if (pagerState.currentPage == lastPage) {
-                                onComplete(selectedTranslation)
+                                val followAppLanguage = !translationManuallyPicked ||
+                                    selectedTranslation.normalizedLanguageCode() == appLangCode
+
+                                scope.launch {
+                                    ReaderPreferences.setFollowAppLanguage(followAppLanguage)
+                                    onComplete(selectedTranslation)
+                                }
                             } else {
                                 scope.launch {
                                     pagerState.animateScrollToPage(pagerState.currentPage + 1)

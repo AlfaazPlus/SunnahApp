@@ -440,4 +440,9 @@
         <item quantity="one">%1$d hadis</item>
         <item quantity="other">%1$d hadis</item>
     </plurals>
+    <string name="download">Unduh</string>
+    <string name="refresh">Segarkan</string>
+    <string name="same_as_app_language">Sama dengan bahasa aplikasi</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">Tersedia untuk diunduh</string>
 </resources>

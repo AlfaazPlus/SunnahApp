@@ -531,5 +531,11 @@
         <item quantity="other">%1$d احادیث</item>
     </plurals>
 
+    <string name="download">ڈاؤن لوڈ کریں</string>
+    <string name="refresh">ریفریش کریں</string>
+    <string name="same_as_app_language">ایپ کی زبان کے مطابق</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">ڈاؤن لوڈ کے لیے دستیاب</string>
+
     <!-- Notification channel labels -->
 </resources>

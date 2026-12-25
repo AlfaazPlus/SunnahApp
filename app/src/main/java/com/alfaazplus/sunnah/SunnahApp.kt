@@ -9,12 +9,19 @@ import com.alfaazplus.sunnah.api.DownloadSourceUtils
 import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
+import com.alfaazplus.sunnah.ui.utils.app.appLocaleFlow
 import com.alfaazplus.sunnah.ui.utils.app.refreshAppLocale
 import com.alfaazplus.sunnah.ui.utils.extended.ExceptionHandler
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferencesRepairer
 import com.alfaazplus.sunnah.ui.utils.shared_preference.DataStoreManager
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import javax.inject.Inject
@@ -34,6 +41,8 @@ class SunnahApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var fontPackManager: FontPackManager
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun attachBaseContext(base: Context) {
         beforeAttachBaseContext(base)
@@ -67,6 +76,15 @@ class SunnahApp : Application(), Configuration.Provider {
 
         runBlocking {
             readerPreferencesRepairer.repairIfNeeded()
+        }
+
+        appScope.launch {
+            appLocaleFlow
+                .map { it.platformLocale.language }
+                .distinctUntilChanged()
+                .collect { langCode ->
+                    readerPreferencesRepairer.syncWithAppLanguage(langCode)
+                }
         }
     }
 

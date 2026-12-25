@@ -50,8 +50,10 @@
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
     <string name="allow">Allow</string>
+    <string name="download">Download</string>
     <string name="downloading">Downloading…</string>
     <string name="downloaded">Downloaded</string>
+    <string name="refresh">Refresh</string>
     <string name="retry">Retry</string>
     <string name="download_failed">Download failed</string>
     <string name="download_error_network_title">Connection error</string>
@@ -288,6 +290,9 @@
     <string name="chapter">Chapter</string>
     <string name="workInProgress">Work in progress</string>
     <string name="selectTranslation">Select translation</string>
+    <string name="same_as_app_language">Same as app language</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">Available to download</string>
     <string name="info">Info</string>
     <string name="book_info">Book information</string>
     <string name="book_section_preamble">Preamble</string>

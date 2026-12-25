@@ -440,4 +440,9 @@
         <item quantity="one">%1$d hadis</item>
         <item quantity="other">%1$d hadis</item>
     </plurals>
+    <string name="download">İndir</string>
+    <string name="refresh">Yenile</string>
+    <string name="same_as_app_language">Uygulama diliyle aynı</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">İndirilebilir</string>
 </resources>

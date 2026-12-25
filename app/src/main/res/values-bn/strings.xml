@@ -519,5 +519,11 @@
         <item quantity="other">%1$dটি হাদিস</item>
     </plurals>
 
+    <string name="download">ডাউনলোড</string>
+    <string name="refresh">রিফ্রেশ</string>
+    <string name="same_as_app_language">অ্যাপের ভাষার মতোই</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">ডাউনলোডের জন্য উপলব্ধ</string>
+
     <!-- Notification channel labels -->
 </resources>

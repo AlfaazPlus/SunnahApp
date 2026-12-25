@@ -38,7 +38,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,7 +71,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -92,7 +89,7 @@ import com.alfaazplus.sunnah.ui.components.explore.ExplanationSummaryCard
 import com.alfaazplus.sunnah.ui.components.explore.ExploreCategoryRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreSectionLabel
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
-import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
+import com.alfaazplus.sunnah.ui.components.explore.appPrimaryTextAlign
 import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
@@ -102,6 +99,7 @@ import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
+import com.alfaazplus.sunnah.ui.utils.text.textDirectionForLang
 import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.viewModels.ExploreCategoryViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -189,7 +187,6 @@ fun ExploreCategoryScreen(
         state.preferredLang
     }
 
-    val headerDirection = layoutDirectionForLang(headerLang)
     val headerTitleFont = remember(headerLang, fontRevision) {
         LanguageFontRegistry.titleFont(headerLang)
     }
@@ -325,22 +322,25 @@ fun ExploreCategoryScreen(
                         exit = fadeOut(animationSpec = tween(120)),
                     ) {
                         val appBarBaseStyle = typography.titleMedium
+                        val primaryTextAlign = appPrimaryTextAlign()
+                        val headerTextDirection = remember(headerLang) { textDirectionForLang(headerLang) }
 
-                        CompositionLocalProvider(LocalLayoutDirection provides headerDirection) {
-                            Text(
-                                text = remember(headerTitle) { headerTitle.stripHtml() },
-                                style = if (headerTitleFont != null) {
-                                    appBarBaseStyle.copy(
-                                        fontFamily = headerTitleFont,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                } else {
-                                    appBarBaseStyle.copy(fontWeight = FontWeight.SemiBold)
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        Text(
+                            text = remember(headerTitle) { headerTitle.stripHtml() },
+                            style = (if (headerTitleFont != null) {
+                                appBarBaseStyle.copy(
+                                    fontFamily = headerTitleFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            } else {
+                                appBarBaseStyle.copy(fontWeight = FontWeight.SemiBold)
+                            }).copy(
+                                textDirection = headerTextDirection,
+                                textAlign = primaryTextAlign,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 },
                 containerColor = colorScheme.surface,
@@ -390,7 +390,6 @@ fun ExploreCategoryScreen(
                                     title = headerTitle,
                                     arabicTitle = arabicTitle,
                                     lang = headerLang,
-                                    direction = headerDirection,
                                     titleFont = headerTitleFont,
                                     arabicTitleFont = arabicTitleFont,
                                     showFallbackBadge = state.filterMode == ExploreFilterMode.CATEGORY && state.currentCategory != null && state.currentCategory?.lang != state.preferredLang,
@@ -609,7 +608,6 @@ private fun CategoryHeader(
     title: String,
     arabicTitle: String?,
     lang: String,
-    direction: LayoutDirection,
     titleFont: FontFamily?,
     arabicTitleFont: FontFamily?,
     showFallbackBadge: Boolean,
@@ -617,76 +615,82 @@ private fun CategoryHeader(
     onSelectCategory: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides direction) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
-                .padding(top = 4.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (ancestors.isNotEmpty()) {
-                BreadcrumbStrip(
-                    ancestors = ancestors,
-                    onSelectCategory = onSelectCategory,
-                )
-            }
+    val primaryTextAlign = appPrimaryTextAlign()
+    val headerTextDirection = remember(lang) { textDirectionForLang(lang) }
 
-            val baseTitleStyle = typography.displayMedium
-            val scheme = colorScheme
-            val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
-            val displayTitle = remember(title, richTextColors) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
+            .padding(top = 4.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (ancestors.isNotEmpty()) {
+            BreadcrumbStrip(
+                ancestors = ancestors,
+                onSelectCategory = onSelectCategory,
+            )
+        }
+
+        val baseTitleStyle = typography.displayMedium
+        val scheme = colorScheme
+        val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
+        val displayTitle = remember(title, richTextColors) {
+            buildHadithAnnotatedString(
+                text = title,
+                colors = richTextColors,
+            )
+        }
+
+        Text(
+            text = displayTitle,
+            style = (if (titleFont != null) {
+                baseTitleStyle.copy(
+                    fontFamily = titleFont,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            } else {
+                baseTitleStyle.copy(fontWeight = FontWeight.SemiBold)
+            }).copy(
+                textDirection = headerTextDirection,
+                textAlign = primaryTextAlign,
+            ),
+            color = colorScheme.onSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { heading() },
+        )
+
+        if (!arabicTitle.isNullOrBlank()) {
+            val baseArabicStyle = typography.titleMedium
+            val arabicStyle = (if (arabicTitleFont != null) {
+                baseArabicStyle.copy(fontFamily = arabicTitleFont)
+            } else {
+                baseArabicStyle
+            }).copy(
+                textDirection = TextDirection.Rtl,
+                textAlign = primaryTextAlign,
+            )
+            val displayArabicTitle = remember(arabicTitle, richTextColors) {
                 buildHadithAnnotatedString(
-                    text = title,
+                    text = arabicTitle,
                     colors = richTextColors,
                 )
             }
 
             Text(
-                text = displayTitle,
-                style = if (titleFont != null) {
-                    baseTitleStyle.copy(
-                        fontFamily = titleFont,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                } else {
-                    baseTitleStyle.copy(fontWeight = FontWeight.SemiBold)
-                },
-                color = colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
+                text = displayArabicTitle,
+                style = arabicStyle,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
             )
+        }
 
-            if (!arabicTitle.isNullOrBlank()) {
-                val baseArabicStyle = typography.titleMedium
-                val arabicStyle = (if (arabicTitleFont != null) {
-                    baseArabicStyle.copy(fontFamily = arabicTitleFont)
-                } else {
-                    baseArabicStyle
-                }).copy(
-                    textDirection = TextDirection.Rtl,
-                    textAlign = if (direction == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
-                )
-                val displayArabicTitle = remember(arabicTitle, richTextColors) {
-                    buildHadithAnnotatedString(
-                        text = arabicTitle,
-                        colors = richTextColors,
-                    )
-                }
-
-                Text(
-                    text = displayArabicTitle,
-                    style = arabicStyle,
-                    color = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            if (showFallbackBadge) {
-                LanguageBadgeChip(
-                    langCode = lang,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
+        if (showFallbackBadge) {
+            LanguageBadgeChip(
+                langCode = lang,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
     }
 }

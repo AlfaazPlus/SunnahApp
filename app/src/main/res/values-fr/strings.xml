@@ -519,5 +519,11 @@
         <item quantity="other">%1$d hadiths</item>
     </plurals>
 
+    <string name="download">Télécharger</string>
+    <string name="refresh">Actualiser</string>
+    <string name="same_as_app_language">Identique à la langue de l’application</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">Disponible au téléchargement</string>
+
     <!-- Notification channel labels -->
 </resources>

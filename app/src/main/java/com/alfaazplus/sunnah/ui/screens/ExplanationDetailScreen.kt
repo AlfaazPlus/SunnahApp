@@ -1,6 +1,5 @@
 package com.alfaazplus.sunnah.ui.screens
 
-import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -40,7 +39,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,8 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -66,6 +62,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -85,8 +82,8 @@ import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.formatExplanationShareText
+import com.alfaazplus.sunnah.ui.components.explore.appPrimaryTextAlign
 import com.alfaazplus.sunnah.ui.components.explore.gradeCategoryForId
-import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
 import com.alfaazplus.sunnah.ui.components.explore.resolveLanguageDisplayName
 import com.alfaazplus.sunnah.ui.components.explore.sharePlainText
 import com.alfaazplus.sunnah.ui.components.hadith.HadithQuickLinkChip
@@ -412,41 +409,15 @@ private fun ExplanationDetailPage(
     val lang = content.model.lang
     val hideTashkeel = ReaderPreferences.observeHideTashkeel()
     val stripArabicTashkeel = lang == "ar" && hideTashkeel
-    val direction = layoutDirectionForLang(lang)
     val context = LocalContext.current
-    val resources = LocalResources.current
+    val primaryTextAlign = appPrimaryTextAlign()
 
-    val localizedResources = remember(
-        lang, resources
-    ) {
-        if (lang == "ar") {
-            val config = Configuration(resources.configuration).apply {
-                setLocale(Locale.forLanguageTag("ar"))
-            }
-            context.createConfigurationContext(config).resources
-        } else {
-            null
-        }
-    }
-
-    val explanationLabel = localizedResources?.getString(R.string.explore_section_explanation) ?: stringResource(
-        R.string.explore_section_explanation
-    )
-    val benefitsLabel = localizedResources?.getString(R.string.explore_section_benefits) ?: stringResource(
-        R.string.explore_section_benefits
-    )
-    val relatedLabel = localizedResources?.getString(R.string.explore_section_related) ?: stringResource(
-        R.string.explore_section_related
-    )
-    val referencesLabel = localizedResources?.getString(R.string.explore_section_references) ?: stringResource(
-        R.string.explore_section_references
-    )
-    val previousLabel = localizedResources?.getString(R.string.previous) ?: stringResource(
-        R.string.previous
-    )
-    val nextLabel = localizedResources?.getString(R.string.next) ?: stringResource(
-        R.string.next
-    )
+    val explanationLabel = stringResource(R.string.explore_section_explanation)
+    val benefitsLabel = stringResource(R.string.explore_section_benefits)
+    val relatedLabel = stringResource(R.string.explore_section_related)
+    val referencesLabel = stringResource(R.string.explore_section_references)
+    val previousLabel = stringResource(R.string.previous)
+    val nextLabel = stringResource(R.string.next)
     // Reading fontRevision once here updates the page if a remote font pack finishes installing.
     val fontRevision = LanguageFontRegistry.fontRevision
     val headerTitleFont = remember(
@@ -539,117 +510,122 @@ private fun ExplanationDetailPage(
             ) ?: colorScheme.onSurfaceVariant
             val gradeText = content.model.gradeLabel
 
-            CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 20.dp,
-                            bottom = 10.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    SelectionContainer {
-                        val baseTitleSize = typography.titleLarge.fontSize
-                        val headerTitleStyle = remember(
-                            lang,
-                            baseTitleSize,
-                            headerTitleFont,
-                        ) {
-                            val base = textStyle(
-                                langCode = lang,
-                                fontSize = baseTitleSize,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 20.dp,
+                        bottom = 10.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                SelectionContainer {
+                    val baseTitleSize = typography.titleLarge.fontSize
+                    val headerTitleStyle = remember(
+                        lang,
+                        baseTitleSize,
+                        headerTitleFont,
+                        primaryTextAlign,
+                    ) {
+                        val base = textStyle(
+                            langCode = lang,
+                            fontSize = baseTitleSize,
+                            fontWeight = FontWeight.SemiBold,
+                        )
 
-                            if (headerTitleFont != null) base.copy(fontFamily = headerTitleFont) else base
-                        }
+                        (if (headerTitleFont != null) base.copy(fontFamily = headerTitleFont) else base)
+                            .copy(textAlign = primaryTextAlign)
+                    }
 
-                        val headerTitle = remember(
-                            content.model.title,
-                            stripArabicTashkeel,
-                            richTextColors,
-                            hadithActions,
-                        ) {
-                            buildHadithAnnotatedString(
-                                text = content.model.title,
-                                colors = richTextColors,
-                                actions = hadithActions,
-                                stripTashkeel = stripArabicTashkeel,
-                            )
-                        }
-
-                        Text(
-                            text = headerTitle,
-                            style = headerTitleStyle,
-                            color = colorScheme.onSurface,
-                            modifier = Modifier.semantics { heading() },
+                    val headerTitle = remember(
+                        content.model.title,
+                        stripArabicTashkeel,
+                        richTextColors,
+                        hadithActions,
+                    ) {
+                        buildHadithAnnotatedString(
+                            text = content.model.title,
+                            colors = richTextColors,
+                            actions = hadithActions,
+                            stripTashkeel = stripArabicTashkeel,
                         )
                     }
 
-                    val attribution = content.model.attribution
-                    if (attribution.isNotBlank() || gradeText.isNotBlank() || showFallbackBadge) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (attribution.isNotBlank() || gradeText.isNotBlank()) {
-                                val metaText = remember(
-                                    attribution,
-                                    gradeText,
-                                    gradeAccent,
-                                    scheme.onSurfaceVariant,
-                                ) {
-                                    buildAnnotatedString {
-                                        if (attribution.isNotBlank()) {
-                                            withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.75f))) {
-                                                append(attribution)
-                                            }
-                                        }
+                    Text(
+                        text = headerTitle,
+                        style = headerTitleStyle,
+                        color = colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { heading() },
+                    )
+                }
 
-                                        if (attribution.isNotBlank() && gradeText.isNotBlank()) {
-                                            withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.6f))) {
-                                                append(" • ")
-                                            }
+                val attribution = content.model.attribution
+                if (attribution.isNotBlank() || gradeText.isNotBlank() || showFallbackBadge) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (attribution.isNotBlank() || gradeText.isNotBlank()) {
+                            val metaText = remember(
+                                attribution,
+                                gradeText,
+                                gradeAccent,
+                                scheme.onSurfaceVariant,
+                            ) {
+                                buildAnnotatedString {
+                                    if (attribution.isNotBlank()) {
+                                        withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.75f))) {
+                                            append(attribution)
                                         }
+                                    }
 
-                                        if (gradeText.isNotBlank()) {
-                                            withStyle(SpanStyle(color = gradeAccent.alpha(0.9f))) {
-                                                append(gradeText)
-                                            }
+                                    if (attribution.isNotBlank() && gradeText.isNotBlank()) {
+                                        withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.6f))) {
+                                            append(" • ")
+                                        }
+                                    }
+
+                                    if (gradeText.isNotBlank()) {
+                                        withStyle(SpanStyle(color = gradeAccent.alpha(0.9f))) {
+                                            append(gradeText)
                                         }
                                     }
                                 }
-
-                                Text(
-                                    text = metaText,
-                                    style = typography.bodyMedium,
-                                )
                             }
 
-                            if (showFallbackBadge) {
-                                LanguageBadgeChip(langCode = lang)
-                            }
+                            Text(
+                                text = metaText,
+                                style = typography.bodyMedium.copy(
+                                    textDirection = bodyStyle.textDirection,
+                                    textAlign = primaryTextAlign,
+                                ),
+                            )
+                        }
+
+                        if (showFallbackBadge) {
+                            LanguageBadgeChip(langCode = lang)
                         }
                     }
+                }
 
-                    if (connectedHadiths.isNotEmpty()) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            connectedHadiths.forEach { item ->
-                                HadithQuickLinkChip(
-                                    numberingLabel = item.numberingLabel,
-                                    onClick = {
-                                        hadithActions.onQuickReferenceRequest(item.hadithId)
-                                    },
-                                )
-                            }
+                if (connectedHadiths.isNotEmpty()) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        connectedHadiths.forEach { item ->
+                            HadithQuickLinkChip(
+                                numberingLabel = item.numberingLabel,
+                                onClick = {
+                                    hadithActions.onQuickReferenceRequest(item.hadithId)
+                                },
+                            )
                         }
                     }
                 }
@@ -665,16 +641,14 @@ private fun ExplanationDetailPage(
                             .padding(horizontal = 16.dp),
                     ) {
                         if (hadithText.isNotEmpty()) {
-                            CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                                Text(
-                                    text = hadithText,
-                                    style = bodyStyle,
-                                    color = colorScheme.onSurface,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 28.dp),
-                                )
-                            }
+                            Text(
+                                text = hadithText,
+                                style = bodyStyle,
+                                color = colorScheme.onSurface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 28.dp),
+                            )
                         }
 
                         if (explanationText.isNotEmpty()) {
@@ -684,14 +658,12 @@ private fun ExplanationDetailPage(
                                 modifier = Modifier.padding(top = 28.dp, bottom = 16.dp),
                             )
 
-                            CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                                Text(
-                                    text = explanationText,
-                                    style = bodyStyle,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = colorScheme.onSurface,
-                                )
-                            }
+                            Text(
+                                text = explanationText,
+                                style = bodyStyle,
+                                modifier = Modifier.fillMaxWidth(),
+                                color = colorScheme.onSurface,
+                            )
                         }
 
                         if (hintsText.isNotEmpty()) {
@@ -705,52 +677,50 @@ private fun ExplanationDetailPage(
                             val badgeBorder = colorScheme.primary.alpha(0.20f)
                             val badgeShape = shapes.small
 
-                            CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    hintsText.forEachIndexed { index, hintText ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            verticalAlignment = Alignment.Top,
-                                        ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .padding(top = 2.dp)
-                                                    .defaultMinSize(
-                                                        minWidth = 26.dp,
-                                                        minHeight = 26.dp,
-                                                    )
-                                                    .background(
-                                                        color = badgeBackground,
-                                                        shape = badgeShape,
-                                                    )
-                                                    .border(
-                                                        width = 1.dp,
-                                                        color = badgeBorder,
-                                                        shape = badgeShape,
-                                                    )
-                                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                            ) {
-                                                Text(
-                                                    text = StringUtils.formatNumbering(
-                                                        "${index + 1}", lang
-                                                    ),
-                                                    style = hintNumberStyle,
-                                                    maxLines = 1,
-                                                    softWrap = false,
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                hintsText.forEachIndexed { index, hintText ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .padding(top = 2.dp)
+                                                .defaultMinSize(
+                                                    minWidth = 26.dp,
+                                                    minHeight = 26.dp,
                                                 )
-                                            }
-
+                                                .background(
+                                                    color = badgeBackground,
+                                                    shape = badgeShape,
+                                                )
+                                                .border(
+                                                    width = 1.dp,
+                                                    color = badgeBorder,
+                                                    shape = badgeShape,
+                                                )
+                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        ) {
                                             Text(
-                                                text = hintText,
-                                                style = bodyStyle,
-                                                color = colorScheme.onSurface,
-                                                modifier = Modifier.weight(1f),
+                                                text = StringUtils.formatNumbering(
+                                                    "${index + 1}", lang
+                                                ),
+                                                style = hintNumberStyle,
+                                                maxLines = 1,
+                                                softWrap = false,
                                             )
                                         }
+
+                                        Text(
+                                            text = hintText,
+                                            style = bodyStyle.copy(textAlign = primaryTextAlign),
+                                            color = colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                        )
                                     }
                                 }
                             }
@@ -913,31 +883,29 @@ private fun ReferencesAndSourceFooter(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(lang)) {
-                        Row(
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expanded = !expanded }
+                            .padding(
+                                horizontal = 16.dp, vertical = 12.dp
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = referencesLabel,
+                            style = typography.titleSmall,
+                            color = colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_down),
+                            contentDescription = null,
+                            tint = colorScheme.onSurfaceVariant,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { expanded = !expanded }
-                                .padding(
-                                    horizontal = 16.dp, vertical = 12.dp
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = referencesLabel,
-                                style = typography.titleSmall,
-                                color = colorScheme.onSurfaceVariant,
-                            )
-                            Icon(
-                                painter = painterResource(R.drawable.ic_chevron_down),
-                                contentDescription = null,
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .rotate(rotation),
-                            )
-                        }
+                                .size(18.dp)
+                                .rotate(rotation),
+                        )
                     }
 
                     AnimatedVisibility(
@@ -947,17 +915,17 @@ private fun ReferencesAndSourceFooter(
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
-                            CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang("ar")) {
-                                SelectionContainer {
-                                    Text(
-                                        text = referencesRaw,
-                                        style = typography.bodyMedium,
-                                        color = colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                                    )
-                                }
+                            SelectionContainer {
+                                Text(
+                                    text = referencesRaw,
+                                    style = typography.bodyMedium.copy(
+                                        textDirection = TextDirection.Rtl,
+                                    ),
+                                    color = colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                )
                             }
                         }
                     }
@@ -1003,34 +971,32 @@ private fun NavigationFooter(
     lang: String,
     onOpenAdjacent: (Int) -> Unit,
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(lang)) {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (previousId != null) {
-                AdjacentNavButton(
-                    label = previousLabel,
-                    iconRes = R.drawable.ic_chevron_left,
-                    iconFirst = true,
-                    onClick = { onOpenAdjacent(previousId) },
-                    modifier = Modifier.weight(1f),
-                )
-            } else {
-                Box(modifier = Modifier.weight(1f))
-            }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (previousId != null) {
+            AdjacentNavButton(
+                label = previousLabel,
+                iconRes = R.drawable.ic_chevron_left,
+                iconFirst = true,
+                onClick = { onOpenAdjacent(previousId) },
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Box(modifier = Modifier.weight(1f))
+        }
 
-            if (nextId != null) {
-                AdjacentNavButton(
-                    label = nextLabel,
-                    iconRes = R.drawable.ic_chevron_right,
-                    iconFirst = false,
-                    onClick = { onOpenAdjacent(nextId) },
-                    modifier = Modifier.weight(1f),
-                )
-            } else {
-                Box(modifier = Modifier.weight(1f))
-            }
+        if (nextId != null) {
+            AdjacentNavButton(
+                label = nextLabel,
+                iconRes = R.drawable.ic_chevron_right,
+                iconFirst = false,
+                onClick = { onOpenAdjacent(nextId) },
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Box(modifier = Modifier.weight(1f))
         }
     }
 }

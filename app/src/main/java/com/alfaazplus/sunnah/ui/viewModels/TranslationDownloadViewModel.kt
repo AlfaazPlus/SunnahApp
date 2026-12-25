@@ -9,6 +9,8 @@ import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateState
+import com.alfaazplus.sunnah.ui.utils.app.appPlatformLocale
+import com.alfaazplus.sunnah.ui.utils.app.normalizedLanguageCode
 import com.alfaazplus.sunnah.ui.utils.managers.ResourceDownloadStatus
 import com.alfaazplus.sunnah.ui.utils.managers.TranslationDownloadManager
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
@@ -46,6 +48,8 @@ data class TranslationDownloadError(
 data class TranslationDownloadUiState(
     val rows: List<TranslationUiModel> = emptyList(),
     val selectedTranslation: String? = null,
+    val followAppLanguage: Boolean = true,
+    val isRefreshing: Boolean = false,
     val downloadStates: Map<String, ResourceDownloadStatus> = emptyMap(),
     val downloadError: TranslationDownloadError? = null,
 )
@@ -75,6 +79,9 @@ class TranslationDownloadViewModel @Inject constructor(
 
         viewModelScope.launch {
             ResourceUpdateManager.updateState.collect { state ->
+                val isChecking = state == ResourceUpdateState.CHECKING
+                _uiState.update { it.copy(isRefreshing = isChecking) }
+
                 if (state == ResourceUpdateState.COMPLETED || state == ResourceUpdateState.IDLE) {
                     refreshRows()
                 }
@@ -88,6 +95,14 @@ class TranslationDownloadViewModel @Inject constructor(
                 .hadithTranslationFlow()
                 .collect { selected ->
                     _uiState.update { it.copy(selectedTranslation = selected) }
+                }
+        }
+
+        viewModelScope.launch {
+            ReaderPreferences
+                .followAppLanguageFlow()
+                .collect { follow ->
+                    _uiState.update { it.copy(followAppLanguage = follow) }
                 }
         }
     }
@@ -170,12 +185,30 @@ class TranslationDownloadViewModel @Inject constructor(
     }
 
 
+    fun refreshCatalog() {
+        ResourceUpdateManager.ensureUpdatesChecked(force = true)
+    }
+
     fun selectLanguage(id: String) {
         val selectedRow = _uiState.value.rows.firstOrNull { it.id == id } ?: return
         if (selectedRow.isComingSoon || !selectedRow.isDownloaded) return
 
         viewModelScope.launch {
+            ReaderPreferences.setFollowAppLanguage(false)
             ReaderPreferences.setHadithTranslation(id)
+        }
+    }
+
+    fun selectFollowAppLanguage() {
+        val appLang = appPlatformLocale().language.normalizedLanguageCode()
+        val matchingRow = _uiState.value.rows.firstOrNull {
+            it.id == appLang && it.isDownloaded && !it.isComingSoon
+        }
+        val resolved = matchingRow?.id ?: DEFAULT_TRANSLATION.langCode
+
+        viewModelScope.launch {
+            ReaderPreferences.setFollowAppLanguage(true)
+            ReaderPreferences.setHadithTranslation(resolved)
         }
     }
 

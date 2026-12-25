@@ -1,20 +1,35 @@
 package com.alfaazplus.sunnah.ui.screens.onboarding
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.alfaazplus.sunnah.ui.components.common.RadioItem
+import com.alfaazplus.sunnah.ui.components.settings.SettingsGroupCard
+import com.alfaazplus.sunnah.ui.components.settings.SettingsGroupDivider
+import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioButton
+import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioCard
 import com.alfaazplus.sunnah.ui.screens.settings.LanguageModel
 import com.alfaazplus.sunnah.ui.screens.settings.availableAppLocales
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
@@ -32,7 +47,7 @@ fun OnboardingLanguagePage() {
     val platformLocale = LocalAppLocale.current.platformLocale
     val availableLocales = availableAppLocales()
 
-    val languages = remember(platformLocale) {
+    val languages = remember(platformLocale, availableLocales) {
         availableLocales.map { (rawLanguageTag, nativeName) ->
             val locale = if (rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT) {
                 null
@@ -53,6 +68,17 @@ fun OnboardingLanguagePage() {
         }
     }
 
+    val (systemDefaultItem, otherLanguages) = remember(languages) {
+        val systemDefault = languages.firstOrNull {
+            it.rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT
+        }
+        val others = languages.filterNot {
+            it.rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT
+        }
+
+        systemDefault to others
+    }
+
     var committed by remember {
         mutableStateOf(SPAppConfigs.getLocale(context))
     }
@@ -70,25 +96,91 @@ fun OnboardingLanguagePage() {
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 8.dp,
-                end = 8.dp,
-                top = 8.dp,
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
                 bottom = 24.dp,
             ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(
-                languages,
-                key = { it.rawLanguageTag },
-            ) { model ->
-                RadioItem(
-                    titleStr = model.localizedName,
-                    subtitleStr = if (model.nativeName != model.localizedName) {
-                        model.nativeName
-                    } else {
-                        null
-                    },
-                    selected = model.rawLanguageTag == committed,
-                    onClick = { save(model.rawLanguageTag) },
+            if (systemDefaultItem != null) {
+                item(key = "system_default", contentType = "auto_card") {
+                    SettingsRadioCard(
+                        title = systemDefaultItem.localizedName,
+                        subtitle = null,
+                        selected = systemDefaultItem.rawLanguageTag == committed,
+                        onClick = { save(systemDefaultItem.rawLanguageTag) },
+                    )
+                }
+            }
+
+            if (otherLanguages.isNotEmpty()) {
+                item(key = "languages_group", contentType = "group_card") {
+                    SettingsGroupCard(
+                        modifier = if (systemDefaultItem != null) {
+                            Modifier.padding(top = 12.dp)
+                        } else {
+                            Modifier
+                        },
+                    ) {
+                        otherLanguages.forEachIndexed { index, model ->
+                            OnboardingLanguageItem(
+                                language = model,
+                                isSelected = model.rawLanguageTag == committed,
+                                onSelect = { save(model.rawLanguageTag) },
+                            )
+
+                            if (index < otherLanguages.lastIndex) {
+                                SettingsGroupDivider(startPadding = 52.dp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingLanguageItem(
+    language: LanguageModel,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SettingsRadioButton(
+            selected = isSelected,
+            onClick = onSelect,
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = language.localizedName,
+                style = typography.labelLarge,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (language.nativeName != language.localizedName) {
+                Text(
+                    text = language.nativeName,
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

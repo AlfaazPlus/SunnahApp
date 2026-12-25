@@ -520,5 +520,11 @@
         <item quantity="other">%1$d أحاديث</item>
     </plurals>
 
+    <string name="download">تنزيل</string>
+    <string name="refresh">تحديث</string>
+    <string name="same_as_app_language">نفس لغة التطبيق</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">متاح للتنزيل</string>
+
     <!-- Notification channel labels -->
 </resources>

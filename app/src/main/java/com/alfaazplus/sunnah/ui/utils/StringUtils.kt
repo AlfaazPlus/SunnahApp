@@ -1,5 +1,7 @@
 package com.alfaazplus.sunnah.ui.utils
 
+import java.util.Locale
+
 object StringUtils {
     const val DASH: String = "–"
     const val VERTICAL_BAR: String = "│"
@@ -156,30 +158,24 @@ object StringUtils {
         else -> c
     }
 
+    private val rtlLangCodes = setOf("ar", "fa", "ur", "ps", "sd", "ug", "dv", "he", "yi", "ku", "syr", "ckb")
+
     fun isRtlLanguage(langCode: String?): Boolean {
         if (langCode.isNullOrEmpty()) {
             return false
         }
 
-        val rtlLangCodes = arrayOf("ar", "fa", "ur", "ps", "sd", "ug", "dv", "he", "yi", "ku", "syr", "az-Arab", "ckb")
+        val normalized = langCode.trim()
 
-        val parts: Array<String?> = langCode
-            .split("[_-]".toRegex())
-            .dropLastWhile { it.isEmpty() }
-            .toTypedArray()
-
-        if (parts.isEmpty()) {
-            return false
+        if (normalized.equals("az-Arab", ignoreCase = true)) {
+            return true
         }
 
-        val code = parts[0]
+        val baseCode = normalized
+            .substringBefore('-')
+            .substringBefore('_')
+            .lowercase(Locale.ROOT)
 
-        for (rtlLang in rtlLangCodes) {
-            if (rtlLang.equals(code, ignoreCase = true)) {
-                return true
-            }
-        }
-
-        return false
+        return baseCode in rtlLangCodes
     }
 }

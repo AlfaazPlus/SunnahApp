@@ -47,6 +47,13 @@ data class AppLocale(
 
 fun String.normalizedLanguageTag(): String = replace("-r", "-")
 
+fun String.normalizedLanguageCode(): String = when (val code = lowercase(Locale.ROOT)) {
+    "in" -> "id"
+    "iw" -> "he"
+    "ji" -> "yi"
+    else -> code
+}
+
 private fun systemDisplayLocale(context: Context? = null): Locale {
     if (context != null) {
         val system = LocaleManagerCompat.getSystemLocales(context.applicationContext)

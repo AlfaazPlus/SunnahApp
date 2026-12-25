@@ -98,9 +98,20 @@ fun SettingsScreen(
 
             ListItemCategoryLabel(title = stringResource(R.string.reader_settings))
 
+            val translationLabel = TranslationUtils.resolveHadithTranslationLabel()
+            val translationSubtitle = if (ReaderPreferences.observeFollowAppLanguage()) {
+                stringResource(
+                    R.string.same_as_app_language_format,
+                    stringResource(R.string.same_as_app_language),
+                    translationLabel,
+                )
+            } else {
+                translationLabel
+            }
+
             SettingsItem(
                 title = R.string.selectTranslation,
-                subtitleStr = TranslationUtils.resolveHadithTranslationLabel(),
+                subtitleStr = translationSubtitle,
                 icon = R.drawable.ic_translations,
             ) { navController.navigate(Routes.SETTINGS_TRANSLATIONS) }
 

@@ -45,6 +45,7 @@ object ReaderPreferences {
     val KEY_IS_JUSTIFY_TEXT = PrefKey(booleanPreferencesKey("justify_text"), true)
     val KEY_HIDE_TASHKEEL = PrefKey(booleanPreferencesKey("hide_tashkeel"), false)
     val KEY_HADITH_TRANSLATION = PrefKey(stringPreferencesKey("hadith_translation"), DEFAULT_TRANSLATION.langCode)
+    val KEY_FOLLOW_APP_LANGUAGE = PrefKey(booleanPreferencesKey("follow_app_language"), true)
 
     @Composable
     fun resolveHadithTextOptionLabel(): Int {
@@ -201,5 +202,25 @@ object ReaderPreferences {
 
     fun hadithTranslationFlow(): Flow<String> {
         return DataStoreManager.flow(KEY_HADITH_TRANSLATION)
+    }
+
+    suspend fun isFollowAppLanguage(): Boolean {
+        return DataStoreManager.readFirst(KEY_FOLLOW_APP_LANGUAGE)
+    }
+
+    suspend fun setFollowAppLanguage(follow: Boolean) {
+        DataStoreManager.write(
+            KEY_FOLLOW_APP_LANGUAGE,
+            follow,
+        )
+    }
+
+    @Composable
+    fun observeFollowAppLanguage(): Boolean {
+        return DataStoreManager.observe(KEY_FOLLOW_APP_LANGUAGE)
+    }
+
+    fun followAppLanguageFlow(): Flow<Boolean> {
+        return DataStoreManager.flow(KEY_FOLLOW_APP_LANGUAGE)
     }
 }

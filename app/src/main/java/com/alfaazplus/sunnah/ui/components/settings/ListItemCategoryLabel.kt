@@ -14,7 +14,7 @@ fun ListItemCategoryLabel(
     Text(
         text = title,
         style = MaterialTheme.typography.labelMedium,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 10.dp),
+        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
         color = MaterialTheme.colorScheme.primary,
     )
 }

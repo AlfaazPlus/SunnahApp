@@ -1,6 +1,5 @@
 package com.alfaazplus.sunnah.ui.screens.settings
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,14 +8,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,16 +26,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.AppBar
-import com.alfaazplus.sunnah.ui.theme.alpha
+import com.alfaazplus.sunnah.ui.components.settings.SettingsGroupCard
+import com.alfaazplus.sunnah.ui.components.settings.SettingsGroupDivider
+import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioButton
+import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioCard
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.app.NumeralSystem
+import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.app.appLocaleForLanguageChange
+import com.alfaazplus.sunnah.ui.utils.app.normalizedLanguageCode
 import com.alfaazplus.sunnah.ui.utils.app.normalizedLanguageTag
 import com.alfaazplus.sunnah.ui.utils.app.setAppLocale
+import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import com.alfaazplus.sunnah.ui.utils.shared_preference.SPAppConfigs
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
 data class LanguageModel(
@@ -51,7 +55,18 @@ data class LanguageModel(
 
 @Composable
 fun availableAppLocales(): Set<Pair<String, String>> {
-    return setOf(
+    val context = LocalContext.current
+    val currentLocale = remember(context) { SPAppConfigs.getLocale(context) }
+    val updateState by ResourceUpdateManager.updateState.collectAsStateWithLifecycle()
+    val supportedTranslationIds = remember(updateState) {
+        TranslationUtils.getAvailableTranslations()
+            .asSequence()
+            .filter { !it.isComingSoon }
+            .map { it.id.normalizedLanguageCode() }
+            .toSet()
+    }
+
+    val allLocales = listOf(
         SPAppConfigs.LOCALE_DEFAULT to stringResource(R.string.system_default),
         "en" to "English",
         "ar" to "العربية",
@@ -61,6 +76,20 @@ fun availableAppLocales(): Set<Pair<String, String>> {
         "tr" to "Türkçe",
         "ur" to "اردو",
     )
+
+    return allLocales
+        .filter { (tag, _) ->
+            when (tag) {
+                SPAppConfigs.LOCALE_DEFAULT,
+                TranslationUtils.ENGLISH_LANG,
+                TranslationUtils.ARABIC_LANG,
+                currentLocale,
+                -> true
+
+                else -> tag.normalizedLanguageCode() in supportedTranslationIds
+            }
+        }
+        .toSet()
 }
 
 @Composable
@@ -69,8 +98,8 @@ fun SettingsLanguageScreen() {
     val platformLocale = LocalAppLocale.current.platformLocale
     val availableLocales = availableAppLocales()
 
-    val languages = remember(platformLocale) {
-        availableLocales.map { [rawLanguageTag, nativeName] ->
+    val languages = remember(platformLocale, availableLocales) {
+        availableLocales.map { (rawLanguageTag, nativeName) ->
             val locale = if (rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT) {
                 null
             } else {
@@ -90,7 +119,6 @@ fun SettingsLanguageScreen() {
         }
     }
 
-
     var committed by remember {
         mutableStateOf(
             SPAppConfigs.getLocale(context)
@@ -107,6 +135,7 @@ fun SettingsLanguageScreen() {
                 val query = searchQuery
                     .trim()
                     .lowercase()
+
                 languages.filter {
                     it.localizedName
                         .lowercase()
@@ -118,6 +147,17 @@ fun SettingsLanguageScreen() {
                 }
             }
         }
+    }
+
+    val (systemDefaultItem, otherLanguages) = remember(filteredLanguages) {
+        val systemDefault = filteredLanguages.firstOrNull {
+            it.rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT
+        }
+        val others = filteredLanguages.filterNot {
+            it.rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT
+        }
+
+        systemDefault to others
     }
 
     fun save(selectedTag: String) {
@@ -147,24 +187,44 @@ fun SettingsLanguageScreen() {
                 .fillMaxSize()
                 .padding(paddingValues),
             contentPadding = PaddingValues(
-                top = 16.dp, bottom = 96.dp
+                start = 16.dp,
+                end = 16.dp,
+                top = 16.dp,
+                bottom = 80.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (filteredLanguages.isNotEmpty()) {
-                items(
-                    filteredLanguages,
-                    key = { it.rawLanguageTag },
-                ) { model ->
-                    val isSelected = model.rawLanguageTag == selectedTag
-                    Column(Modifier.fillMaxWidth()) {
-                        LanguageItem(
-                            language = model,
-                            isSelected = isSelected,
-                            onSelect = {
-                                save(model.rawLanguageTag)
-                            },
-                        )
+            if (systemDefaultItem != null) {
+                item(key = "system_default", contentType = "auto_card") {
+                    SettingsRadioCard(
+                        title = systemDefaultItem.localizedName,
+                        subtitle = null,
+                        selected = systemDefaultItem.rawLanguageTag == selectedTag,
+                        onClick = { save(systemDefaultItem.rawLanguageTag) },
+                    )
+                }
+            }
+
+            if (otherLanguages.isNotEmpty()) {
+                item(key = "languages_group", contentType = "group_card") {
+                    SettingsGroupCard(
+                        modifier = if (systemDefaultItem != null) {
+                            Modifier.padding(top = 12.dp)
+                        } else {
+                            Modifier
+                        },
+                    ) {
+                        otherLanguages.forEachIndexed { index, model ->
+                            LanguageItem(
+                                language = model,
+                                isSelected = model.rawLanguageTag == selectedTag,
+                                onSelect = { save(model.rawLanguageTag) },
+                            )
+
+                            if (index < otherLanguages.lastIndex) {
+                                SettingsGroupDivider(startPadding = 52.dp)
+                            }
+                        }
                     }
                 }
             }
@@ -181,35 +241,39 @@ private fun LanguageItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(
-                onClick = onSelect
-            )
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        RadioButton(
-            selected = isSelected, onClick = onSelect, colors = RadioButtonDefaults.colors(
-                selectedColor = colorScheme.primary, unselectedColor = colorScheme.onSurfaceVariant.alpha(0.4f)
-            ), modifier = Modifier.size(20.dp)
+        SettingsRadioButton(
+            selected = isSelected,
+            onClick = onSelect,
         )
 
         Column(
-            modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = language.localizedName, style = typography.labelLarge, color = if (isSelected) colorScheme.primary else colorScheme.onSurface
+                text = language.localizedName,
+                style = typography.labelLarge,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
 
             if (language.nativeName != language.localizedName) {
                 Text(
                     text = language.nativeName,
-                    style = typography.bodyMedium,
-                    color = (if (isSelected) colorScheme.primary else colorScheme.onSurface).alpha(0.7f),
-                    fontWeight = FontWeight.Normal
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
     }
 }
-
