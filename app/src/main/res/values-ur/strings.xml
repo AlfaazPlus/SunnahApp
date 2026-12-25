@@ -21,6 +21,17 @@
     <string name="allow">اجازت دیں</string>
     <string name="downloading">ڈاؤن لوڈ ہو رہا ہے…</string>
     <string name="downloaded">ڈاؤن لوڈ مکمل</string>
+    <string name="retry">دوبارہ کوشش کریں</string>
+    <string name="download_failed">ڈاؤن لوڈ ناکام ہوگیا</string>
+    <string name="download_error_network_title">کنکشن میں خرابی</string>
+    <string name="download_error_network_desc">رابطہ نہیں ہوسکا۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="download_error_storage_title">اسٹوریج ناکافی ہے</string>
+    <string name="download_error_storage_desc">اپنے ڈیوائس میں کچھ جگہ خالی کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="download_error_incomplete_title">ڈاؤن لوڈ نامکمل</string>
+    <string name="download_error_incomplete_desc">ڈاؤن لوڈ درست طریقے سے مکمل نہیں ہوا۔ براہِ کرم دوبارہ کوشش کریں۔</string>
+    <string name="download_error_update_title">اپ ڈیٹ درکار ہے</string>
+    <string name="download_error_update_desc">اسے ڈاؤن لوڈ کرنے کے لیے براہِ کرم ایپ اپ ڈیٹ کریں۔</string>
+    <string name="download_error_unknown_desc">اس وقت ڈاؤن لوڈ ممکن نہیں ہے۔ براہِ کرم تھوڑی دیر بعد دوبارہ کوشش کریں۔</string>
     <string name="viewAll">سب دیکھیں</string>
 
     <string name="bookNumberTitle">کتاب %1$s: %2$s</string>
@@ -502,6 +513,7 @@
     <string name="explore_subcategories">ذیلی زمرے</string>
     <string name="explore_loading_more">مزید احادیث لوڈ ہو رہی ہیں</string>
     <string name="explore_section_explanation">تشریح</string>
+    <string name="commentary">حاشیہ</string>
     <string name="explore_section_benefits">اہم نکات</string>
     <string name="explore_section_related">متعلقہ</string>
     <string name="explore_section_references">حوالہ جات</string>

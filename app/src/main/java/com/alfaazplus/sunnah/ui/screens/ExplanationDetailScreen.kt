@@ -94,6 +94,7 @@ import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.accentColor
+import com.alfaazplus.sunnah.ui.components.settings.TextSizeSheet
 import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
@@ -144,6 +145,7 @@ private fun ExplanationDetailContent(
     val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
     val isSerif = ReaderPreferences.observeIsSerifFontStyle()
     val isJustify = ReaderPreferences.observeIsJustifyText()
+    var showTextSizeSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(explanationId) {
         viewModel.initArgs(explanationId)
@@ -202,6 +204,18 @@ private fun ExplanationDetailContent(
                                     contentDescription = shareLabel,
                                 )
                             }
+                        }
+                    }
+
+                    val textSizeLabel = stringResource(R.string.text_size_and_style)
+                    SimpleTooltip(text = textSizeLabel) {
+                        IconButton(
+                            onClick = { showTextSizeSheet = true },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_text_size),
+                                contentDescription = textSizeLabel,
+                            )
                         }
                     }
 
@@ -371,6 +385,10 @@ private fun ExplanationDetailContent(
                 }
             }
         }
+    }
+
+    TextSizeSheet(isOpen = showTextSizeSheet) {
+        showTextSizeSheet = false
     }
 }
 
@@ -550,12 +568,18 @@ private fun ExplanationDetailPage(
                             if (headerTitleFont != null) base.copy(fontFamily = headerTitleFont) else base
                         }
 
-                        val headerTitle = remember(content.model.title, stripArabicTashkeel) {
-                            if (stripArabicTashkeel) {
-                                StringUtils.stripArabicTashkeel(content.model.title)
-                            } else {
-                                content.model.title
-                            }
+                        val headerTitle = remember(
+                            content.model.title,
+                            stripArabicTashkeel,
+                            richTextColors,
+                            hadithActions,
+                        ) {
+                            buildHadithAnnotatedString(
+                                text = content.model.title,
+                                colors = richTextColors,
+                                actions = hadithActions,
+                                stripTashkeel = stripArabicTashkeel,
+                            )
                         }
 
                         Text(

@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.database.sqlite.SQLiteFullException
 import android.os.Build
 import android.os.storage.StorageManager
 import androidx.core.app.NotificationCompat
@@ -98,6 +99,17 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 workDataOf(
                     "error" to e.message,
                     "error_code" to e.code.key,
+                )
+            )
+        } catch (e: SQLiteFullException) {
+            Logger.saveError(
+                e,
+                "TranslationDownloadWorker"
+            )
+            Result.failure(
+                workDataOf(
+                    "error" to (e.message ?: "Not enough storage space"),
+                    "error_code" to BundleErrorCode.INSUFFICIENT_STORAGE.key,
                 )
             )
         } catch (e: IOException) {

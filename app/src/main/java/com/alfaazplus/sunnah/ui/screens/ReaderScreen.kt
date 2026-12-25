@@ -83,10 +83,6 @@ fun ReaderScreen(
         WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
     )
 
-    LaunchedEffect(bookId, hadithId) {
-        readerVm.onArguments(bookId, hadithId)
-    }
-
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {

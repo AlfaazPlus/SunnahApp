@@ -2,6 +2,7 @@ package com.alfaazplus.sunnah.db.dao
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Dao
+import androidx.room3.Ignore
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
@@ -11,6 +12,8 @@ import com.alfaazplus.sunnah.db.entities.explanations.ExplanationCategoryTransla
 import com.alfaazplus.sunnah.db.entities.explanations.ExplanationEntity
 import com.alfaazplus.sunnah.db.entities.explanations.ExplanationHadithLinkEntity
 import com.alfaazplus.sunnah.db.entities.explanations.ExplanationTranslationEntity
+import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
+import com.alfaazplus.sunnah.db.entities.v2.HadithBlocksCodec
 
 data class ExplanationSummaryRow(
     @ColumnInfo(name = "id")
@@ -65,6 +68,41 @@ data class ExplanationSearchSnippetRow(
     @ColumnInfo(name = "snippet_body")
     val snippetBody: String,
 )
+
+data class ExplanationHotdRow(
+    @ColumnInfo(name = "id")
+    val id: Int,
+    @ColumnInfo(name = "lang")
+    val lang: String,
+    @ColumnInfo(name = "grade_id")
+    val gradeId: String,
+    @ColumnInfo(name = "blocks")
+    val blocksBlob: ByteArray,
+) {
+    @get:Ignore
+    val blocks: List<HadithBlock> by lazy {
+        HadithBlocksCodec.decode(blocksBlob)
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is ExplanationHotdRow) return false
+
+        return id == other.id &&
+            lang == other.lang &&
+            gradeId == other.gradeId &&
+            blocksBlob.contentEquals(other.blocksBlob)
+    }
+
+    override fun hashCode(): Int {
+        var result = id
+        result = 31 * result + lang.hashCode()
+        result = 31 * result + gradeId.hashCode()
+        result = 31 * result + blocksBlob.contentHashCode()
+
+        return result
+    }
+}
 
 @Dao
 interface ExplanationsDao {
@@ -122,6 +160,42 @@ interface ExplanationsDao {
     suspend fun getExplanationIdByOffset(offset: Int): Int?
 
     @Query(
+        "SELECT COUNT(*) " +
+            "FROM explanation_translations t " +
+            "INNER JOIN explanations e ON e.id = t.explanation_id " +
+            "WHERE t.lang = :lang AND e.grade_id IN (:gradeIds)"
+    )
+    suspend fun countHotdCandidates(
+        lang: String,
+        gradeIds: List<String>,
+    ): Int
+
+    @Query(
+        "SELECT e.id, t.lang, e.grade_id, t.blocks " +
+            "FROM explanation_translations t " +
+            "INNER JOIN explanations e ON e.id = t.explanation_id " +
+            "WHERE t.lang = :lang AND e.grade_id IN (:gradeIds) " +
+            "LIMIT 1 OFFSET :offset"
+    )
+    suspend fun getHotdCandidateByOffset(
+        lang: String,
+        gradeIds: List<String>,
+        offset: Int,
+    ): ExplanationHotdRow?
+
+    @Query(
+        "SELECT e.id, t.lang, e.grade_id, t.blocks " +
+            "FROM explanation_translations t " +
+            "INNER JOIN explanations e ON e.id = t.explanation_id " +
+            "WHERE e.id = :explanationId AND t.lang = :lang " +
+            "LIMIT 1"
+    )
+    suspend fun getHotdByIdAndLang(
+        explanationId: Int,
+        lang: String,
+    ): ExplanationHotdRow?
+
+    @Query(
         "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
             "FROM explanations e " +
             "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
@@ -137,6 +211,23 @@ interface ExplanationsDao {
         preferredLang: String,
         fallbackLang: String,
     ): ExplanationSummaryRow?
+
+    @Query(
+        "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
+            "FROM explanations e " +
+            "INNER JOIN explanation_translations t ON t.explanation_id = e.id AND t.lang = (" +
+            "  SELECT t2.lang FROM explanation_translations t2 " +
+            "  WHERE t2.explanation_id = e.id AND t2.lang IN (:preferredLang, :fallbackLang, 'ar') " +
+            "  ORDER BY CASE t2.lang WHEN :preferredLang THEN 0 WHEN :fallbackLang THEN 1 ELSE 2 END " +
+            "  LIMIT 1" +
+            ") " +
+            "WHERE e.id IN (:explanationIds)"
+    )
+    suspend fun getSummariesByIdsWithFallback(
+        explanationIds: List<Int>,
+        preferredLang: String,
+        fallbackLang: String,
+    ): List<ExplanationSummaryRow>
 
     @Query(
         "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +
@@ -303,6 +394,9 @@ interface ExplanationsDao {
 
     @Query("SELECT * FROM explanation_hadith_links WHERE explanation_id = :explanationId ORDER BY hadith_id ASC")
     suspend fun getHadithLinksForExplanation(explanationId: Int): List<ExplanationHadithLinkEntity>
+
+    @Query("SELECT hadith_id FROM explanation_hadith_links WHERE explanation_id = :explanationId ORDER BY hadith_id ASC LIMIT 1")
+    suspend fun getFirstHadithLinkId(explanationId: Int): Int?
 
     @Query(
         "SELECT e.id, e.grade_id, t.title, t.lang, t.grade_label " +

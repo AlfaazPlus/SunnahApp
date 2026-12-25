@@ -126,10 +126,15 @@ fun TextStyle.forLanguage(
     } else {
         lineHeight
     }
-    val resolvedLetterSpacing = when {
-        textAlign == TextAlign.Justify && metrics.letterSpacingEm < 0f -> 0.sp
-        resolvedFontSize.isSpecified && metrics.letterSpacingEm != 0f -> (resolvedFontSize.value * metrics.letterSpacingEm).sp
-        else -> letterSpacing
+    val rawLetterSpacing = if (resolvedFontSize.isSpecified && metrics.letterSpacingEm != 0f) {
+        (resolvedFontSize.value * metrics.letterSpacingEm).sp
+    } else {
+        letterSpacing
+    }
+    val resolvedLetterSpacing = if (textAlign == TextAlign.Justify && rawLetterSpacing.isSpecified && rawLetterSpacing.value < 0f) {
+        0.sp
+    } else {
+        rawLetterSpacing
     }
 
     return copy(
@@ -190,6 +195,7 @@ private fun buildBaseTextStyle(
     val resolvedLetterSpacing = when {
         isJustify && metrics.letterSpacingEm < 0f -> 0.sp
         metrics.letterSpacingEm != 0f -> resolvedFontSize * metrics.letterSpacingEm
+        isJustify -> 0.sp
         else -> TextUnit.Unspecified
     }
 

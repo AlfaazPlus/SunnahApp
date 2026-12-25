@@ -52,6 +52,17 @@
     <string name="allow">Allow</string>
     <string name="downloading">Downloading…</string>
     <string name="downloaded">Downloaded</string>
+    <string name="retry">Retry</string>
+    <string name="download_failed">Download failed</string>
+    <string name="download_error_network_title">Connection error</string>
+    <string name="download_error_network_desc">Couldn\'t connect. Check your internet and try again.</string>
+    <string name="download_error_storage_title">Not enough storage</string>
+    <string name="download_error_storage_desc">Free up some space on your device and try again.</string>
+    <string name="download_error_incomplete_title">Download incomplete</string>
+    <string name="download_error_incomplete_desc">The download didn\'t finish properly. Please try again.</string>
+    <string name="download_error_update_title">Update required</string>
+    <string name="download_error_update_desc">Please update the app to download this.</string>
+    <string name="download_error_unknown_desc">Unable to download right now. Please try again in a moment.</string>
     <string name="viewAll">View all</string>
 
     <string name="bookNumberTitle">Book %1$s: %2$s</string>
@@ -445,6 +456,7 @@
     <string name="explore_subcategories">Subcategories</string>
     <string name="explore_loading_more">Loading more hadiths</string>
     <string name="explore_section_explanation">Explanation</string>
+    <string name="commentary">Commentary</string>
     <string name="explore_section_benefits">Key Takeaways</string>
     <string name="explore_section_related">Related</string>
     <string name="explore_section_references">References</string>

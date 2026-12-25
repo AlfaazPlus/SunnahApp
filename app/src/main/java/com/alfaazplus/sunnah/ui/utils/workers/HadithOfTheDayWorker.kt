@@ -6,21 +6,19 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.core.text.parseAsHtml
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
-import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
-import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.helpers.HadithHelper
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.activities.MainActivity
+import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
-import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils.CHANNEL_ID_HOTD
+import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
@@ -32,45 +30,36 @@ class HadithOfTheDayWorker @AssistedInject constructor(
     context: Context,
     @Assisted
     params: WorkerParameters,
-    private val repo: HadithRepository,
+    private val repo: ExplanationsRepository,
+    private val hadithRepo: HadithRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val hotd = HadithHelper.getHadithOfTheDay(repo) ?: return@withContext Result.failure()
-        val translationLangCode = ReaderPreferences.getHadithTranslation()
+        val hotd = HadithHelper.getHadithOfTheDay(
+            repo = repo,
+            hadithRepo = hadithRepo,
+        ) ?: return@withContext Result.failure()
 
-        sendNotification(hotd, translationLangCode)
+        sendNotification(hotd)
 
         return@withContext Result.success()
     }
 
-    private fun sendNotification(hotd: HadithOfTheDay, translationLangCode: String) {
+    private fun sendNotification(hotd: HadithOfTheDay) {
         val notificationId = 10
         val context = applicationContext
-        val langId = IdCodes.langCode(translationLangCode)
-        val blocks = hotd.hwc.contents.firstOrNull { it.lang == langId }?.blocks ?: return
+        val hadithText = hotd.mainHadithText().stripHtml()
+        if (hadithText.isBlank()) return
 
         val manager = ContextCompat.getSystemService(
-            context, NotificationManager::class.java
+            context,
+            NotificationManager::class.java,
         ) ?: return
-
-        val hadithText = buildString {
-            blocks.forEach {
-                if ((it.type == HadithBlockType.NARRATOR || it.type == HadithBlockType.MATN) && !it.text.isNullOrEmpty()) {
-                    appendLine(it.text.parseAsHtml())
-                }
-            }
-        }
-
-        val hadithReference = "${hotd.collectionName} : ${hotd.hwc.hadith.number}"
 
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(
                 Keys.NAV_DESTINATION,
-                Routes.READER.args(
-                    hotd.hwc.collectionId,
-                    hotd.hwc.hadithId,
-                ),
+                Routes.EXPLANATION_DETAIL.arg(hotd.explanationId),
             )
         }
 
@@ -81,7 +70,6 @@ class HadithOfTheDayWorker @AssistedInject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-
         val notification = NotificationCompat
             .Builder(applicationContext, CHANNEL_ID_HOTD)
             .setContentTitle(context.getString(R.string.hadith_of_the_day))
@@ -89,9 +77,13 @@ class HadithOfTheDayWorker @AssistedInject constructor(
             .setStyle(
                 NotificationCompat
                     .BigTextStyle()
-                    .bigText(hadithText)
+                    .bigText(hadithText),
             )
-            .setSubText(hadithReference)
+            .apply {
+                if (!hotd.referenceLabel.isNullOrBlank()) {
+                    setSubText(hotd.referenceLabel)
+                }
+            }
             .setSmallIcon(R.drawable.logo_icon)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

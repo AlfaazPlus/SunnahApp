@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import com.alfaazplus.sunnah.helpers.BundleErrorCode
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
@@ -36,10 +37,17 @@ data class TranslationUiModel(
 )
 
 
+data class TranslationDownloadError(
+    val translationId: String,
+    val errorCode: BundleErrorCode,
+)
+
+
 data class TranslationDownloadUiState(
     val rows: List<TranslationUiModel> = emptyList(),
     val selectedTranslation: String? = null,
     val downloadStates: Map<String, ResourceDownloadStatus> = emptyMap(),
+    val downloadError: TranslationDownloadError? = null,
 )
 
 
@@ -91,14 +99,27 @@ class TranslationDownloadViewModel @Inject constructor(
                 .collect { (id, status) ->
                     _uiState.update { state ->
                         val next = state.downloadStates.toMutableMap()
+                        var nextError = state.downloadError
+
                         when (status) {
                             is ResourceDownloadStatus.Completed,
                             is ResourceDownloadStatus.Cancelled,
                                 -> next.remove(id)
 
+                            is ResourceDownloadStatus.Failed -> {
+                                next[id] = status
+                                nextError = TranslationDownloadError(
+                                    translationId = id,
+                                    errorCode = status.errorCode,
+                                )
+                            }
+
                             else -> next[id] = status
                         }
-                        state.copy(downloadStates = next)
+                        state.copy(
+                            downloadStates = next,
+                            downloadError = nextError,
+                        )
                     }
 
                     if (status is ResourceDownloadStatus.Completed) {
@@ -166,8 +187,15 @@ class TranslationDownloadViewModel @Inject constructor(
         TranslationDownloadManager.startDownload(context, id)
 
         _uiState.update {
-            it.copy(downloadStates = it.downloadStates + (id to ResourceDownloadStatus.Started))
+            it.copy(
+                downloadStates = it.downloadStates + (id to ResourceDownloadStatus.Started),
+                downloadError = if (it.downloadError?.translationId == id) null else it.downloadError,
+            )
         }
+    }
+
+    fun dismissDownloadError() {
+        _uiState.update { it.copy(downloadError = null) }
     }
 
     fun cancelDownload(id: String) {

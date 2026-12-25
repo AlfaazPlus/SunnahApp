@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -82,6 +83,11 @@ fun NavController.safeNavigate(
     route: String,
     builder: NavOptionsBuilder.() -> Unit = {},
 ) {
+    val currentState = currentBackStackEntry?.lifecycle?.currentState
+    if (currentState != null && currentState != Lifecycle.State.RESUMED) {
+        return
+    }
+
     navigate(route) {
         launchSingleTop = true
         restoreState = true
@@ -109,9 +115,11 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
     val intentState = intentFlow.collectAsState(initial = null)
 
     LaunchedEffect(intentState.value) {
-        val startDestination = intentState.value?.getStringExtra(Keys.NAV_DESTINATION)
+        val intent = intentState.value ?: return@LaunchedEffect
+        val startDestination = intent.getStringExtra(Keys.NAV_DESTINATION)
 
         if (startDestination != null) {
+            intent.removeExtra(Keys.NAV_DESTINATION)
             navController.navigate(startDestination) {
                 launchSingleTop = true
                 restoreState = true

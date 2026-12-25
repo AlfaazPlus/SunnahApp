@@ -21,6 +21,17 @@
     <string name="allow">Autoriser</string>
     <string name="downloading">Téléchargement…</string>
     <string name="downloaded">Téléchargé</string>
+    <string name="retry">Réessayer</string>
+    <string name="download_failed">Échec du téléchargement</string>
+    <string name="download_error_network_title">Erreur de connexion</string>
+    <string name="download_error_network_desc">Connexion impossible. Vérifiez votre accès Internet et réessayez.</string>
+    <string name="download_error_storage_title">Espace insuffisant</string>
+    <string name="download_error_storage_desc">Libérez de l\'espace sur votre appareil et réessayez.</string>
+    <string name="download_error_incomplete_title">Téléchargement incomplet</string>
+    <string name="download_error_incomplete_desc">Le téléchargement ne s\'est pas terminé correctement. Veuillez réessayer.</string>
+    <string name="download_error_update_title">Mise à jour requise</string>
+    <string name="download_error_update_desc">Veuillez mettre à jour l\'application pour télécharger cet élément.</string>
+    <string name="download_error_unknown_desc">Impossible de télécharger pour le moment. Veuillez réessayer dans un instant.</string>
     <string name="viewAll">Tout voir</string>
 
     <string name="bookNumberTitle">Livre %1$s : %2$s</string>
@@ -490,6 +501,7 @@
     <string name="explore_subcategories">Sous-catégories</string>
     <string name="explore_loading_more">Chargement de plus de hadiths</string>
     <string name="explore_section_explanation">Explication</string>
+    <string name="commentary">Commentaire</string>
     <string name="explore_section_benefits">Points clés</string>
     <string name="explore_section_related">Associés</string>
     <string name="explore_section_references">Références</string>

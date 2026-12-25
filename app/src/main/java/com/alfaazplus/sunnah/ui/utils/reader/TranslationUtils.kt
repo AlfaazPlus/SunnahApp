@@ -49,13 +49,15 @@ object TranslationUtils {
     fun getAvailableTranslations(): List<TranslationCatalogItem> {
         val manifestPacks = ResourceUpdateManager.getTranslationPacks()
         if (manifestPacks.isEmpty()) {
-            return AVAILABLE_TRANSLATIONS.map {
-                TranslationCatalogItem(
-                    id = it.langCode,
-                    label = it.label,
-                    isComingSoon = it.isComingSoon,
-                )
-            }
+            return AVAILABLE_TRANSLATIONS
+                .map {
+                    TranslationCatalogItem(
+                        id = it.langCode,
+                        label = it.label,
+                        isComingSoon = it.isComingSoon,
+                    )
+                }
+                .sortedBy { it.isComingSoon }
         }
 
         val items = ArrayList<TranslationCatalogItem>(manifestPacks.size + 1)
@@ -82,6 +84,8 @@ object TranslationUtils {
                 )
             }
         }
+
+        items.sortBy { it.isComingSoon }
 
         return items
     }

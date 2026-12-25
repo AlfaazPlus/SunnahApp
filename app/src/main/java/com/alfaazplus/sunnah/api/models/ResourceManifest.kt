@@ -78,8 +78,6 @@ data class ManifestAssets(
  */
 @Serializable
 data class ResourceManifest(
-    @SerialName("manifest_version")
-    val manifestVersion: Int = 2,
     @SerialName("packs")
     val packs: List<ResourcePack> = emptyList(),
     @SerialName("assets")

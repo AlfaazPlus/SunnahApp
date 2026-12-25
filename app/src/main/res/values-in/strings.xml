@@ -22,6 +22,17 @@
     <string name="allow">Izinkan</string>
     <string name="downloading">Mengunduh…</string>
     <string name="downloaded">Terunduh</string>
+    <string name="retry">Coba lagi</string>
+    <string name="download_failed">Gagal mengunduh</string>
+    <string name="download_error_network_title">Gangguan koneksi</string>
+    <string name="download_error_network_desc">Tidak dapat terhubung. Periksa koneksi internet Anda lalu coba lagi.</string>
+    <string name="download_error_storage_title">Penyimpanan tidak cukup</string>
+    <string name="download_error_storage_desc">Kosongkan sedikit ruang di perangkat Anda lalu coba lagi.</string>
+    <string name="download_error_incomplete_title">Unduhan tidak lengkap</string>
+    <string name="download_error_incomplete_desc">Unduhan tidak selesai dengan benar. Silakan coba lagi.</string>
+    <string name="download_error_update_title">Pembaruan diperlukan</string>
+    <string name="download_error_update_desc">Harap perbarui aplikasi untuk mengunduh ini.</string>
+    <string name="download_error_unknown_desc">Tidak dapat mengunduh saat ini. Silakan coba lagi beberapa saat lagi.</string>
     <string name="viewAll">Lihat semua</string>
 
     <string name="bookNumberTitle">Kitab %1$s: %2$s</string>
@@ -412,6 +423,7 @@
     <string name="explore_subcategories">Subkategori</string>
     <string name="explore_loading_more">Memuat lebih banyak hadis</string>
     <string name="explore_section_explanation">Penjelasan</string>
+    <string name="commentary">Syarah</string>
     <string name="explore_section_benefits">Poin Penting</string>
     <string name="explore_section_related">Terkait</string>
     <string name="explore_section_references">Referensi</string>

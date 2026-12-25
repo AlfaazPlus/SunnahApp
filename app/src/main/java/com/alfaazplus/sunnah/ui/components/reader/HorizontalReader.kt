@@ -10,8 +10,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -24,18 +24,6 @@ import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 
-fun resolveReaderItemIndex(items: List<ReaderLayoutItem>, hadithId: Int?): Int? {
-    if (hadithId == null) {
-        return 0
-    }
-
-    return items
-        .indexOfFirst {
-            it is ReaderLayoutItem.HadithUI && it.hadithId == hadithId
-        }
-        .takeIf { it >= 0 }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HorizontalReader(
@@ -45,10 +33,19 @@ fun HorizontalReader(
 ) {
     val scaffoldController = LocalReaderScaffoldController.current
     val readerItems = preparedData.items
+    val scrollRequest by readerVm.scrollRequest.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState(
-        initialPage = resolveReaderItemIndex(readerItems, readerVm.activeHadithId.value) ?: 0,
+        initialPage = resolveInitialReaderIndex(readerVm, readerItems),
         pageCount = { readerItems.size },
+    )
+
+    ReaderPrependAnchorEffect(
+        preparedData = preparedData,
+        scrollRequest = scrollRequest,
+        onShift = { shift ->
+            pagerState.scrollToPage(pagerState.currentPage + shift)
+        },
     )
 
     DisposableEffect(pagerState) {
@@ -61,32 +58,31 @@ fun HorizontalReader(
         }
     }
 
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { readerVm.updateLastKnownHadith(it) }
+    }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }
             .distinctUntilChanged()
-            .collect {
-                readerVm.updateLastKnownHadith(it)
-                readerVm.loadMoreItemsIfNeeded(it)
+            .collect { page ->
+                readerVm.loadPreviousItemsIfNeeded(page)
+                readerVm.loadMoreItemsIfNeeded(page)
             }
     }
 
-    val navigateToHadith by readerVm.navigateToHadith.collectAsStateWithLifecycle()
-
-    LaunchedEffect(navigateToHadith, readerItems) {
-        val hadithId = navigateToHadith ?: return@LaunchedEffect
-
-        val idx = readerItems.indexOfFirst { item ->
-            item is ReaderLayoutItem.HadithUI && item.hadithId == hadithId
-        }
-
-        if (idx >= 0) {
-            pagerState.scrollToPage(idx)
-            readerVm.consumeHadithNavigation()
-        } else if (!preparedData.isComplete) {
-            readerVm.loadPageContainingHadithIfNeeded(hadithId)
-        }
-    }
+    ReaderScrollRequestEffect(
+        readerVm = readerVm,
+        preparedData = preparedData,
+        scrollRequest = scrollRequest,
+        onScrollToIndex = { idx ->
+            if (pagerState.currentPage != idx) {
+                pagerState.scrollToPage(idx)
+            }
+        },
+    )
 
     val context = LocalContext.current
     val beyondViewportPageCount = remember(context) {

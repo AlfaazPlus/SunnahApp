@@ -32,23 +32,35 @@ fun VerticalReader(
     topContentPadding: Dp,
 ) {
     val coroutineScope = rememberCoroutineScope()
-
     val readerItems = preparedData.items
-
-    val navigateToHadith by readerVm.navigateToHadith.collectAsStateWithLifecycle()
+    val scrollRequest by readerVm.scrollRequest.collectAsStateWithLifecycle()
 
     val initialIndex = remember {
-        resolveReaderItemIndex(readerItems, readerVm.activeHadithId.value) ?: 0
+        resolveInitialReaderIndex(readerVm, readerItems)
     }
 
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = initialIndex,
     )
 
+    ReaderPrependAnchorEffect(
+        preparedData = preparedData,
+        scrollRequest = scrollRequest,
+        onShift = { shift ->
+            listState.scrollToItem(
+                listState.firstVisibleItemIndex + shift,
+                listState.firstVisibleItemScrollOffset,
+            )
+        },
+    )
+
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .distinctUntilChanged()
-            .collect { readerVm.updateLastKnownHadith(it) }
+            .collect { firstVisible ->
+                readerVm.updateLastKnownHadith(firstVisible)
+                readerVm.loadPreviousItemsIfNeeded(firstVisible)
+            }
     }
 
     LaunchedEffect(listState) {
@@ -57,26 +69,16 @@ fun VerticalReader(
             .collect { readerVm.loadMoreItemsIfNeeded(it) }
     }
 
-    LaunchedEffect(readerItems) {
-        if (readerItems.isNotEmpty()) {
-            readerVm.updateLastKnownHadith(listState.firstVisibleItemIndex)
-        }
-    }
-
-    LaunchedEffect(navigateToHadith, readerItems) {
-        val hadithId = navigateToHadith ?: return@LaunchedEffect
-
-        val idx = readerItems.indexOfFirst { item ->
-            item is ReaderLayoutItem.HadithUI && item.hadithId == hadithId
-        }
-
-        if (idx >= 0) {
-            listState.scrollToItem(idx)
-            readerVm.consumeHadithNavigation()
-        } else if (!preparedData.isComplete) {
-            readerVm.loadPageContainingHadithIfNeeded(hadithId)
-        }
-    }
+    ReaderScrollRequestEffect(
+        readerVm = readerVm,
+        preparedData = preparedData,
+        scrollRequest = scrollRequest,
+        onScrollToIndex = { idx ->
+            if (listState.firstVisibleItemIndex != idx || listState.firstVisibleItemScrollOffset != 0) {
+                listState.scrollToItem(idx)
+            }
+        },
+    )
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -99,12 +101,17 @@ fun VerticalReader(
         }
 
         if (preparedData.isComplete) {
-            item {
+            item(key = "reader-footer", contentType = "footer") {
                 VerticalReaderFooter(
                     readerVm,
                     onTopClick = {
-                        coroutineScope.launch {
-                            listState.scrollToItem(0)
+                        val firstHadithId = readerVm.hadithNavigationItems.value.firstOrNull()?.hadithId
+                        if (preparedData.hasPreviousPage && firstHadithId != null) {
+                            readerVm.requestHadithNavigation(firstHadithId)
+                        } else {
+                            coroutineScope.launch {
+                                listState.scrollToItem(0)
+                            }
                         }
                     },
                 )

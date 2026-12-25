@@ -21,6 +21,17 @@
     <string name="allow">অনুমতি দিন</string>
     <string name="downloading">ডাউনলোড হচ্ছে…</string>
     <string name="downloaded">ডাউনলোড হয়েছে</string>
+    <string name="retry">আবার চেষ্টা করুন</string>
+    <string name="download_failed">ডাউনলোড ব্যর্থ হয়েছে</string>
+    <string name="download_error_network_title">সংযোগ ত্রুটি</string>
+    <string name="download_error_network_desc">সংযোগ করা যায়নি। আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="download_error_storage_title">পর্যাপ্ত স্টোরেজ নেই</string>
+    <string name="download_error_storage_desc">আপনার ডিভাইসে কিছুটা জায়গা খালি করে আবার চেষ্টা করুন।</string>
+    <string name="download_error_incomplete_title">ডাউনলোড অসম্পূর্ণ</string>
+    <string name="download_error_incomplete_desc">ডাউনলোডটি সঠিকভাবে শেষ হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।</string>
+    <string name="download_error_update_title">আপডেট প্রয়োজন</string>
+    <string name="download_error_update_desc">এটি ডাউনলোড করতে অনুগ্রহ করে অ্যাপটি আপডেট করুন।</string>
+    <string name="download_error_unknown_desc">এই মুহূর্তে ডাউনলোড করা যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
     <string name="viewAll">সব দেখুন</string>
 
     <string name="bookNumberTitle">কিতাব %1$s: %2$s</string>
@@ -490,6 +501,7 @@
     <string name="explore_subcategories">উপবিভাগসমূহ</string>
     <string name="explore_loading_more">আরও হাদিস লোড হচ্ছে</string>
     <string name="explore_section_explanation">ব্যাখ্যা</string>
+    <string name="commentary">টীকা</string>
     <string name="explore_section_benefits">মূল শিক্ষা</string>
     <string name="explore_section_related">সম্পর্কিত</string>
     <string name="explore_section_references">সূত্রসমূহ</string>

@@ -46,19 +46,29 @@ private val SPEAKER_BASE_WEIGHT = FontWeight.SemiBold
 fun buildHadithAnnotatedString(
     text: String,
     colors: HadithRichTextColors,
-    actions: HadithActions,
+    actions: HadithActions? = null,
     stripTashkeel: Boolean = false,
-): AnnotatedString = buildHadithAnnotatedString(
-    parts = parseHadithText(text),
-    colors = colors,
-    actions = actions,
-    stripTashkeel = stripTashkeel,
-)
+): AnnotatedString {
+    if (text.isEmpty()) return EMPTY_ANNOTATED_STRING
+
+    // Fast path: plain text skips intermediate part list allocation completely.
+    if (text.indexOf('\u0000') == -1 && text.indexOf('<') == -1 && text.indexOf('&') == -1) {
+        val plain = if (stripTashkeel) StringUtils.stripArabicTashkeel(text) else text
+        return AnnotatedString(plain)
+    }
+
+    return buildHadithAnnotatedString(
+        parts = parseHadithText(text),
+        colors = colors,
+        actions = actions,
+        stripTashkeel = stripTashkeel,
+    )
+}
 
 fun buildHadithAnnotatedString(
     parts: List<HadithRichTextPart>,
     colors: HadithRichTextColors,
-    actions: HadithActions,
+    actions: HadithActions? = null,
     stripTashkeel: Boolean = false,
 ): AnnotatedString {
     if (parts.isEmpty()) return EMPTY_ANNOTATED_STRING
@@ -89,22 +99,36 @@ fun buildHadithAnnotatedString(
             when (part) {
                 is HadithRichTextPart.Plain -> appendPlainPart(part, colors, stripTashkeel)
 
-                is HadithRichTextPart.HadithRef -> appendClickablePart(
-                    tag = "ref:${part.id}",
-                    text = maybeStrip(part.text),
-                    styles = ensureLinkStyles(),
-                    onClick = { part.id.toIntOrNull()?.let(actions.onQuickReferenceRequest) },
-                )
+                is HadithRichTextPart.HadithRef -> {
+                    val refText = maybeStrip(part.text)
+                    if (actions != null) {
+                        appendClickablePart(
+                            tag = "ref:${part.id}",
+                            text = refText,
+                            styles = ensureLinkStyles(),
+                            onClick = { part.id.toIntOrNull()?.let(actions.onQuickReferenceRequest) },
+                        )
+                    } else {
+                        append(refText)
+                    }
+                }
 
-                is HadithRichTextPart.QuranRef -> appendClickablePart(
-                    tag = "qref:${part.chapter}:${part.verses}",
-                    text = maybeStrip(part.text),
-                    styles = ensureLinkStyles(),
-                    onClick = {
-                        QuranReference.parse(part.chapter, part.verses)
-                            ?.let(actions.onQuranReferenceRequest)
-                    },
-                )
+                is HadithRichTextPart.QuranRef -> {
+                    val refText = maybeStrip(part.text)
+                    if (actions != null) {
+                        appendClickablePart(
+                            tag = "qref:${part.chapter}:${part.verses}",
+                            text = refText,
+                            styles = ensureLinkStyles(),
+                            onClick = {
+                                QuranReference.parse(part.chapter, part.verses)
+                                    ?.let(actions.onQuranReferenceRequest)
+                            },
+                        )
+                    } else {
+                        append(refText)
+                    }
+                }
             }
         }
     }

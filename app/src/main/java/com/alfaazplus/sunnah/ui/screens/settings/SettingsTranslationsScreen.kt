@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.helpers.BundleErrorCode
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.rememberWavyStroke
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
@@ -109,6 +110,78 @@ fun SettingsTranslationsScreen(
     ) {
         Text(deleteDialogData?.title ?: "")
     }
+
+    val downloadError = uiState.downloadError
+    if (downloadError != null) {
+        val (titleRes, messageRes, canRetry) = when (downloadError.errorCode) {
+            BundleErrorCode.NETWORK_ERROR -> Triple(
+                R.string.download_error_network_title,
+                R.string.download_error_network_desc,
+                true,
+            )
+
+            BundleErrorCode.INSUFFICIENT_STORAGE -> Triple(
+                R.string.download_error_storage_title,
+                R.string.download_error_storage_desc,
+                false,
+            )
+
+            BundleErrorCode.APP_UPDATE_REQUIRED,
+            BundleErrorCode.UNSUPPORTED_FORMAT,
+            BundleErrorCode.UNSUPPORTED_SCHEMA,
+                -> Triple(
+                R.string.download_error_update_title,
+                R.string.download_error_update_desc,
+                false,
+            )
+
+            BundleErrorCode.CHECKSUM_MISMATCH,
+            BundleErrorCode.CORRUPT_BUNDLE,
+                -> Triple(
+                R.string.download_error_incomplete_title,
+                R.string.download_error_incomplete_desc,
+                true,
+            )
+
+            BundleErrorCode.UNKNOWN -> Triple(
+                R.string.download_failed,
+                R.string.download_error_unknown_desc,
+                true,
+            )
+        }
+
+        val actions = if (canRetry) {
+            listOf(
+                AlertDialogAction(
+                    text = stringResource(R.string.close),
+                ),
+                AlertDialogAction(
+                    text = stringResource(R.string.retry),
+                    style = AlertDialogActionStyle.Primary,
+                    onClick = { downloadVm.startDownload(downloadError.translationId) },
+                ),
+            )
+        } else {
+            listOf(
+                AlertDialogAction(
+                    text = stringResource(R.string.close),
+                    style = AlertDialogActionStyle.Primary,
+                ),
+            )
+        }
+
+        AlertDialog(
+            isOpen = true,
+            onClose = downloadVm::dismissDownloadError,
+            title = stringResource(titleRes),
+            actions = actions,
+        ) {
+            Text(
+                text = stringResource(messageRes),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
 }
 
 @Composable
@@ -179,6 +252,7 @@ private fun ItemRow(
                     )
 
                     downloadStatus is ResourceDownloadStatus.Started -> stringResource(R.string.downloading)
+                    downloadStatus is ResourceDownloadStatus.Failed -> stringResource(R.string.download_failed)
                     row.requiresAppUpdate -> stringResource(R.string.updateApp)
                     row.hasUpdate -> stringResource(R.string.updateAvailable)
                     row.hasMissingFonts -> stringResource(R.string.download_fonts_pending)

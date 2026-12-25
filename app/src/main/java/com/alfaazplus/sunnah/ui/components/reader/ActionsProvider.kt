@@ -15,6 +15,10 @@ import com.alfaazplus.sunnah.ui.components.NoQuranAppAlert
 import com.alfaazplus.sunnah.ui.components.library.AddToCollectionSheet
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerData
 import com.alfaazplus.sunnah.ui.components.library.BookmarkViewerSheet
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithCommentaryData
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithCommentarySheet
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithExplanationsRequest
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithExplanationsSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithGradeInfoSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithReferenceSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.NarratorsChainSheet
@@ -37,6 +41,8 @@ data class HadithActions(
     val onQuranReferenceRequest: (QuranReference) -> Unit,
     val showGradeInfo: (gradeText: HadithGradeText) -> Unit,
     val showNarratorsChain: (hadithId: Int) -> Unit,
+    val showCommentary: (data: HadithCommentaryData) -> Unit,
+    val showExplanations: (request: HadithExplanationsRequest) -> Unit,
 )
 
 val LocalHadithActions = staticCompositionLocalOf<HadithActions> {
@@ -54,6 +60,9 @@ fun ActionsProvider(
     var activeHadithMenuId by rememberSaveable { mutableStateOf<Int?>(null) }
     var activeGradeInfo by remember { mutableStateOf<HadithGradeText?>(null) }
     var activeNarratorsChainHadithId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var activeCommentary by remember { mutableStateOf<HadithCommentaryData?>(null) }
+    var activeExplanationsHadithId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var activeExplanationsRef by rememberSaveable { mutableStateOf<String?>(null) }
     var activeQuickReference by remember { mutableStateOf<QuickReferenceData?>(null) }
     var addToCollectionRequest by remember { mutableStateOf<Int?>(null) }
     var bookmarkViewerData by remember { mutableStateOf<BookmarkViewerData?>(null) }
@@ -94,6 +103,13 @@ fun ActionsProvider(
             showNarratorsChain = {
                 activeNarratorsChainHadithId = it
             },
+            showCommentary = {
+                activeCommentary = it
+            },
+            showExplanations = {
+                activeExplanationsHadithId = it.hadithId
+                activeExplanationsRef = it.referenceLabel
+            },
         )
     ) {
         content()
@@ -110,6 +126,22 @@ fun ActionsProvider(
 
         NarratorsChainSheet(activeNarratorsChainHadithId) {
             activeNarratorsChainHadithId = null
+        }
+
+        HadithCommentarySheet(activeCommentary) {
+            activeCommentary = null
+        }
+
+        HadithExplanationsSheet(
+            request = activeExplanationsHadithId?.let { id ->
+                HadithExplanationsRequest(
+                    hadithId = id,
+                    referenceLabel = activeExplanationsRef,
+                )
+            },
+        ) {
+            activeExplanationsHadithId = null
+            activeExplanationsRef = null
         }
 
         HadithMenu(

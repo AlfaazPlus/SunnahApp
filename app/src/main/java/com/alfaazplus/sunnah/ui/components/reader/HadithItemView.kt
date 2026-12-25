@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithCommentaryData
+import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithExplanationsRequest
 import com.alfaazplus.sunnah.ui.models.HadithChapterUi
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.safeNavigate
@@ -100,6 +102,96 @@ fun HadithItemView(
             hadithUi,
             actionBarMode
         )
+
+        if (hadithUi.hasCommentary || hadithUi.explanationCount > 0) {
+            val actions = LocalHadithActions.current
+            val navController = LocalNavHostController.current
+            val linkColor = colorScheme.onSurfaceVariant.alpha(0.72f)
+            val linkStyle = MaterialTheme.typography.labelMedium
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (hadithUi.hasCommentary) {
+                    Row(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .clickable {
+                                actions.showCommentary(
+                                    HadithCommentaryData(
+                                        hwc = hadithUi.hwc,
+                                        referenceLabel = hadithUi.visibleNumbering,
+                                    ),
+                                )
+                            }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.commentary),
+                            style = linkStyle,
+                            color = linkColor,
+                        )
+
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = linkColor.alpha(0.75f),
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
+
+                if (hadithUi.hasCommentary && hadithUi.explanationCount > 0) {
+                    Text(
+                        text = "·",
+                        style = linkStyle,
+                        color = linkColor.alpha(0.6f),
+                    )
+                }
+
+                if (hadithUi.explanationCount > 0) {
+                    Row(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .clickable {
+                                val primaryId = hadithUi.primaryExplanationId
+                                if (hadithUi.explanationCount == 1 && primaryId != null) {
+                                    navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(primaryId))
+                                } else {
+                                    actions.showExplanations(
+                                        HadithExplanationsRequest(
+                                            hadithId = hadithUi.hadithId,
+                                            referenceLabel = hadithUi.visibleNumbering.text,
+                                        ),
+                                    )
+                                }
+                            }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.explore_section_explanation),
+                            style = linkStyle,
+                            color = linkColor,
+                        )
+
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = linkColor.alpha(0.75f),
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
+            }
+        }
 
         val fadeColor = LocalReader.current.containerColor
 

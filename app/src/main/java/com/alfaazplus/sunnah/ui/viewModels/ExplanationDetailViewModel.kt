@@ -120,7 +120,7 @@ class ExplanationDetailViewModel @Inject constructor(
                 preferredLang = preferredLang,
             )
 
-            AppPreferences.setLastExplanationId(explanationId)
+            AppPreferences.addLastExplanationId(explanationId)
 
             val hadithSourcesDeferred = async(Dispatchers.IO) {
                 val [hadithsById, collectionsById, ids] = loadConnectedHadithSources(

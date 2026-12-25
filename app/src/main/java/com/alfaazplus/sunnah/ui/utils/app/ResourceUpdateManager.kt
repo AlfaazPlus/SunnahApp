@@ -90,7 +90,7 @@ object ResourceUpdateManager {
             val remoteManifest = RetrofitInstance.github.getResourceManifest()
             val localManifest = getLocalManifest()
 
-            val manifestChanged = force || localManifest == null || isManifestUpdateAvailable(
+            val manifestChanged = force || localManifest == null || isManifestContentChanged(
                 localManifest,
                 remoteManifest
             )
@@ -119,15 +119,14 @@ object ResourceUpdateManager {
         }
     }
 
-    private fun isManifestUpdateAvailable(
+    private fun isManifestContentChanged(
         local: ResourceManifest,
         remote: ResourceManifest,
     ): Boolean {
-        if (remote.manifestVersion != local.manifestVersion) return true
         if (remote.assets != local.assets) return true
         if (remote.packs.size != local.packs.size) return true
 
-        // Compare the full pack definition so changes to url, minAppVersion, sha256, or sections persist locally.
+        // Compare the full pack definition so any remote change persists locally without relying on manifest_version.
         val localById = local.packs.associateBy { it.id }
         return remote.packs.any { remotePack ->
             val localPack = localById[remotePack.id] ?: return@any true

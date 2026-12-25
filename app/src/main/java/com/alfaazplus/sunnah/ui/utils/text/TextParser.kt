@@ -196,8 +196,9 @@ private class HadithBlockTagHandler : HtmlTagHandler {
     private var qrefChapter: String? = null
     private var qrefVerses: String? = null
 
-    private var semanticStart = -1
-    private var semanticFlag = 0
+    private var semanticStarts: IntArray? = null
+    private var semanticFlags: IntArray? = null
+    private var semanticDepth = 0
 
     override fun handleTag(
         opening: Boolean,
@@ -246,12 +247,32 @@ private class HadithBlockTagHandler : HtmlTagHandler {
 
     private fun handleSemantic(opening: Boolean, output: Editable, flag: Int): Boolean {
         if (opening) {
-            semanticStart = output.length
-            semanticFlag = flag
-        } else if (semanticStart >= 0 && semanticFlag == flag) {
-            setSpanIfNonEmpty(output, SemanticSpan(flag), semanticStart)
-            semanticStart = -1
-            semanticFlag = 0
+            var starts = semanticStarts
+            var flags = semanticFlags
+            if (starts == null || flags == null) {
+                starts = IntArray(4)
+                flags = IntArray(4)
+                semanticStarts = starts
+                semanticFlags = flags
+            } else if (semanticDepth == starts.size) {
+                starts = starts.copyOf(semanticDepth * 2)
+                flags = flags.copyOf(semanticDepth * 2)
+                semanticStarts = starts
+                semanticFlags = flags
+            }
+            starts[semanticDepth] = output.length
+            flags[semanticDepth] = flag
+            semanticDepth++
+        } else {
+            val starts = semanticStarts ?: return true
+            val flags = semanticFlags ?: return true
+            for (i in semanticDepth - 1 downTo 0) {
+                if (flags[i] == flag) {
+                    setSpanIfNonEmpty(output, SemanticSpan(flag), starts[i])
+                    semanticDepth = i
+                    break
+                }
+            }
         }
         return true
     }

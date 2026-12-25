@@ -100,6 +100,9 @@ import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
+import com.alfaazplus.sunnah.ui.utils.text.stripHtml
+import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.viewModels.ExploreCategoryViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -325,7 +328,7 @@ fun ExploreCategoryScreen(
 
                         CompositionLocalProvider(LocalLayoutDirection provides headerDirection) {
                             Text(
-                                text = headerTitle,
+                                text = remember(headerTitle) { headerTitle.stripHtml() },
                                 style = if (headerTitleFont != null) {
                                     appBarBaseStyle.copy(
                                         fontFamily = headerTitleFont,
@@ -630,9 +633,17 @@ private fun CategoryHeader(
             }
 
             val baseTitleStyle = typography.displayMedium
+            val scheme = colorScheme
+            val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
+            val displayTitle = remember(title, richTextColors) {
+                buildHadithAnnotatedString(
+                    text = title,
+                    colors = richTextColors,
+                )
+            }
 
             Text(
-                text = title,
+                text = displayTitle,
                 style = if (titleFont != null) {
                     baseTitleStyle.copy(
                         fontFamily = titleFont,
@@ -655,9 +666,15 @@ private fun CategoryHeader(
                     textDirection = TextDirection.Rtl,
                     textAlign = if (direction == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
                 )
+                val displayArabicTitle = remember(arabicTitle, richTextColors) {
+                    buildHadithAnnotatedString(
+                        text = arabicTitle,
+                        colors = richTextColors,
+                    )
+                }
 
                 Text(
-                    text = arabicTitle,
+                    text = displayArabicTitle,
                     style = arabicStyle,
                     color = colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
@@ -697,7 +714,7 @@ private fun BreadcrumbStrip(
                 }
 
                 withLink(link) {
-                    append(crumb.title)
+                    append(crumb.title.stripHtml())
                 }
 
                 // Keep chevron attached to the preceding word so it never orphans on a new line.

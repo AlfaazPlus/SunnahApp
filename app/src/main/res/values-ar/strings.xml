@@ -21,6 +21,17 @@
     <string name="allow">السماح</string>
     <string name="downloading">جارٍ التنزيل…</string>
     <string name="downloaded">تم التنزيل</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="download_failed">فشل التنزيل</string>
+    <string name="download_error_network_title">خطأ في الاتصال</string>
+    <string name="download_error_network_desc">تعذّر الاتصال. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="download_error_storage_title">المساحة غير كافية</string>
+    <string name="download_error_storage_desc">حرّر بعض المساحة على جهازك وحاول مرة أخرى.</string>
+    <string name="download_error_incomplete_title">التنزيل غير مكتمل</string>
+    <string name="download_error_incomplete_desc">لم يكتمل التنزيل بشكل صحيح. يرجى المحاولة مرة أخرى.</string>
+    <string name="download_error_update_title">التحديث مطلوب</string>
+    <string name="download_error_update_desc">يرجى تحديث التطبيق لتنزيل هذا المحتوى.</string>
+    <string name="download_error_unknown_desc">تعذّر التنزيل حاليًا. يرجى المحاولة مرة أخرى بعد قليل.</string>
     <string name="viewAll">عرض الكل</string>
 
     <string name="bookNumberTitle">كتاب %1$s: %2$s</string>
@@ -491,6 +502,7 @@
     <string name="explore_subcategories">التصنيفات الفرعية</string>
     <string name="explore_loading_more">جارٍ تحميل المزيد من الأحاديث</string>
     <string name="explore_section_explanation">الشرح</string>
+    <string name="commentary">التعليق</string>
     <string name="explore_section_benefits">الفوائد</string>
     <string name="explore_section_related">ذات صلة</string>
     <string name="explore_section_references">المراجع</string>

@@ -84,7 +84,7 @@ object LanguageFontRegistry {
             lineHeight = 1.45f,
             opticalScale = 1.0f,
             includeFontPadding = false,
-            letterSpacing = -0.01f,
+            letterSpacing = 0.0f,
         ),
         factory = {
             FontFamily(

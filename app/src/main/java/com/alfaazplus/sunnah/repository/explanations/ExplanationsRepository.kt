@@ -1,12 +1,17 @@
 package com.alfaazplus.sunnah.repository.explanations
 
+import com.alfaazplus.sunnah.db.dao.ExplanationHotdRow
 import com.alfaazplus.sunnah.db.dao.ExplanationSearchSourceRow
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.db.dao.ExplanationsDao
 import com.alfaazplus.sunnah.db.entities.explanations.ExplanationHadithLinkEntity
 import com.alfaazplus.sunnah.db.entities.explanations.ExplanationTranslationEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlock
+import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
+import com.alfaazplus.sunnah.ui.models.HadithOfTheDayHolder
+import com.alfaazplus.sunnah.ui.utils.text.stripHtml
+import kotlin.random.Random
 
 data class ExplanationCategoryModel(
     val id: Int,
@@ -99,6 +104,20 @@ class ExplanationsRepository(
         return dao.getSummaryById(explanationId, preferredLang, fallbackLang)
     }
 
+    suspend fun getRecentSummariesByIds(
+        explanationIds: List<Int>,
+        preferredLang: String,
+        fallbackLang: String = "en",
+    ): List<ExplanationSummaryRow> {
+        if (explanationIds.isEmpty()) return emptyList()
+
+        val byId = dao
+            .getSummariesByIdsWithFallback(explanationIds, preferredLang, fallbackLang)
+            .associateBy { it.id }
+
+        return explanationIds.mapNotNull { byId[it] }
+    }
+
     suspend fun getSummariesForCategoryPaged(
         categoryId: Int,
         preferredLang: String,
@@ -173,6 +192,10 @@ class ExplanationsRepository(
         if (hadithIds.isEmpty()) return emptyList()
 
         return dao.getHadithLinksMatching(hadithIds = hadithIds)
+    }
+
+    suspend fun getFirstHadithLinkId(explanationId: Int): Int? {
+        return dao.getFirstHadithLinkId(explanationId)
     }
 
     suspend fun getSummariesForHadith(
@@ -307,11 +330,115 @@ class ExplanationsRepository(
             .associate { it.explanationId to it.snippetBody }
     }
 
+    suspend fun getHotdByIdAndLang(
+        explanationId: Int,
+        lang: String,
+    ): ExplanationHotdRow? {
+        return dao.getHotdByIdAndLang(explanationId, lang)
+    }
+
+    suspend fun pickOptimalHotdCandidate(
+        lang: String,
+        excludeIds: IntArray = HadithOfTheDayHolder.EMPTY_INT_ARRAY,
+        minChars: Int = HOTD_MIN_CHARS,
+        maxChars: Int = HOTD_MAX_CHARS,
+        maxAttempts: Int = HOTD_MAX_ATTEMPTS,
+    ): ExplanationHotdRow? {
+        val total = dao.countHotdCandidates(lang, HASAN_AND_ABOVE_GRADE_IDS)
+        if (total <= 0) return null
+
+        val attempts = minOf(total, maxAttempts)
+        val linearScan = total <= maxAttempts
+        val startOffset = if (linearScan) Random.nextInt(total) else 0
+        val visited = if (linearScan) HadithOfTheDayHolder.EMPTY_INT_ARRAY else IntArray(attempts)
+        var visitedCount = 0
+
+        var bestFresh: ExplanationHotdRow? = null
+        var bestFreshDistance = Int.MAX_VALUE
+        var bestAny: ExplanationHotdRow? = null
+        var bestAnyDistance = Int.MAX_VALUE
+
+        for (i in 0 until attempts) {
+            val offset = if (linearScan) {
+                (startOffset + i) % total
+            } else {
+                var candidateOffset = Random.nextInt(total)
+                var retries = 0
+
+                while (retries < 4 && HadithOfTheDayHolder.containsInt(visited, visitedCount, candidateOffset)) {
+                    candidateOffset = (candidateOffset + 1) % total
+                    retries++
+                }
+
+                if (HadithOfTheDayHolder.containsInt(visited, visitedCount, candidateOffset)) {
+                    continue
+                }
+
+                visited[visitedCount++] = candidateOffset
+                candidateOffset
+            }
+
+            val candidate = dao.getHotdCandidateByOffset(lang, HASAN_AND_ABOVE_GRADE_IDS, offset) ?: continue
+            val len = measureMainHadithLengthSafe(candidate)
+
+            if (len <= 0) continue
+
+            val isExcluded = excludeIds.isNotEmpty() && HadithOfTheDayHolder.containsInt(excludeIds, value = candidate.id)
+            if (!isExcluded && len in minChars..maxChars) {
+                return candidate
+            }
+
+            val distance = when {
+                len < minChars -> minChars - len
+                len > maxChars -> len - maxChars
+                else -> 0
+            }
+
+            if (!isExcluded && distance < bestFreshDistance) {
+                bestFreshDistance = distance
+                bestFresh = candidate
+            }
+
+            if (distance < bestAnyDistance) {
+                bestAnyDistance = distance
+                bestAny = candidate
+            }
+        }
+
+        return bestFresh ?: bestAny
+    }
+
+    fun measureMainHadithLengthSafe(row: ExplanationHotdRow): Int {
+        val blocks = runCatching { row.blocks }.getOrNull() ?: return 0
+        var total = 0
+
+        for (block in blocks) {
+            if (block.type == HadithBlockType.MATN ||
+                block.type == HadithBlockType.NARRATOR ||
+                block.type == HadithBlockType.TRANSLATION
+            ) {
+                val text = block.text ?: continue
+                total += text.stripHtml().length
+            }
+        }
+
+        return total
+    }
+
     suspend fun deleteTranslationData(lang: String) {
         dao.deleteTranslationData(lang)
     }
 
     companion object {
+        private const val HOTD_MIN_CHARS = 60
+        private const val HOTD_MAX_CHARS = 280
+        private const val HOTD_MAX_ATTEMPTS = 24
+
+        private val HASAN_AND_ABOVE_GRADE_IDS: List<String> = buildList {
+            addAll(HadithGradeCategory.SAHIH.gradeIds)
+            addAll(HadithGradeCategory.HASAN.gradeIds)
+        }
+
         fun sourceUrl(id: Int, displayedLang: String): String =
             "https://hadeethenc.com/$displayedLang/browse/hadith/$id"
 

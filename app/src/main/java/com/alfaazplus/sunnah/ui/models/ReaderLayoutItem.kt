@@ -25,6 +25,9 @@ sealed class ReaderLayoutItem {
         // based on user preferences
         val parsedArabicText: AnnotatedString?,
         val parsedTranslationText: AnnotatedString?,
+        val hasCommentary: Boolean = false,
+        val explanationCount: Int = 0,
+        val primaryExplanationId: Int? = null,
         val hasNarratorsChain: Boolean,
         val hasRelatedHadiths: Boolean,
         val visibleNumbering: AnnotatedString,

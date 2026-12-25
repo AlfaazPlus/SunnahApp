@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -85,7 +86,10 @@ import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
+import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
 import com.alfaazplus.sunnah.ui.utils.text.forLanguage
+import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.viewModels.ExplanationsViewModel
 
 @Composable
@@ -240,21 +244,17 @@ fun ExploreScreen(
                             )
                         }
 
-                        state.recentExplanation?.let { recent ->
+                        if (state.recentExplanations.isNotEmpty()) {
                             item(key = "recent", contentType = "recent") {
-                                ContinueReadingRow(
-                                    item = recent,
+                                ContinueReadingSection(
+                                    items = state.recentExplanations,
                                     preferredLang = state.preferredLang,
                                     fontRevision = fontRevision,
                                     isLargeFontScale = isLargeFontScale,
-                                    onClick = {
-                                        navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(recent.id))
+                                    onItemClick = { item ->
+                                        navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(item.id))
                                     },
-                                    modifier = Modifier.padding(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        bottom = 4.dp,
-                                    ),
+                                    modifier = Modifier.padding(bottom = 4.dp),
                                 )
                             }
                         }
@@ -442,11 +442,60 @@ private fun ExploreInlineSearchResults(
 }
 
 @Composable
+private fun ContinueReadingSection(
+    items: List<ExplanationSummaryRow>,
+    preferredLang: String,
+    fontRevision: Int,
+    isLargeFontScale: Boolean,
+    onItemClick: (ExplanationSummaryRow) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = colorScheme
+    val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
+
+    if (items.size == 1) {
+        val recent = items[0]
+        ContinueReadingRow(
+            item = recent,
+            preferredLang = preferredLang,
+            fontRevision = fontRevision,
+            isLargeFontScale = isLargeFontScale,
+            richTextColors = richTextColors,
+            onClick = { onItemClick(recent) },
+            modifier = modifier.padding(horizontal = 16.dp),
+        )
+        return
+    }
+
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(
+            items = items,
+            key = { it.id },
+        ) { recent ->
+            ContinueReadingRow(
+                item = recent,
+                preferredLang = preferredLang,
+                fontRevision = fontRevision,
+                isLargeFontScale = isLargeFontScale,
+                richTextColors = richTextColors,
+                onClick = { onItemClick(recent) },
+                modifier = Modifier.width(280.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun ContinueReadingRow(
     item: ExplanationSummaryRow,
     preferredLang: String,
     fontRevision: Int,
     isLargeFontScale: Boolean,
+    richTextColors: HadithRichTextColors,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -459,14 +508,21 @@ private fun ContinueReadingRow(
         )
     }
 
+    val displayTitle = remember(item.title, richTextColors) {
+        buildHadithAnnotatedString(
+            text = item.title,
+            colors = richTextColors,
+        )
+    }
+
     val continueLabel = stringResource(R.string.explore_continue_reading)
     val displayLocale = LocalAppLocale.current.platformLocale
     val a11yDescription =
-        remember(continueLabel, item.title, item.gradeLabel, showFallbackBadge, item.lang, displayLocale) {
+        remember(continueLabel, displayTitle, item.gradeLabel, showFallbackBadge, item.lang, displayLocale) {
             buildString {
                 append(continueLabel)
                 append(", ")
-                append(item.title)
+                append(displayTitle.text)
                 if (item.gradeLabel.isNotBlank()) {
                     append(", ")
                     append(item.gradeLabel)
@@ -526,7 +582,7 @@ private fun ContinueReadingRow(
                     }
 
                     Text(
-                        text = item.title,
+                        text = displayTitle,
                         style = titleStyle,
                         color = colorScheme.onSurface,
                         maxLines = if (isLargeFontScale) Int.MAX_VALUE else 2,

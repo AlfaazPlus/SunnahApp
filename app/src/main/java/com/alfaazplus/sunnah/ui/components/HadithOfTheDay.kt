@@ -1,5 +1,6 @@
 package com.alfaazplus.sunnah.ui.components
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,17 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,25 +28,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.helpers.HadithHelper
-import com.alfaazplus.sunnah.repository.hadith.HadithRepository
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.common.IconButton
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
-import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
+import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
+import com.alfaazplus.sunnah.ui.theme.FontRole
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.tightTextStyle
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
-import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
+import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
+import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
+import com.alfaazplus.sunnah.ui.utils.text.forLanguage
+import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import com.alfaazplus.sunnah.ui.utils.text.textDirectionForLang
 import com.alfaazplus.sunnah.ui.viewModels.HotdViewModel
 
@@ -68,7 +69,7 @@ private fun rememberHotdPalette(): HotdPalette {
         lerp(
             scheme.primaryContainer,
             primary,
-            0.45f
+            0.45f,
         )
     } else {
         primary
@@ -76,41 +77,35 @@ private fun rememberHotdPalette(): HotdPalette {
 
     return remember(
         primary,
-        base
+        base,
     ) {
         HotdPalette(
             gradient = listOf(
                 lerp(
                     base,
                     Color.Black,
-                    0.48f
+                    0.48f,
                 ),
                 lerp(
                     base,
                     Color.Black,
-                    0.62f
+                    0.62f,
                 ),
             ),
             titleContainer = lerp(
                 base,
                 Color.Black,
-                0.32f
+                0.32f,
             ),
             mutedSurface = lerp(
                 base,
                 Color.Black,
-                0.42f
+                0.42f,
             ),
             link = primary,
         )
     }
 }
-
-private fun ColorScheme.forHotdCard(linkColor: Color) = copy(
-    primary = linkColor,
-    onBackground = Color.White,
-    onSurface = Color.White,
-)
 
 @Composable
 fun HadithOfTheDay(
@@ -125,30 +120,50 @@ fun HadithOfTheDay(
 private fun HotdCard(
     vm: HotdViewModel,
 ) {
-    val context = LocalContext.current
+    val hotdState by vm.hotdFlow.collectAsStateWithLifecycle()
+    val hotd = hotdState ?: return
     val hadithActions = LocalHadithActions.current
-    val colors by rememberUpdatedState(MaterialTheme.colorScheme)
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
     val palette = rememberHotdPalette()
 
-    LaunchedEffect(
-        hadithActions,
-        colors,
-        palette.link
-    ) {
-        val hotdColors = colors.forHotdCard(palette.link)
-        val uiConfig = ComposeUiConfig(
-            context = context,
-            colors = hotdColors,
-        )
-
-        vm.observeHadithUi(
-            uiConfig = uiConfig,
-            hadithActions = hadithActions,
+    val richTextColors = remember(palette.link) {
+        HadithRichTextColors(
+            link = palette.link,
+            muted = Color.White.copy(alpha = 0.78f),
+            speaker = Color.White,
+            quranVerse = Color.White,
         )
     }
 
-    val hUi by vm.hadithUi.collectAsStateWithLifecycle()
-    val hadithUi = hUi ?: return
+    val rawMainText = remember(hotd) { hotd.mainHadithText() }
+    if (rawMainText.isBlank()) return
+
+    val stripTashkeel = hotd.lang == "ar" && hideTashkeel
+    val annotatedText = remember(rawMainText, richTextColors, hadithActions, stripTashkeel) {
+        buildHadithAnnotatedString(
+            text = rawMainText,
+            colors = richTextColors,
+            actions = hadithActions,
+            stripTashkeel = stripTashkeel,
+        )
+    }
+
+    val fontRevision = LanguageFontRegistry.fontRevision
+    val isSerif = ReaderPreferences.observeIsSerifFontStyle()
+    val baseBodyStyle = MaterialTheme.typography.bodyLarge
+    val textStyle = remember(hotd.lang, fontRevision, isSerif, baseBodyStyle) {
+        baseBodyStyle
+            .forLanguage(
+                langCode = hotd.lang,
+                role = FontRole.BODY,
+                isSerif = isSerif,
+            )
+            .copy(
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                textDirection = textDirectionForLang(hotd.lang),
+            )
+    }
 
     Box(
         modifier = Modifier
@@ -157,14 +172,8 @@ private fun HotdCard(
             .background(
                 brush = Brush.linearGradient(
                     colors = palette.gradient,
-                    start = Offset(
-                        0f,
-                        0f
-                    ),
-                    end = Offset(
-                        1000f,
-                        1000f
-                    ),
+                    start = Offset(0f, 0f),
+                    end = Offset(1000f, 1000f),
                 ),
                 shape = MaterialTheme.shapes.medium,
             ),
@@ -174,7 +183,7 @@ private fun HotdCard(
                 .fillMaxWidth()
                 .padding(
                     horizontal = 16.dp,
-                    vertical = 6.dp
+                    vertical = 6.dp,
                 ),
         ) {
             Row(
@@ -184,79 +193,38 @@ private fun HotdCard(
             ) {
                 HotdTitle(palette)
                 ReadButton(
-                    hadithUi,
-                    palette
+                    explanationId = hotd.explanationId,
+                    palette = palette,
                 )
             }
 
             SelectionContainer {
-                HotdTexts(hadithUi)
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    text = annotatedText,
+                    style = textStyle,
+                )
             }
 
             HotdFooter(
-                hadithUi = hadithUi,
+                hotd = hotd,
+                rawMainText = rawMainText,
                 palette = palette,
-                repo = vm.repo,
             )
         }
     }
-}
-
-@Composable
-private fun HotdTexts(hadithUi: ReaderLayoutItem.HadithUI) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        hadithUi.parsedArabicText?.let { arabicText ->
-            HotdAnnotatedText(
-                text = arabicText,
-            )
-        }
-
-        hadithUi.parsedTranslationText?.let { translationText ->
-            HotdAnnotatedText(
-                text = translationText,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HotdAnnotatedText(
-    text: AnnotatedString,
-) {
-    Text(
-        modifier = Modifier.fillMaxWidth(),
-        text = text,
-        color = Color.White,
-        textAlign = TextAlign.Center,
-    )
 }
 
 @Composable
 private fun HotdFooter(
-    hadithUi: ReaderLayoutItem.HadithUI,
+    hotd: HadithOfTheDay,
+    rawMainText: String,
     palette: HotdPalette,
-    repo: HadithRepository,
 ) {
     val context = LocalContext.current
-    val actions = LocalHadithActions.current
-    val translationLangCode = ReaderPreferences.observeHadithTranslation()
-
-    val collectionName by produceState(
-        "",
-        hadithUi.collectionId,
-        translationLangCode
-    ) {
-        value = repo.getCollectionName(
-            hadithUi.collectionId,
-            translationLangCode
-        )
-    }
-
+    val resources = LocalResources.current
     val iconTint = Color.LightGray
 
     HorizontalDivider(
@@ -271,40 +239,41 @@ private fun HotdFooter(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(
-            text = hadithUi.visibleNumbering,
-            style = MaterialTheme.typography.labelMedium
-                .merge(tightTextStyle)
-                .copy(
-                    textDirection = textDirectionForLang(translationLangCode)
-                ),
-            color = iconTint,
-        )
+        if (!hotd.referenceLabel.isNullOrBlank()) {
+            Text(
+                text = hotd.referenceLabel,
+                style = MaterialTheme.typography.labelMedium
+                    .merge(tightTextStyle)
+                    .copy(
+                        textDirection = textDirectionForLang(hotd.lang),
+                    ),
+                color = iconTint,
+            )
+        }
 
         Spacer(Modifier.weight(1f))
-
-        if (hadithUi.hasNarratorsChain) {
-            IconButton(
-                painter = painterResource(id = R.drawable.ic_users),
-                contentDescription = stringResource(R.string.desc_narrators_chain),
-                tint = iconTint,
-                small = true,
-            ) {
-                actions.showNarratorsChain(hadithUi.hadithId)
-            }
-        }
 
         IconButton(
             painter = painterResource(id = R.drawable.ic_share),
             tint = iconTint,
             small = true,
         ) {
-            HadithHelper.shareHadith(
-                context,
-                hwc = hadithUi.hwc,
-                collectionName = collectionName,
-                bookName = null,
-                translationLangCode = translationLangCode,
+            val shareText = buildString {
+                appendLine(rawMainText.stripHtml())
+                appendLine()
+                if (!hotd.referenceLabel.isNullOrBlank()) {
+                    appendLine(hotd.referenceLabel)
+                }
+                append(ExplanationsRepository.sourceUrl(hotd.explanationId, hotd.lang))
+            }
+
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+
+            context.startActivity(
+                Intent.createChooser(intent, resources.getString(R.string.share_via)),
             )
         }
     }
@@ -342,7 +311,7 @@ private fun HotdTitle(palette: HotdPalette) {
 
 @Composable
 private fun ReadButton(
-    hadithUi: ReaderLayoutItem.HadithUI,
+    explanationId: Int,
     palette: HotdPalette,
 ) {
     val navController = LocalNavHostController.current
@@ -354,12 +323,7 @@ private fun ReadButton(
         ),
         shape = MaterialTheme.shapes.small,
         onClick = {
-            navController.navigate(
-                Routes.READER.args(
-                    hadithUi.bookId,
-                    hadithUi.hadithId
-                )
-            )
+            navController.navigate(Routes.EXPLANATION_DETAIL.arg(explanationId))
         },
     ) {
         Text(

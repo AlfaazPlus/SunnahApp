@@ -58,7 +58,9 @@ import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.app.appPlatformLocale
 import com.alfaazplus.sunnah.ui.utils.text.forLanguage
+import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
+import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
 import java.util.Locale
 
@@ -188,9 +190,18 @@ fun ExplanationSummaryCard(
         )
     }
 
-    val a11yDescription = remember(item.title, showFallbackBadge, item.lang, displayLocale) {
+    val scheme = colorScheme
+    val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
+    val displayTitle = remember(item.title, richTextColors) {
+        buildHadithAnnotatedString(
+            text = item.title,
+            colors = richTextColors,
+        )
+    }
+
+    val a11yDescription = remember(displayTitle, showFallbackBadge, item.lang, displayLocale) {
         buildString {
-            append(item.title)
+            append(displayTitle.text)
 
             if (showFallbackBadge) {
                 append(", ")
@@ -235,7 +246,7 @@ fun ExplanationSummaryCard(
                         )
                     } else {
                         Text(
-                            text = item.title,
+                            text = displayTitle,
                             style = titleStyle,
                             color = colorScheme.onSurface,
                             maxLines = 2,
@@ -335,10 +346,18 @@ fun ExploreCategoryRow(
     }
     val metaText = if (subCountText != null) "$countText · $subCountText" else countText
     val a11yMeta = if (subCountText != null) "$countText, $subCountText" else countText
+    val scheme = colorScheme
+    val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
+    val displayTitle = remember(category.title, richTextColors) {
+        buildHadithAnnotatedString(
+            text = category.title,
+            colors = richTextColors,
+        )
+    }
     val displayLocale = LocalAppLocale.current.platformLocale
-    val a11yDescription = remember(category.title, a11yMeta, showFallbackBadge, category.lang, displayLocale) {
+    val a11yDescription = remember(displayTitle, a11yMeta, showFallbackBadge, category.lang, displayLocale) {
         buildString {
-            append(category.title)
+            append(displayTitle.text)
             append(", ")
             append(a11yMeta)
             if (showFallbackBadge) {
@@ -398,7 +417,7 @@ fun ExploreCategoryRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = category.title,
+                        text = displayTitle,
                         style = titleStyle,
                         color = colorScheme.onSurface,
                         maxLines = if (isLargeFontScale) Int.MAX_VALUE else 2,
@@ -456,6 +475,15 @@ fun CompactHadithRow(
         if (customFont != null) base.copy(fontFamily = customFont) else base
     }
 
+    val scheme = colorScheme
+    val richTextColors = remember(scheme) { scheme.toHadithRichTextColors() }
+    val displayTitle = remember(item.title, richTextColors) {
+        buildHadithAnnotatedString(
+            text = item.title,
+            colors = richTextColors,
+        )
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -468,7 +496,7 @@ fun CompactHadithRow(
         CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(item.lang)) {
             Text(
                 modifier = Modifier.weight(1f),
-                text = item.title,
+                text = displayTitle,
                 style = titleStyle,
                 color = colorScheme.onSurface,
                 maxLines = 2,

@@ -7,6 +7,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.alfaazplus.sunnah.api.ResourceDownloadProxy
 import com.alfaazplus.sunnah.ui.utils.shared_preference.DataStoreManager
 import com.alfaazplus.sunnah.ui.utils.shared_preference.PrefKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 object AppPreferences {
     private val KEY_ASSET_HADITHS_IMPORTED_VERSION = PrefKey(intPreferencesKey("asset_hadiths_imported_version"), 0)
@@ -15,17 +18,53 @@ object AppPreferences {
     private val KEY_DOWNLOAD_PROXY = PrefKey(stringPreferencesKey("resource_download_proxy"), ResourceDownloadProxy.DEFAULT.value)
     private val KEY_ACTIVE_DOWNLOAD_PROXY = PrefKey(stringPreferencesKey("active_resource_download_proxy"), "")
     private val KEY_PROXY_FALLBACK_REASON = PrefKey(stringPreferencesKey("proxy_fallback_reason"), "")
-    private val KEY_LAST_EXPLANATION_ID = PrefKey(intPreferencesKey("last_explanation_id"), -1)
+    private const val MAX_RECENT_EXPLANATIONS = 3
+    private val KEY_LAST_EXPLANATION_IDS = PrefKey(stringPreferencesKey("last_explanation_ids"), "")
 
-    suspend fun getLastExplanationId(): Int? {
-        return DataStoreManager.readFirst(KEY_LAST_EXPLANATION_ID).takeIf { it > 0 }
+    suspend fun addLastExplanationId(id: Int) {
+        if (id <= 0) return
+
+        val current = parseRecentExplanationIds(
+            DataStoreManager.readFirst(KEY_LAST_EXPLANATION_IDS),
+        )
+        val updated = buildList(MAX_RECENT_EXPLANATIONS) {
+            add(id)
+            for (existing in current) {
+                if (existing != id && size < MAX_RECENT_EXPLANATIONS) {
+                    add(existing)
+                }
+            }
+        }
+
+        DataStoreManager.write(KEY_LAST_EXPLANATION_IDS, updated.joinToString(","))
     }
 
-    suspend fun setLastExplanationId(id: Int) {
-        DataStoreManager.write(KEY_LAST_EXPLANATION_ID, id)
-    }
+    fun lastExplanationIdsFlow(): Flow<List<Int>> = DataStoreManager
+        .flow(KEY_LAST_EXPLANATION_IDS)
+        .map { parseRecentExplanationIds(it) }
+        .distinctUntilChanged()
 
-    fun lastExplanationIdFlow() = DataStoreManager.flow(KEY_LAST_EXPLANATION_ID)
+    private fun parseRecentExplanationIds(raw: String): List<Int> {
+        if (raw.isBlank()) return emptyList()
+
+        val result = ArrayList<Int>(MAX_RECENT_EXPLANATIONS)
+        var start = 0
+        val len = raw.length
+
+        while (start < len && result.size < MAX_RECENT_EXPLANATIONS) {
+            val comma = raw.indexOf(',', start)
+            val end = if (comma == -1) len else comma
+            val parsed = raw.substring(start, end).toIntOrNull()
+
+            if (parsed != null && parsed > 0 && parsed !in result) {
+                result.add(parsed)
+            }
+
+            start = if (comma == -1) len else comma + 1
+        }
+
+        return result
+    }
 
     suspend fun getAssetHadithsImportedVersion(): Int {
         return DataStoreManager.readFirst(KEY_ASSET_HADITHS_IMPORTED_VERSION)

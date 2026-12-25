@@ -26,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +39,6 @@ import com.alfaazplus.sunnah.ui.components.reader.dialogs.BookItemCard
 import com.alfaazplus.sunnah.ui.utils.extension.verticalFadingEdge
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
-import kotlinx.coroutines.launch
 
 
 private enum class NavTab {
@@ -54,7 +52,6 @@ fun ReaderNavigator(
     isInModal: Boolean,
     onClose: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val tabs = NavTab.entries
 
     var selectedTabIndex by readerVm.selectedNavigationTabIndex
@@ -66,23 +63,18 @@ fun ReaderNavigator(
     val selectedTab = tabs[selectedTabIndex]
 
     fun navigateBook(bookId: Int) {
-        scope.launch {
-            readerVm.initReader(bookId)
-
-            onClose()
-        }
+        readerVm.initReader(bookId)
+        onClose()
     }
 
     fun navigateHadith(bookId: Int, hadithId: Int) {
-        scope.launch {
-            if (readerVm.activeBookId.value == bookId) {
-                readerVm.requestHadithNavigation(hadithId)
-            } else {
-                readerVm.initReader(bookId, hadithId)
-            }
-
-            onClose()
+        if (readerVm.activeBookId.value == bookId) {
+            readerVm.requestHadithNavigation(hadithId)
+        } else {
+            readerVm.initReader(bookId, hadithId)
         }
+
+        onClose()
     }
 
     Column(
@@ -140,32 +132,35 @@ private fun BookList(
         if (searchQuery.isBlank()) books
         else {
             books.filter { bwt ->
-                val searchString = buildString {
-                    bwt.book.number?.let { append(it) }
-                    bwt.translations.forEach { translation ->
-                        translation.title?.let { append(it) }
-                        translation.intro?.let { append(it) }
-                        translation.notes?.let { append(it) }
-                        translation.preamble?.let { append(it) }
+                bwt.book.number?.contains(searchQuery, ignoreCase = true) == true ||
+                    bwt.translations.any { translation ->
+                        translation.title?.contains(searchQuery, ignoreCase = true) == true ||
+                            translation.intro?.contains(searchQuery, ignoreCase = true) == true ||
+                            translation.notes?.contains(searchQuery, ignoreCase = true) == true ||
+                            translation.preamble?.contains(searchQuery, ignoreCase = true) == true
                     }
-                }
-
-                searchString.contains(searchQuery, ignoreCase = true)
             }
         }
     }
 
-    val activeIndex = filteredBooks
-        .indexOfFirst { it.book.id == currentBookId }
-        .fastCoerceAtLeast(0)
+    val activeIndex = remember(filteredBooks, currentBookId) {
+        filteredBooks
+            .indexOfFirst { it.book.id == currentBookId }
+            .fastCoerceAtLeast(0)
+    }
 
     val gridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = activeIndex,
         initialFirstVisibleItemScrollOffset = -100,
     )
 
-    LaunchedEffect(activeIndex) {
-        gridState.scrollToItem(activeIndex, -100)
+    LaunchedEffect(currentBookId, books) {
+        if (searchQuery.isBlank()) {
+            val idx = books
+                .indexOfFirst { it.book.id == currentBookId }
+                .fastCoerceAtLeast(0)
+            gridState.scrollToItem(idx, -100)
+        }
     }
 
 
@@ -230,27 +225,30 @@ private fun HadithList(
         if (searchQuery.isBlank()) navigationItems
         else {
             navigationItems.filter { item ->
-                val searchString = buildString {
-                    append(item.visibleNumbering)
-                    item.number?.let { append(it) }
-                }
-
-                searchString.contains(searchQuery, ignoreCase = true)
+                item.visibleNumbering.contains(searchQuery, ignoreCase = true) ||
+                    item.number?.contains(searchQuery, ignoreCase = true) == true
             }
         }
     }
 
-    val activeIndex = filteredItems
-        .indexOfFirst { it.hadithId == currentHadithId }
-        .fastCoerceAtLeast(0)
+    val activeIndex = remember(filteredItems, currentHadithId) {
+        filteredItems
+            .indexOfFirst { it.hadithId == currentHadithId }
+            .fastCoerceAtLeast(0)
+    }
 
     val hadithGridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = activeIndex,
         initialFirstVisibleItemScrollOffset = -100,
     )
 
-    LaunchedEffect(activeIndex) {
-        hadithGridState.scrollToItem(activeIndex, -100)
+    LaunchedEffect(currentHadithId, navigationItems) {
+        if (searchQuery.isBlank()) {
+            val idx = navigationItems
+                .indexOfFirst { it.hadithId == currentHadithId }
+                .fastCoerceAtLeast(0)
+            hadithGridState.scrollToItem(idx, -100)
+        }
     }
 
 

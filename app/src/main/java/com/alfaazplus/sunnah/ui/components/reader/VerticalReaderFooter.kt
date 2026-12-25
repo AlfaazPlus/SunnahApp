@@ -16,7 +16,7 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -28,29 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.db.relations.BookWithTranslation
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
-import kotlinx.coroutines.launch
 
-
-private fun getPreviousBook(books: List<BookWithTranslation>, currentBookId: Int?): BookWithTranslation? {
-    val currentIndex = books.indexOfFirst { it.book.id == currentBookId }
-    val previousIndex = currentIndex - 1
-
-    if (previousIndex < 0) return null
-
-    return books[previousIndex]
-}
-
-private fun getNextBook(books: List<BookWithTranslation>, currentBookId: Int?): BookWithTranslation? {
-    val currentIndex = books.indexOfFirst { it.book.id == currentBookId }
-    val nextIndex = currentIndex + 1
-
-    if (nextIndex >= books.lastIndex) return null
-
-    return books[nextIndex]
-}
 
 @Composable
 fun VerticalReaderFooter(
@@ -69,12 +49,14 @@ fun VerticalReaderFooter(
     val containerColor = if (isDarkTheme) colorScheme.surfaceContainer else colorScheme.background
     val contentColor = if (isDarkTheme) colorScheme.onSurface else colorScheme.onBackground
 
-    val scope = rememberCoroutineScope()
-
     val currentBookId by readerVm.activeBookId.collectAsStateWithLifecycle()
 
-    val prevBook = getPreviousBook(books, currentBookId)
-    val nextBook = getNextBook(books, currentBookId)
+    val prevBook = remember(books, currentBookId) {
+        getPreviousBook(books, currentBookId)
+    }
+    val nextBook = remember(books, currentBookId) {
+        getNextBook(books, currentBookId)
+    }
 
     Row(
         Modifier
@@ -87,10 +69,8 @@ fun VerticalReaderFooter(
             containerColor = containerColor,
             contentColor = contentColor,
         ) {
-            scope.launch {
-                prevBook?.let {
-                    readerVm.initReader(it.book.id)
-                }
+            prevBook?.let {
+                readerVm.openPreviousBook(it.book.id)
             }
         }
 
@@ -105,7 +85,7 @@ fun VerticalReaderFooter(
             Icon(
                 modifier = Modifier.size(18.dp),
                 painter = painterResource(R.drawable.ic_arrow_top),
-                contentDescription = stringResource(R.string.settings),
+                contentDescription = stringResource(R.string.top),
                 tint = contentColor,
             )
             Text(
@@ -122,10 +102,8 @@ fun VerticalReaderFooter(
             containerColor = containerColor,
             contentColor = contentColor,
         ) {
-            scope.launch {
-                nextBook?.let {
-                    readerVm.initReader(it.book.id)
-                }
+            nextBook?.let {
+                readerVm.initReader(it.book.id)
             }
         }
     }

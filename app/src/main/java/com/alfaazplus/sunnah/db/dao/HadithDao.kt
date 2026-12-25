@@ -198,6 +198,9 @@ interface HadithDao {
     @Query("SELECT COUNT(*) FROM hadiths WHERE book_id = :bookId")
     suspend fun getHadithCountForBook(bookId: Int): Int
 
+    @Query("SELECT id FROM hadiths WHERE book_id = :bookId ORDER BY id DESC LIMIT 1")
+    suspend fun getLastHadithIdForBook(bookId: Int): Int?
+
     @Query(
         """
             SELECT COUNT(*)

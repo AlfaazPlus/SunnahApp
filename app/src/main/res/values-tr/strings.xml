@@ -22,6 +22,17 @@
     <string name="allow">İzin ver</string>
     <string name="downloading">İndiriliyor…</string>
     <string name="downloaded">İndirildi</string>
+    <string name="retry">Tekrar dene</string>
+    <string name="download_failed">İndirme başarısız</string>
+    <string name="download_error_network_title">Bağlantı hatası</string>
+    <string name="download_error_network_desc">Bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="download_error_storage_title">Yeterli alan yok</string>
+    <string name="download_error_storage_desc">Cihazınızda biraz yer açıp tekrar deneyin.</string>
+    <string name="download_error_incomplete_title">İndirme tamamlanamadı</string>
+    <string name="download_error_incomplete_desc">İndirme düzgün tamamlanmadı. Lütfen tekrar deneyin.</string>
+    <string name="download_error_update_title">Güncelleme gerekli</string>
+    <string name="download_error_update_desc">Bunu indirmek için lütfen uygulamayı güncelleyin.</string>
+    <string name="download_error_unknown_desc">Şu anda indirilemiyor. Lütfen biraz sonra tekrar deneyin.</string>
     <string name="viewAll">Tümünü gör</string>
 
     <string name="bookNumberTitle">Kitap %1$s: %2$s</string>
@@ -412,6 +423,7 @@
     <string name="explore_subcategories">Alt Kategoriler</string>
     <string name="explore_loading_more">Daha fazla hadis yükleniyor</string>
     <string name="explore_section_explanation">Şerh</string>
+    <string name="commentary">Açıklama</string>
     <string name="explore_section_benefits">Önemli Noktalar</string>
     <string name="explore_section_related">İlgili</string>
     <string name="explore_section_references">Kaynaklar</string>

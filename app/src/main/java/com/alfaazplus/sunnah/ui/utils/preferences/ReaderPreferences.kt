@@ -36,7 +36,7 @@ enum class HadithTextOption(val value: String) {
 
 
 object ReaderPreferences {
-    val KEY_HADITH_LAYOUT = PrefKey(stringPreferencesKey("hadith_layout"), HadithLayout.VERTICAL.value)
+    val KEY_HADITH_LAYOUT = PrefKey(stringPreferencesKey("hadith_layout"), HadithLayout.HORIZONTAL.value)
     val KEY_HADITH_TEXT_OPTION = PrefKey(stringPreferencesKey("hadith_text_option"), HadithTextOption.BOTH.value)
     val KEY_TEXT_SIZE_PER_ARABIC = PrefKey(intPreferencesKey("text_size_arabic"), 100)
     val KEY_TEXT_SIZE_PER_TRANSLATION = PrefKey(intPreferencesKey("text_size_translation"), 100)

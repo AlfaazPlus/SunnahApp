@@ -23,13 +23,13 @@ import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.PagingProfile
 import com.alfaazplus.sunnah.ui.misc.EmptyPagingSource
-import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.search.BookSearchQuickResult
 import com.alfaazplus.sunnah.ui.search.BooksSearchResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchQuickResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchRow
 import com.alfaazplus.sunnah.ui.search.SearchIndexSourceRow
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -123,24 +123,22 @@ class HadithRepository(
 
     // ─────────────────────────────────────────────────────────────────────────
 
-    suspend fun getHotd(id: Int, langCode: String): HadithOfTheDay? {
-        val hwc = getHadithById(id, langCode) ?: return null
-        return HadithOfTheDay(
-            hwc = hwc,
-            collectionName = getCollectionName(hwc.hadith.collectionId, langCode),
-        )
-    }
-
-    suspend fun getRandomSahihHadith(): HadithWithContents? {
-        val hadithId = dao.getRandomSahihHadithId() ?: return null
-        val langCode = ReaderPreferences.getHadithTranslation()
-        return getHadithById(hadithId, langCode)
-    }
-
     suspend fun getHadithById(id: Int, langCode: String): HadithWithContents? {
         return dao
             .getHadithById(id)
             ?.withContents(langCode)
+    }
+
+    suspend fun getHadithReferenceLabel(hadithId: Int, langCode: String): String? {
+        val entity = dao.getHadithById(hadithId) ?: return null
+        val collectionName = getCollectionName(entity.collectionId, langCode)
+        if (collectionName.isBlank()) return null
+
+        return ReaderItemsBuilder.buildNumbering(
+            collectionName = collectionName,
+            number = entity.number,
+            langCode = langCode,
+        ).text
     }
 
     suspend fun getHadithsByIds(ids: List<Int>, langCode: String): List<HadithWithContents> {

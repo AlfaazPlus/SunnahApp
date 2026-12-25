@@ -39,7 +39,7 @@ data class ExplanationsExploreState(
     val isLoading: Boolean = true,
     val preferredLang: String = "en",
     val rootCategories: List<ExplanationCategoryModel> = emptyList(),
-    val recentExplanation: ExplanationSummaryRow? = null,
+    val recentExplanations: List<ExplanationSummaryRow> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -58,23 +58,21 @@ class ExplanationsViewModel @Inject constructor(
 
     val exploreState: StateFlow<ExplanationsExploreState> = combine(
         ReaderPreferences.hadithTranslationFlow(),
-        AppPreferences.lastExplanationIdFlow(),
-    ) { langCode, lastId -> langCode to lastId }
-        .mapLatest { [langCode, lastId] ->
+        AppPreferences.lastExplanationIdsFlow(),
+    ) { langCode, recentIds -> langCode to recentIds }
+        .mapLatest { [langCode, recentIds] ->
             withContext(Dispatchers.IO) {
                 val categories = repository.getCategories(preferredLang = langCode)
-
-                val recent = if (lastId > 0) {
-                    repository.getSummaryById(lastId, preferredLang = langCode)
-                } else {
-                    null
-                }
+                val recent = repository.getRecentSummariesByIds(
+                    explanationIds = recentIds,
+                    preferredLang = langCode,
+                )
 
                 ExplanationsExploreState(
                     isLoading = false,
                     preferredLang = langCode,
                     rootCategories = categories.filter { it.parentId == null },
-                    recentExplanation = recent,
+                    recentExplanations = recent,
                 )
             }
         }

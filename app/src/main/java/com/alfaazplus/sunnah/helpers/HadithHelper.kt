@@ -3,22 +3,23 @@ package com.alfaazplus.sunnah.helpers
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.graphics.Color
-import androidx.core.text.parseAsHtml
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.db.dao.ExplanationHotdRow
 import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeType
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.models.HadithOfTheDayHolder
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.shared_preference.DataStoreManager
-import java.util.Date
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class HadithGradeText(
     val type: HadithGradeType,
@@ -30,6 +31,8 @@ data class HadithGradeText(
 object HadithHelper {
     const val PREBUILT_HADITHS_VERSION = 2
     const val PREBUILT_EXPLANATIONS_VERSION = 2
+
+    private val hotdMutex = Mutex()
 
     val INCLUDED_COLLECTIONS: Set<String> = setOf(
         "bukhari",
@@ -103,73 +106,126 @@ object HadithHelper {
         )
     }
 
-    suspend fun getHadithOfTheDay(repo: HadithRepository): HadithOfTheDay? {
+    suspend fun getHadithOfTheDay(
+        repo: ExplanationsRepository,
+        hadithRepo: HadithRepository? = null,
+        preferredLang: String? = null,
+    ): HadithOfTheDay? = hotdMutex.withLock {
+        try {
+            val hotd = resolveHadithOfTheDayLocked(repo, preferredLang) ?: return@withLock null
+            if (hadithRepo == null) return@withLock hotd
+
+            val refLabel = runCatching {
+                val linkedHadithId = repo.getFirstHadithLinkId(hotd.explanationId) ?: return@runCatching null
+                hadithRepo.getHadithReferenceLabel(linkedHadithId, hotd.lang)
+            }.getOrNull()
+
+            if (refLabel.isNullOrBlank()) hotd else hotd.copy(referenceLabel = refLabel)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun resolveHadithOfTheDayLocked(
+        repo: ExplanationsRepository,
+        preferredLang: String?,
+    ): HadithOfTheDay? {
         val hotdKey = stringPreferencesKey(Keys.HADITH_OF_THE_DAY)
+        val recentKey = stringPreferencesKey(Keys.HADITH_OF_THE_DAY_RECENT)
+        val raw = DataStoreManager.readFirst(hotdKey, "")
+        val recentRaw = DataStoreManager.readFirst(recentKey, "")
+        var holder = HadithOfTheDayHolder.parse(raw)
+        val recentIds = HadithOfTheDayHolder.parseRecentIds(recentRaw)
+        var dirty = false
 
-        val hotdValue = DataStoreManager.readFirst(hotdKey, "")
-        val hotdHolder = HadithOfTheDayHolder.parse(hotdValue)
-
-        if (hotdHolder != null) {
-            val langCode = ReaderPreferences.getHadithTranslation()
-            val cached = repo.getHotd(hotdHolder.hadithId, langCode)
-
-            if (cached != null) {
-                return cached
-            }
-
-            DataStoreManager.write(hotdKey, "")
+        val requestedLang = preferredLang ?: ReaderPreferences.getHadithTranslation()
+        val langChain = buildList(3) {
+            add(requestedLang)
+            if (requestedLang != "en") add("en")
+            if (requestedLang != "ar") add("ar")
         }
 
-        val minPreviewLength = 50
-        val maxPreviewLength = 300
-        var attempts = 0
+        for (lang in langChain) {
+            val cachedId = holder.idByLang[lang]
+            if (cachedId != null) {
+                val cachedRow = repo.getHotdByIdAndLang(cachedId, lang)
+                if (cachedRow != null && repo.measureMainHadithLengthSafe(cachedRow) > 0) {
+                    if (dirty) {
+                        DataStoreManager.write(hotdKey, holder.toString())
+                    }
 
-        while (attempts <= 100) {
-            val hwc = repo.getRandomSahihHadith() ?: break
+                    return cachedRow.toHotd()
+                }
 
-            val preview = hwc.hotdPreviewText()
-            val length = preview
-                ?.parseAsHtml()
-                ?.toString()?.length ?: 0
-
-            if (length in minPreviewLength..maxPreviewLength) {
-                return persistHotd(hotdKey, repo, hwc)
+                // Translation pack was likely deleted or row is unusable; drop only this lang.
+                holder = holder.withoutLang(lang)
+                dirty = true
             }
 
-            attempts++
+            // Prefer reusing an already-picked explanation ID for today if translated and usable.
+            val reusedRow = findTranslatedCandidate(repo, holder, lang)
+            if (reusedRow != null) {
+                holder = holder.withEntry(lang, reusedRow.id)
+                DataStoreManager.write(hotdKey, holder.toString())
+
+                return reusedRow.toHotd()
+            }
+
+            // Otherwise pick a new optimal explanation avoiding recently shown IDs.
+            val pickedRow = repo.pickOptimalHotdCandidate(
+                lang = lang,
+                excludeIds = recentIds,
+            )
+            if (pickedRow != null) {
+                holder = holder.withEntry(lang, pickedRow.id)
+                DataStoreManager.write(hotdKey, holder.toString())
+                DataStoreManager.write(
+                    recentKey,
+                    HadithOfTheDayHolder.formatRecentWithPrepended(recentIds, pickedRow.id),
+                )
+
+                return pickedRow.toHotd()
+            }
+        }
+
+        if (dirty) {
+            DataStoreManager.write(hotdKey, holder.toString())
         }
 
         return null
     }
 
-    private fun HadithWithContents.hotdPreviewText(): String? {
-        val blocks = contents.firstOrNull { it.lang != IdCodes.LANG_AR }?.blocks ?: return null
+    private suspend fun findTranslatedCandidate(
+        repo: ExplanationsRepository,
+        holder: HadithOfTheDayHolder,
+        lang: String,
+    ): ExplanationHotdRow? {
+        if (holder.idByLang.isEmpty()) return null
 
-        return buildString {
-            blocks.forEach { block ->
-                if (block.type == HadithBlockType.NARRATOR || block.type == HadithBlockType.MATN) {
-                    block.text?.let { append(it) }
-                }
+        val checked = IntArray(holder.idByLang.size)
+        var checkedCount = 0
+
+        for (candidateId in holder.idByLang.values) {
+            if (HadithOfTheDayHolder.containsInt(checked, checkedCount, candidateId)) continue
+            checked[checkedCount++] = candidateId
+
+            val match = repo.getHotdByIdAndLang(candidateId, lang)
+            if (match != null && repo.measureMainHadithLengthSafe(match) > 0) {
+                return match
             }
-        }.takeIf { it.isNotBlank() }
+        }
+
+        return null
     }
 
-    private suspend fun persistHotd(
-        key: Preferences.Key<String>,
-        repo: HadithRepository,
-        hwc: HadithWithContents,
-    ): HadithOfTheDay {
-        val holder = HadithOfTheDayHolder(hwc.hadithId, Date(System.currentTimeMillis()))
-
-        DataStoreManager.write(key, holder.toString())
-
-        val langCode = ReaderPreferences.getHadithTranslation()
-
-        return HadithOfTheDay(
-            hwc = hwc,
-            collectionName = repo.getCollectionName(hwc.hadith.collectionId, langCode),
-        )
-    }
+    private fun ExplanationHotdRow.toHotd(): HadithOfTheDay = HadithOfTheDay(
+        explanationId = id,
+        lang = lang,
+        gradeId = gradeId,
+        blocks = blocks,
+    )
 
     fun shareHadith(
         context: Context,

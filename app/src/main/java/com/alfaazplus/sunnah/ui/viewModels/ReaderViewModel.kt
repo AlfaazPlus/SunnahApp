@@ -1,7 +1,6 @@
 package com.alfaazplus.sunnah.ui.viewModels
 
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,6 +13,7 @@ import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.utils.StringUtils
+import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.preferences.HadithLayout
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.ChangeConfig
@@ -23,6 +23,8 @@ import com.alfaazplus.sunnah.ui.utils.reader.ReaderPreparedData
 import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
 import com.alfaazplus.sunnah.ui.utils.text.TextBuilderParams
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -40,10 +43,17 @@ import javax.inject.Inject
 private const val READER_PAGE_SIZE = 40
 private const val READER_PREFETCH_DISTANCE = 8
 
+data class HadithScrollRequest(
+    val requestId: Long,
+    val hadithId: Int,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     private val repo: HadithRepository,
     private val userRepo: UserRepository,
+    private val explanationsRepo: ExplanationsRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -57,13 +67,23 @@ class ReaderViewModel @Inject constructor(
 
     var selectedNavigationTabIndex = mutableIntStateOf(1)
 
-    private val _activeBookId = savedStateHandle.getMutableStateFlow<Int?>("bookId", null)
+    private val _activeBookId = savedStateHandle.getMutableStateFlow<Int?>(
+        "bookId",
+        savedStateHandle
+            .get<String>(Keys.BOOK_ID)
+            ?.toIntOrNull(),
+    )
     val activeBookId: StateFlow<Int?> = _activeBookId.asStateFlow()
 
-    private val _activeHadithId = savedStateHandle.getMutableStateFlow<Int?>("hadithId", null)
+    private val _activeHadithId = savedStateHandle.getMutableStateFlow<Int?>(
+        "hadithId",
+        savedStateHandle
+            .get<String>(Keys.HADITH_ID)
+            ?.toIntOrNull(),
+    )
     val activeHadithId: StateFlow<Int?> = _activeHadithId.asStateFlow()
 
-    private var _lastPersistedHadithId = mutableStateOf<Int?>(null)
+    private var lastPersistedHadithId: Int? = null
 
     val books = _activeBookId
         .combine(ReaderPreferences.hadithTranslationFlow()) { bookId, langCode ->
@@ -95,7 +115,7 @@ class ReaderViewModel @Inject constructor(
     val gradeFilter: StateFlow<Set<HadithGradeCategory>> = _gradeFilter.asStateFlow()
 
     val bookGradeCounts: StateFlow<Map<HadithGradeCategory, Int>> = _activeBookId
-        .map { bookId ->
+        .mapLatest { bookId ->
             if (bookId != null) repo.getBookGradeCounts(bookId) else emptyMap()
         }
         .stateIn(
@@ -112,7 +132,7 @@ class ReaderViewModel @Inject constructor(
         Triple(bookId, langCode, filter)
     }
         .distinctUntilChanged()
-        .map { [bookId, langCode, filter] ->
+        .mapLatest { [bookId, langCode, filter] ->
             if (bookId != null) {
                 val items = if (filter.isEmpty()) {
                     repo.dao.getHadithNavigationItemsForBook(bookId)
@@ -137,50 +157,33 @@ class ReaderViewModel @Inject constructor(
         }
         .stateIn(
             viewModelScope,
-            started = SharingStarted.Eagerly,
+            started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList(),
         )
 
     private val _preparedData = MutableStateFlow<ReaderPreparedData?>(null)
     val preparedData: StateFlow<ReaderPreparedData?> = _preparedData.asStateFlow()
 
-    private val _navigateToHadith = MutableStateFlow<Int?>(null)
-    val navigateToHadith: StateFlow<Int?> = _navigateToHadith.asStateFlow()
+    private var nextScrollRequestId: Long = 0L
+    private val _scrollRequest = MutableStateFlow<HadithScrollRequest?>(null)
+    val scrollRequest: StateFlow<HadithScrollRequest?> = _scrollRequest.asStateFlow()
 
-    private val initReaderMutex = Mutex()
     private val pageLoadMutex = Mutex()
 
+    private var pendingBookJob: Job? = null
     private var activeBuildParams: TextBuilderParams? = null
     private var lastBuiltChangeConfig: ChangeConfig? = null
     private var lastBuiltGradeFilter: Set<HadithGradeCategory>? = null
+    private val emittedChapterIds = HashSet<Int>()
+    private var firstPageOffset: Int = 0
     private var nextPageOffset: Int = 0
     private var isPageLoadComplete: Boolean = false
-    private var currentArgs: Pair<Int, Int?>? = null
 
     init {
-        startNewSession()
-    }
-
-    private fun startNewSession() {
-        _lastPersistedHadithId.value = null
-    }
-
-    suspend fun onArguments(bookId: String, startHadithId: String? = null) {
-        val parsedBookId = bookId.toIntOrNull() ?: return
-        val parsedHadithId = startHadithId?.toIntOrNull()
-        onArguments(parsedBookId, parsedHadithId)
-    }
-
-    suspend fun onArguments(bookId: Int, startHadithId: Int? = null) {
-        val newArgs = bookId to startHadithId
-
-        if (currentArgs == newArgs) {
-            return
+        val initialHadithId = _activeHadithId.value
+        if (initialHadithId != null) {
+            requestHadithNavigation(initialHadithId)
         }
-
-        currentArgs = newArgs
-
-        initReader(bookId, startHadithId)
     }
 
     /**
@@ -198,6 +201,13 @@ class ReaderViewModel @Inject constructor(
         ) { bookId, config, filter ->
             Triple(bookId, config, filter)
         }.collectLatest { [bookId, config, filter] ->
+            if (bookId == null) return@collectLatest
+
+            val currentData = _preparedData.value
+            if (currentData != null && currentData.bookId == bookId && lastBuiltChangeConfig == config && lastBuiltGradeFilter == filter) {
+                return@collectLatest
+            }
+
             val params = TextBuilderParams(
                 translationId = config.selectedTranslationLangCode,
                 uiConfig = uiConfig,
@@ -210,18 +220,6 @@ class ReaderViewModel @Inject constructor(
                 isJustifyText = config.isJustifyText,
                 hideTashkeel = config.hideTashkeel,
             )
-
-            if (bookId == null) return@collectLatest
-
-            val currentData = _preparedData.value
-            if (
-                currentData != null &&
-                currentData.bookId == bookId &&
-                lastBuiltChangeConfig == config &&
-                lastBuiltGradeFilter == filter
-            ) {
-                return@collectLatest
-            }
 
             rebuildItems(
                 bookId = bookId,
@@ -241,13 +239,50 @@ class ReaderViewModel @Inject constructor(
         _gradeFilter.value = emptySet()
     }
 
-    suspend fun initReader(bookId: Int, startHadithId: Int? = null) {
-        initReaderMutex.withLock {
-            if (_activeBookId.value != bookId) {
-                _activeBookId.value = bookId
-            }
+    fun initReader(bookId: Int, startHadithId: Int? = null) {
+        pendingBookJob?.cancel()
+        pendingBookJob = null
 
-            startHadithId?.let { requestHadithNavigation(it) }
+        val isChangingBook = _activeBookId.value != bookId
+
+        if (startHadithId != null) {
+            requestHadithNavigation(startHadithId)
+        } else if (isChangingBook) {
+            _scrollRequest.value = null
+        }
+
+        if (isChangingBook) {
+            _activeHadithId.value = startHadithId
+            _activeBookId.value = bookId
+        }
+    }
+
+    fun openPreviousBook(bookId: Int) {
+        if (_activeBookId.value == bookId) return
+
+        pendingBookJob?.cancel()
+        pendingBookJob = viewModelScope.launch {
+            val lastHadithId = resolveLastHadithId(bookId)
+            pendingBookJob = null
+            initReader(bookId, startHadithId = lastHadithId)
+        }
+    }
+
+    private suspend fun resolveLastHadithId(bookId: Int): Int? {
+        val filter = _gradeFilter.value
+
+        return if (filter.isEmpty()) {
+            repo.dao.getLastHadithIdForBook(bookId)
+        } else {
+            val args = filter.toQueryArgs()
+            repo.dao
+                .getHadithNavigationItemsForBookFiltered(
+                    bookId = bookId,
+                    gradeIds = args.gradeIds,
+                    hasGradeFilter = args.hasGradeFilter,
+                    includeUngraded = args.includeUngraded,
+                )
+                .lastOrNull()?.hadithId
         }
     }
 
@@ -264,7 +299,7 @@ class ReaderViewModel @Inject constructor(
             lastBuiltGradeFilter = gradeFilter
             _preparedData.value = null
 
-            val targetHadithId = _navigateToHadith.value ?: _activeHadithId.value
+            val targetHadithId = _scrollRequest.value?.hadithId ?: _activeHadithId.value
             if (targetHadithId != null) {
                 loadPageContainingHadithLocked(
                     bookId = bookId,
@@ -302,6 +337,24 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    fun loadPreviousItemsIfNeeded(firstVisibleIndex: Int) {
+        val data = _preparedData.value ?: return
+        if (!data.hasPreviousPage || firstPageOffset <= 0) return
+        if (firstVisibleIndex > READER_PREFETCH_DISTANCE) return
+
+        val params = activeBuildParams ?: return
+
+        viewModelScope.launch {
+            pageLoadMutex.withLock {
+                val activeBookId = _activeBookId.value ?: return@withLock
+                if (activeBookId != data.bookId) return@withLock
+                if (firstPageOffset <= 0) return@withLock
+
+                loadPreviousPageLocked(activeBookId, params)
+            }
+        }
+    }
+
     fun loadPageContainingHadithIfNeeded(hadithId: Int) {
         val data = _preparedData.value ?: return
 
@@ -315,10 +368,18 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             pageLoadMutex.withLock {
                 val activeBookId = _activeBookId.value ?: return@withLock
+                if (activeBookId != data.bookId) return@withLock
+
+                val currentItems = _preparedData.value?.items ?: return@withLock
+                if (currentItems.any { it is ReaderLayoutItem.HadithUI && it.hadithId == hadithId }) {
+                    return@withLock
+                }
+
                 loadPageContainingHadithLocked(
                     bookId = activeBookId,
                     hadithId = hadithId,
                     params = params,
+                    gradeFilter = _gradeFilter.value,
                 )
             }
         }
@@ -334,6 +395,73 @@ class ReaderViewModel @Inject constructor(
             offset = nextPageOffset,
             replaceCurrentItems = false,
             gradeFilter = _gradeFilter.value,
+        )
+    }
+
+    private suspend fun loadPreviousPageLocked(
+        bookId: Int,
+        params: TextBuilderParams,
+    ) {
+        val currentData = _preparedData.value ?: return
+        val prevOffset = (firstPageOffset - READER_PAGE_SIZE).coerceAtLeast(0)
+        val limit = firstPageOffset - prevOffset
+        if (limit <= 0) return
+
+        val page = ReaderItemsBuilder.buildPage(
+            repo = repo,
+            bookId = bookId,
+            params = params,
+            offset = prevOffset,
+            limit = limit,
+            emittedChapterIds = emptySet(),
+            gradeFilter = _gradeFilter.value,
+            explanationsRepo = explanationsRepo,
+        ) ?: return
+
+        if (page.items.isEmpty()) {
+            firstPageOffset = 0
+            return
+        }
+
+        var lastPrependedChapterId: Int? = null
+        for (i in page.items.lastIndex downTo 0) {
+            val item = page.items[i]
+            if (item is ReaderLayoutItem.HadithUI) {
+                val chapterId = item.chapterUi?.chapter?.chapter?.id
+                if (chapterId != null) {
+                    lastPrependedChapterId = chapterId
+                    break
+                }
+            }
+        }
+
+        val existingItems = if (lastPrependedChapterId != null && currentData.items.isNotEmpty()) {
+            val firstExisting = currentData.items.first()
+            if (firstExisting is ReaderLayoutItem.HadithUI && firstExisting.chapterUi?.chapter?.chapter?.id == lastPrependedChapterId) {
+                currentData.items
+                    .toMutableList()
+                    .apply {
+                        this[0] = firstExisting.copy(chapterUi = null)
+                    }
+            } else {
+                currentData.items
+            }
+        } else {
+            currentData.items
+        }
+
+        recordEmittedChapters(page.items)
+
+        firstPageOffset = page.startOffset
+
+        _preparedData.value = ReaderPreparedData(
+            bookId = bookId,
+            items = page.items + existingItems,
+            totalHadithCount = page.totalHadithCount,
+            unfilteredBookHadithCount = page.unfilteredBookHadithCount,
+            firstOffset = firstPageOffset,
+            nextOffset = nextPageOffset,
+            isComplete = isPageLoadComplete,
         )
     }
 
@@ -367,7 +495,8 @@ class ReaderViewModel @Inject constructor(
                 (targetOffset / READER_PAGE_SIZE) * READER_PAGE_SIZE
             } else {
                 // Target hadith is excluded by active filter; start from first matching page.
-                _navigateToHadith.value = null
+                _scrollRequest.value = null
+                _activeHadithId.value = null
                 0
             }
         }
@@ -390,10 +519,10 @@ class ReaderViewModel @Inject constructor(
     ) {
         val currentData = _preparedData.value
         val currentItems = if (replaceCurrentItems) emptyList() else currentData?.items.orEmpty()
-        val emittedChapterIds = currentItems
-            .filterIsInstance<ReaderLayoutItem.HadithUI>()
-            .mapNotNull { it.chapterUi?.chapter?.chapter?.id }
-            .toSet()
+
+        if (replaceCurrentItems) {
+            emittedChapterIds.clear()
+        }
 
         val page = ReaderItemsBuilder.buildPage(
             repo = repo,
@@ -403,11 +532,18 @@ class ReaderViewModel @Inject constructor(
             limit = READER_PAGE_SIZE,
             emittedChapterIds = emittedChapterIds,
             gradeFilter = gradeFilter,
+            explanationsRepo = explanationsRepo,
         )
 
         if (page == null) {
             isPageLoadComplete = true
             return
+        }
+
+        recordEmittedChapters(page.items)
+
+        if (replaceCurrentItems) {
+            firstPageOffset = page.startOffset
         }
 
         nextPageOffset = page.nextOffset
@@ -418,34 +554,54 @@ class ReaderViewModel @Inject constructor(
             items = currentItems + page.items,
             totalHadithCount = page.totalHadithCount,
             unfilteredBookHadithCount = page.unfilteredBookHadithCount,
+            firstOffset = firstPageOffset,
+            nextOffset = nextPageOffset,
             isComplete = isPageLoadComplete,
         )
+    }
+
+    private fun recordEmittedChapters(items: List<ReaderLayoutItem>) {
+        items.forEach { item ->
+            if (item is ReaderLayoutItem.HadithUI) {
+                item.chapterUi?.chapter?.chapter?.id?.let { emittedChapterIds.add(it) }
+            }
+        }
     }
 
     fun handleHadithLayoutTransition(_to: HadithLayout) {
         val hadithId = _activeHadithId.value ?: return
 
-        // reset if any
-        consumeHadithNavigation()
         requestHadithNavigation(hadithId)
     }
 
     fun requestHadithNavigation(hadithId: Int) {
-        _navigateToHadith.value = hadithId
+        _scrollRequest.value = HadithScrollRequest(
+            requestId = ++nextScrollRequestId,
+            hadithId = hadithId,
+        )
     }
 
-    fun consumeHadithNavigation() {
-        val navigatedHadithId = _navigateToHadith.value
+    fun consumeHadithNavigation(requestId: Long? = null) {
+        val current = _scrollRequest.value ?: return
 
-        if (navigatedHadithId != null) {
-            _activeHadithId.value = navigatedHadithId
+        if (requestId != null && current.requestId != requestId) {
+            return
         }
 
-        _navigateToHadith.value = null
+        _activeHadithId.value = current.hadithId
+        _scrollRequest.value = null
     }
 
     fun updateLastKnownHadith(index: Int) {
+        if (_scrollRequest.value != null) {
+            return
+        }
+
         val items = _preparedData.value?.items ?: return
+        if (index < 0 || index > items.lastIndex) {
+            return
+        }
+
         var hadithItem: ReaderLayoutItem.HadithUI? = null
 
         var target = index
@@ -467,10 +623,10 @@ class ReaderViewModel @Inject constructor(
 
     fun saveReadHistory() {
         val hadithId = _activeHadithId.value ?: return
-        val lastHadithId = _lastPersistedHadithId.value
+        val lastHadithId = lastPersistedHadithId
         if (lastHadithId == hadithId) return
 
-        _lastPersistedHadithId.value = hadithId
+        lastPersistedHadithId = hadithId
 
         viewModelScope.launch {
             if (lastHadithId != null) {
