@@ -64,8 +64,8 @@ import com.alfaazplus.sunnah.ui.components.IndexMenuButton
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
+import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreCategoryRow
-import com.alfaazplus.sunnah.ui.components.explore.ExploreHadithRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreSectionLabel
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
@@ -77,6 +77,7 @@ import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.forLanguage
 import com.alfaazplus.sunnah.ui.viewModels.ExplanationsViewModel
 
@@ -91,6 +92,9 @@ fun ExploreScreen(
     val listState = rememberLazyListState()
     val fontRevision = LanguageFontRegistry.fontRevision
     val isLargeFontScale = LocalDensity.current.fontScale >= 1.3f
+    val arabicSizePercent = ReaderPreferences.observeTextSizePercentArabic()
+    val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
+    val isSerif = ReaderPreferences.observeIsSerifFontStyle()
     val primaryColor = colorScheme.primary
 
     LaunchedEffect(primaryColor) {
@@ -154,7 +158,9 @@ fun ExploreScreen(
                         results = searchState.results,
                         preferredLang = state.preferredLang,
                         fontRevision = fontRevision,
-                        isLargeFontScale = isLargeFontScale,
+                        arabicSizePercent = arabicSizePercent,
+                        translationSizePercent = translationSizePercent,
+                        isSerif = isSerif,
                         onOpenDetail = { id ->
                             navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id))
                         },
@@ -294,7 +300,9 @@ private fun ExploreInlineSearchResults(
     results: List<ExplanationSearchResult>,
     preferredLang: String,
     fontRevision: Int,
-    isLargeFontScale: Boolean,
+    arabicSizePercent: Int,
+    translationSizePercent: Int,
+    isSerif: Boolean,
     onOpenDetail: (Int) -> Unit,
     onOpenGlobalSearch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -366,14 +374,11 @@ private fun ExploreInlineSearchResults(
             key = { _, result -> "search-${result.summary.id}" },
             contentType = { _, _ -> "hadith" },
         ) { index, result ->
-            ExploreHadithRow(
+            CompactHadithRow(
                 item = result.summary,
-                preferredLang = preferredLang,
-                fontRevision = fontRevision,
-                isLargeFontScale = isLargeFontScale,
-                snippet = result.snippet,
+                sizePercent = if (result.summary.lang == "ar") arabicSizePercent else translationSizePercent,
+                isSerif = isSerif,
                 onClick = { onOpenDetail(result.summary.id) },
-                modifier = Modifier.padding(horizontal = 16.dp),
             )
 
             if (index < results.lastIndex) {

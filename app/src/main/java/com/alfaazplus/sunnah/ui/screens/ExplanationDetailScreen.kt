@@ -82,6 +82,7 @@ import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
+import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.formatExplanationShareText
 import com.alfaazplus.sunnah.ui.components.explore.gradeCategoryForId
@@ -772,7 +773,7 @@ private fun ExplanationDetailPage(
                     )
 
                     relatedExplanations.forEachIndexed { index, related ->
-                        CompactRelatedRow(
+                        CompactHadithRow(
                             item = related,
                             sizePercent = if (related.lang == "ar") arabicSizePercent else translationSizePercent,
                             isSerif = isSerif,
@@ -840,61 +841,6 @@ private fun SectionLabel(
         HorizontalDivider(
             modifier = Modifier.weight(1f),
             color = colorScheme.outlineVariant,
-        )
-    }
-}
-
-@Composable
-private fun CompactRelatedRow(
-    item: ExplanationSummaryRow,
-    sizePercent: Int,
-    isSerif: Boolean,
-    onClick: () -> Unit,
-) {
-    val fontRevision = LanguageFontRegistry.fontRevision
-    val titleStyle = remember(
-        item.lang,
-        sizePercent,
-        isSerif,
-        fontRevision,
-    ) {
-        val base = textStyleForLang(
-            langCode = item.lang,
-            sizePercent = sizePercent,
-            isSerifFontStyle = isSerif,
-        )
-
-        val customFont = LanguageFontRegistry.titleFont(item.lang)
-        if (customFont != null) base.copy(fontFamily = customFont) else base
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .padding(
-                horizontal = 14.dp, vertical = 10.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(item.lang)) {
-            Text(
-                modifier = Modifier.weight(1f),
-                text = item.title,
-                style = titleStyle,
-                color = colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Icon(
-            painter = painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = colorScheme.onSurfaceVariant.alpha(0.65f),
-            modifier = Modifier.size(16.dp),
         )
     }
 }

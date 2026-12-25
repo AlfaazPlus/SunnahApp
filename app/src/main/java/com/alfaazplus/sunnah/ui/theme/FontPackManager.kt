@@ -79,7 +79,11 @@ class FontPackManager @Inject constructor(
         for (fontId in pack.fonts.values
             .filterNotNull()
             .distinct()) {
+
+            if (LanguageFontRegistry.isBundledFontId(fontId)) continue
+
             val asset = manifest.assets.fonts[fontId] ?: continue
+
             if (!isFontInstalledAtVersion(fontId, asset)) {
                 missing.add(fontId)
             }
@@ -102,7 +106,11 @@ class FontPackManager @Inject constructor(
 
         val fontIds = pack.fonts.values
             .filterNotNull()
+            .filterNot { LanguageFontRegistry.isBundledFontId(it) }
             .distinct()
+
+        if (fontIds.isEmpty()) return@withContext true
+
         var allSucceeded = true
         var anyUpdated = false
 
@@ -145,7 +153,10 @@ class FontPackManager @Inject constructor(
             }
 
             val targets = neededFontIds.mapNotNull { fontId ->
+                if (LanguageFontRegistry.isBundledFontId(fontId)) return@mapNotNull null
+
                 val asset = manifest.assets.fonts[fontId] ?: return@mapNotNull null
+
                 if (isFontInstalledAtVersion(fontId, asset)) null else fontId to asset
             }
 
@@ -217,7 +228,9 @@ class FontPackManager @Inject constructor(
         val deletedPack = manifest.packs.firstOrNull { it.id == deletedPackId } ?: return@withContext
         val candidateFontIds = deletedPack.fonts.values
             .filterNotNull()
+            .filterNot { LanguageFontRegistry.isBundledFontId(it) }
             .toSet()
+
         if (candidateFontIds.isEmpty()) return@withContext
 
         val stillUsed = HashSet<String>()
@@ -254,7 +267,11 @@ class FontPackManager @Inject constructor(
 
         val installed = HashMap<String, List<ResolvedFontFile>>(manifest.assets.fonts.size)
         for ([fontId, asset] in manifest.assets.fonts) {
+
+            if (LanguageFontRegistry.isBundledFontId(fontId)) continue
+
             val state = versionStore.getPackState(VERSION_KEY_PREFIX + fontId) ?: continue
+
             if (state.version < asset.version) continue
 
             val variants = resolveVariantsFromDisk(fontDir(fontId), asset) ?: continue

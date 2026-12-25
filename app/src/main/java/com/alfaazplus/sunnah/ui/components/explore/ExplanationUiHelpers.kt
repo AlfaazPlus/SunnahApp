@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -53,17 +52,20 @@ import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.accentColor
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.labelRes
 import com.alfaazplus.sunnah.ui.theme.FontRole
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.app.appPlatformLocale
 import com.alfaazplus.sunnah.ui.utils.text.forLanguage
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
+import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
 import java.util.Locale
 
 fun gradeCategoryForId(gradeId: String): HadithGradeCategory? {
     if (gradeId.isBlank()) return null
     val gradeType = HadithGradeType.fromValue(gradeId)
+
     return HadithGradeCategory.entries.firstOrNull { gradeType.type in it.gradeIds }
 }
 
@@ -101,6 +103,7 @@ fun ExplanationGradePill(
             ?.let { stringResource(it.labelRes()) }
             .orEmpty()
     }
+
     if (label.isBlank()) return
 
     val fallbackColor = colorScheme.onSurfaceVariant
@@ -405,109 +408,57 @@ fun ExploreCategoryRow(
 }
 
 @Composable
-fun ExploreHadithRow(
+fun CompactHadithRow(
     item: ExplanationSummaryRow,
-    preferredLang: String,
-    fontRevision: Int,
-    isLargeFontScale: Boolean,
+    sizePercent: Int,
+    isSerif: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    snippet: AnnotatedString? = null,
 ) {
-    val showFallbackBadge = item.lang != preferredLang
-    val gradeAccent = gradeCategoryForId(item.gradeId)?.accentColor(
-        colorScheme.onSurfaceVariant,
-    ) ?: colorScheme.onSurfaceVariant
-
-    val baseTitleStyle = typography.bodyLarge
-    val titleStyle = remember(item.lang, fontRevision, baseTitleStyle) {
-        baseTitleStyle.forLanguage(
+    val fontRevision = LanguageFontRegistry.fontRevision
+    val titleStyle = remember(
+        item.lang,
+        sizePercent,
+        isSerif,
+        fontRevision,
+    ) {
+        val base = textStyleForLang(
             langCode = item.lang,
-            role = FontRole.TITLE,
+            sizePercent = sizePercent,
+            isSerifFontStyle = isSerif,
         )
+
+        val customFont = LanguageFontRegistry.titleFont(item.lang)
+        if (customFont != null) base.copy(fontFamily = customFont) else base
     }
 
-    val displayLocale = LocalAppLocale.current.platformLocale
-    val a11yDescription = remember(item.title, item.gradeLabel, showFallbackBadge, item.lang, displayLocale) {
-        buildString {
-            append(item.title)
-            if (item.gradeLabel.isNotBlank()) {
-                append(", ")
-                append(item.gradeLabel)
-            }
-            if (showFallbackBadge) {
-                append(", ")
-                append(resolveLanguageDisplayName(item.lang, displayLocale))
-            }
-        }
-    }
-
-    CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(item.lang)) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .clickable(
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .semantics(mergeDescendants = true) {
-                    contentDescription = a11yDescription
-                }
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(
+                horizontal = 14.dp, vertical = 10.dp
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionForLang(item.lang)) {
+            Text(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = item.title,
-                    style = titleStyle,
-                    color = colorScheme.onSurface,
-                    maxLines = if (isLargeFontScale) Int.MAX_VALUE else 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (!snippet.isNullOrEmpty()) {
-                    Text(
-                        text = snippet,
-                        style = typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = if (isLargeFontScale) Int.MAX_VALUE else 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (item.gradeLabel.isNotBlank() || showFallbackBadge) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (item.gradeLabel.isNotBlank()) {
-                            Text(
-                                text = item.gradeLabel,
-                                style = typography.bodySmall,
-                                color = gradeAccent,
-                            )
-                        }
-
-                        if (showFallbackBadge) {
-                            LanguageBadgeChip(langCode = item.lang)
-                        }
-                    }
-                }
-            }
-
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
+                text = item.title,
+                style = titleStyle,
+                color = colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = colorScheme.onSurfaceVariant.alpha(0.65f),
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 

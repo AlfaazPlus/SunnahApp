@@ -29,14 +29,8 @@ private class LangFontIds(
 
 private class BundledFontSpec(
     val fontId: String,
+    val metrics: FontMetricsMeta? = null,
     val factory: () -> FontFamily,
-)
-
-private class BundledLangFonts(
-    val title: BundledFontSpec? = null,
-    val titleSerif: BundledFontSpec? = null,
-    val body: BundledFontSpec? = null,
-    val bodySerif: BundledFontSpec? = null,
 )
 
 private class CacheHit(
@@ -55,30 +49,43 @@ private class CacheHit(
  */
 object LanguageFontRegistry {
 
-    private const val MAX_CACHED_FAMILIES = 6
+    const val BUNDLED_PREFIX = "bundled:"
+    private const val INITIAL_MAX_CACHED_FAMILIES = 6
 
-    private val enEbGaramond = BundledFontSpec(
-        fontId = "bundled:en_eb_garamond",
+    private val enSerif = BundledFontSpec(
+        fontId = "bundled:en_literata",
+        metrics = FontMetricsMeta(
+            lineHeight = 1.55f,
+            opticalScale = 1.0f,
+            includeFontPadding = false,
+            letterSpacing = 0.0f,
+        ),
         factory = {
             FontFamily(
                 Font(
-                    R.font.eb_garamond_medium,
+                    R.font.literata_medium,
                     weight = FontWeight.Medium
                 ),
                 Font(
-                    R.font.eb_garamond_semibold,
+                    R.font.literata_semibold,
                     weight = FontWeight.SemiBold
                 ),
                 Font(
-                    R.font.eb_garamond_bold,
+                    R.font.literata_bold,
                     weight = FontWeight.Bold
                 ),
             )
         },
     )
 
-    private val enDmSans = BundledFontSpec(
+    private val enSans = BundledFontSpec(
         fontId = "bundled:en_dm_sans",
+        metrics = FontMetricsMeta(
+            lineHeight = 1.45f,
+            opticalScale = 1.0f,
+            includeFontPadding = false,
+            letterSpacing = -0.01f,
+        ),
         factory = {
             FontFamily(
                 Font(
@@ -99,6 +106,12 @@ object LanguageFontRegistry {
 
     private val arUthmani = BundledFontSpec(
         fontId = "bundled:ar_uthmani",
+        metrics = FontMetricsMeta(
+            lineHeight = 1.8f,
+            opticalScale = 1.0f,
+            includeFontPadding = true,
+            letterSpacing = 0.0f,
+        ),
         factory = {
             FontFamily(
                 Font(
@@ -113,18 +126,24 @@ object LanguageFontRegistry {
         },
     )
 
-    private val bundledFallbacks: Map<String, BundledLangFonts> = mapOf(
-        "en" to BundledLangFonts(
-            title = enEbGaramond,
-            titleSerif = enEbGaramond,
-            body = enDmSans,
-            bodySerif = enEbGaramond
+    private val bundledFontsById: Map<String, BundledFontSpec> = mapOf(
+        enSerif.fontId to enSerif,
+        enSans.fontId to enSans,
+        arUthmani.fontId to arUthmani,
+    )
+
+    private val bundledFallbacks: Map<String, LangFontIds> = mapOf(
+        "en" to LangFontIds(
+            titleFontId = enSerif.fontId,
+            titleSerifFontId = enSerif.fontId,
+            bodyFontId = enSans.fontId,
+            bodySerifFontId = enSerif.fontId,
         ),
-        "ar" to BundledLangFonts(
-            title = arUthmani,
-            titleSerif = arUthmani,
-            body = arUthmani,
-            bodySerif = arUthmani,
+        "ar" to LangFontIds(
+            titleFontId = arUthmani.fontId,
+            titleSerifFontId = arUthmani.fontId,
+            bodyFontId = arUthmani.fontId,
+            bodySerifFontId = arUthmani.fontId,
         ),
     )
 
@@ -140,7 +159,7 @@ object LanguageFontRegistry {
     @Volatile
     private var lastHit: CacheHit? = null
 
-    private val familyCache = LruCache<String, FontFamily>(MAX_CACHED_FAMILIES)
+    private val familyCache = LruCache<String, FontFamily>(INITIAL_MAX_CACHED_FAMILIES)
 
     fun configureCache(maxEntries: Int) {
         if (maxEntries > 0) {
@@ -189,7 +208,7 @@ object LanguageFontRegistry {
         }
 
         val nextMetrics = HashMap<String, FontMetricsMeta>(manifest.assets.fonts.size)
-        for ((fontId, asset) in manifest.assets.fonts) {
+        for ([fontId, asset] in manifest.assets.fonts) {
             val metrics = asset.metrics ?: continue
             nextMetrics[fontId] = metrics
         }
@@ -201,10 +220,13 @@ object LanguageFontRegistry {
         fontRevision++
     }
 
+    fun isBundledFontId(fontId: String): Boolean = fontId.startsWith(BUNDLED_PREFIX)
+
     fun evictFont(fontId: String) {
         if (lastHit?.fontId == fontId) {
             lastHit = null
         }
+
         familyCache.remove(fontId)
     }
 
@@ -225,94 +247,96 @@ object LanguageFontRegistry {
     )
 
     /**
-     * Returns optional manifest [FontMetricsMeta] for the active installed remote font
-     * matching [langCode] and [role], or `null` when none is configured/installed.
+     * Returns [FontMetricsMeta] for the active font matching [langCode] and [role],
+     * using the exact same resolution order as [get] so metrics always match the
+     * rendered font family.
      */
     fun getMetrics(langCode: String, role: FontRole): FontMetricsMeta? {
-        if (fontMetricsById.isEmpty()) return null
+        val fontId = resolveActiveFontId(langCode, role) ?: return null
 
-        val normalized = normalizeLangCode(langCode)
-        val remoteIds = langToFontIds[normalized] ?: return null
-        val fontId = resolveInstalledRemoteFontId(remoteIds, role) ?: return null
-
-        return fontMetricsById[fontId]
-    }
-
-    private fun resolveInstalledRemoteFontId(
-        remoteIds: LangFontIds,
-        role: FontRole,
-    ): String? {
-        val primaryRemoteId = when (role) {
-            FontRole.TITLE_SERIF -> remoteIds.titleSerifFontId
-            FontRole.BODY_SERIF -> remoteIds.bodySerifFontId
-            FontRole.TITLE -> remoteIds.titleFontId
-            FontRole.BODY -> remoteIds.bodyFontId
-        }
-
-        if (primaryRemoteId != null && resolvedRemoteFonts.containsKey(primaryRemoteId)) {
-            return primaryRemoteId
-        }
-
-        val fallbackRemoteId = when (role) {
-            FontRole.TITLE_SERIF -> remoteIds.titleFontId
-            FontRole.BODY_SERIF -> remoteIds.bodyFontId
-            FontRole.TITLE, FontRole.BODY -> null
-        }
-
-        return if (fallbackRemoteId != null && fallbackRemoteId != primaryRemoteId && resolvedRemoteFonts.containsKey(fallbackRemoteId)) {
-            fallbackRemoteId
-        } else {
-            null
-        }
+        return bundledFontsById[fontId]?.metrics ?: fontMetricsById[fontId]
     }
 
     /**
      * Fast in-memory lookup for [langCode] and [role].
      * Performs zero disk I/O and avoids locking on consecutive calls for the same font.
-     *
-     * Graceful fallback order (never throws):
-     * - Serif role: remote `*_serif` -> remote base role -> bundled fallback -> `null`.
-     * - Base role: remote base role -> bundled fallback -> `null`.
      */
     fun get(langCode: String, role: FontRole): FontFamily? {
-        val normalized = normalizeLangCode(langCode)
+        val fontId = resolveActiveFontId(langCode, role) ?: return null
 
+        return resolveFontFamilyById(fontId)
+    }
+
+    /**
+     * Resolves the single active font ID for [langCode] and [role], uniformly across
+     * both font families and optical metrics:
+     * - Serif role: manifest `*_serif` -> manifest base role -> bundled fallback -> `null`.
+     * - Base role: manifest base role -> bundled fallback -> `null`.
+     */
+    private fun resolveActiveFontId(langCode: String, role: FontRole): String? {
+        val normalized = normalizeLangCode(langCode)
         val remoteIds = langToFontIds[normalized]
+
         if (remoteIds != null) {
-            val resolvedId = resolveInstalledRemoteFontId(remoteIds, role)
-            if (resolvedId != null) {
-                resolvedRemoteFonts[resolvedId]?.let { variants ->
-                    getOrLoadRemote(
-                        resolvedId,
-                        variants,
-                    )?.let { return it }
-                }
+            val primaryId = remoteIds.fontIdFor(role)
+
+            if (primaryId != null && isFontAvailable(primaryId)) {
+                return primaryId
+            }
+
+            val baseId = when (role) {
+                FontRole.TITLE_SERIF -> remoteIds.titleFontId
+                FontRole.BODY_SERIF -> remoteIds.bodyFontId
+                FontRole.TITLE, FontRole.BODY -> null
+            }
+
+            if (baseId != null && baseId != primaryId && isFontAvailable(baseId)) {
+                return baseId
             }
         }
 
-        val fallbackLang = bundledFallbacks[normalized] ?: return null
+        val fallbackId = bundledFallbacks[normalized]?.fontIdFor(role) ?: return null
 
-        val fallback = when (role) {
-            FontRole.TITLE -> fallbackLang.title
-            FontRole.TITLE_SERIF -> fallbackLang.titleSerif
-            FontRole.BODY -> fallbackLang.body
-            FontRole.BODY_SERIF -> fallbackLang.bodySerif
-        } ?: return null
+        return if (bundledFontsById.containsKey(fallbackId)) fallbackId else null
+    }
 
+    private fun isFontAvailable(fontId: String): Boolean =
+        bundledFontsById.containsKey(fontId) || resolvedRemoteFonts.containsKey(fontId)
+
+    private fun LangFontIds.fontIdFor(role: FontRole): String? = when (role) {
+        FontRole.TITLE_SERIF -> titleSerifFontId
+        FontRole.BODY_SERIF -> bodySerifFontId
+        FontRole.TITLE -> titleFontId
+        FontRole.BODY -> bodyFontId
+    }
+
+    private fun resolveFontFamilyById(fontId: String): FontFamily? {
+        bundledFontsById[fontId]?.let { spec ->
+            return getOrLoadBundled(spec)
+        }
+
+        resolvedRemoteFonts[fontId]?.let { variants ->
+            return getOrLoadRemote(fontId, variants)
+        }
+
+        return null
+    }
+
+    private fun getOrLoadBundled(spec: BundledFontSpec): FontFamily? {
         val hit = lastHit
-        if (hit != null && hit.fontId == fallback.fontId) return hit.family
+        if (hit != null && hit.fontId == spec.fontId) return hit.family
 
-        val family = familyCache.get(fallback.fontId) ?: runCatching { fallback.factory() }
+        val family = familyCache.get(spec.fontId) ?: runCatching { spec.factory() }
             .getOrNull()
             ?.also {
                 familyCache.put(
-                    fallback.fontId,
+                    spec.fontId,
                     it
                 )
             } ?: return null
 
         lastHit = CacheHit(
-            fallback.fontId,
+            spec.fontId,
             family
         )
 

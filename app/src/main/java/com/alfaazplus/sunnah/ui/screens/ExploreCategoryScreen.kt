@@ -87,8 +87,8 @@ import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
+import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreCategoryRow
-import com.alfaazplus.sunnah.ui.components.explore.ExploreHadithRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreSectionLabel
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.layoutDirectionForLang
@@ -98,6 +98,7 @@ import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.viewModels.ExploreCategoryViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -118,6 +119,9 @@ fun ExploreCategoryScreen(
 
     // Observe font pack changes once at the screen root.
     val fontRevision = LanguageFontRegistry.fontRevision
+    val arabicSizePercent = ReaderPreferences.observeTextSizePercentArabic()
+    val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
+    val isSerif = ReaderPreferences.observeIsSerifFontStyle()
 
     LaunchedEffect(categoryId, filterMode) {
         viewModel.initArgs(categoryId, filterMode)
@@ -492,17 +496,15 @@ fun ExploreCategoryScreen(
                                         key = { _, exp -> "exp-${exp.id}" },
                                         contentType = { _, _ -> "hadith" },
                                     ) { index, exp ->
-                                        ExploreHadithRow(
+                                        CompactHadithRow(
                                             item = exp,
-                                            preferredLang = state.preferredLang,
-                                            fontRevision = fontRevision,
-                                            isLargeFontScale = isLargeFontScale,
+                                            sizePercent = if (exp.lang == "ar") arabicSizePercent else translationSizePercent,
+                                            isSerif = isSerif,
                                             onClick = {
                                                 navController.safeNavigate(
                                                     Routes.EXPLANATION_DETAIL.arg(exp.id),
                                                 )
                                             },
-                                            modifier = Modifier.padding(horizontal = 16.dp),
                                         )
 
                                         if (index < state.explanations.lastIndex) {
