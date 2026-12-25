@@ -77,7 +77,7 @@ import java.util.Date
 
 
 data class BookmarkViewerData(
-    val hadithId: String,
+    val hadithId: Int,
     val openInReader: Boolean,
     val initialTab: BookmarkTab? = null,
 )
@@ -358,7 +358,7 @@ private fun BookmarkNoteTab(
 
 @Composable
 private fun BookmarkHadithTab(
-    hadithId: String,
+    hadithId: Int,
     item: MutableState<ReaderLayoutItem.HadithUI?>,
     isLoading: MutableState<Boolean>,
     modifier: Modifier = Modifier,
@@ -397,6 +397,8 @@ private fun BookmarkHadithTab(
                                     hadithTextOption = config.hadithTextOption,
                                     isSanadEnabled = config.isSanadEnabled,
                                     isSerifFontStyle = config.isSerifFontStyle,
+                                    isJustifyText = config.isJustifyText,
+                                    hideTashkeel = config.hideTashkeel,
                                 ),
                             )
                             .firstOrNull()

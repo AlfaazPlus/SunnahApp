@@ -94,7 +94,7 @@ fun LayoutOptionSheet(isOpen: Boolean, onDismiss: () -> Unit) {
         isOpen = isOpen,
         onDismiss = onDismiss,
         icon = R.drawable.ic_square_menu,
-        title = stringResource(R.string.hadith_layout),
+        title = stringResource(R.string.reader_layout),
     ) {
         AlertCard(
             modifier = Modifier.padding(horizontal = 12.dp),

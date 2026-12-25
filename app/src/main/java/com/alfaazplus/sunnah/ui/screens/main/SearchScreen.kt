@@ -1,5 +1,7 @@
 package com.alfaazplus.sunnah.ui.screens.main
 
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,7 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.search.BookSearchResults
+import com.alfaazplus.sunnah.ui.components.search.ExplanationSearchResults
 import com.alfaazplus.sunnah.ui.components.search.GlobalSearchTextField
 import com.alfaazplus.sunnah.ui.components.search.HadithSearchResults
 import com.alfaazplus.sunnah.ui.components.search.ScholarsSearchResults
@@ -52,15 +55,34 @@ import com.alfaazplus.sunnah.ui.viewModels.SearchViewModel
 @Composable
 fun SearchScreen(
     withBackButton: Boolean = true,
-    vm: SearchViewModel = hiltViewModel(),
+    initialQuery: String? = null,
+    initialTab: SearchResultTab = SearchResultTab.Hadiths,
 ) {
+    val activity = LocalActivity.current as? ComponentActivity
+    val vm: SearchViewModel = if (activity != null) {
+        hiltViewModel(viewModelStoreOwner = activity)
+    } else {
+        hiltViewModel()
+    }
+
     vm.primaryColor = colorScheme.primary
+
+    var initializedQuery by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialQuery) {
+        if (!initializedQuery && !initialQuery.isNullOrBlank()) {
+            vm.onSearchQueryChanged(initialQuery)
+        }
+
+        initializedQuery = true
+    }
 
     var showSearchFilterSheet by remember { mutableStateOf(false) }
 
     val hadithListState = rememberLazyListState()
     val bookListState = rememberLazyListState()
     val scholarsListState = rememberLazyListState()
+    val explanationsListState = rememberLazyListState()
 
     val currentFilters by vm.currentFilters.collectAsState()
     val searchQuery by vm.searchQuery.collectAsState()
@@ -72,6 +94,7 @@ fun SearchScreen(
             hadithListState.scrollToItem(0)
             bookListState.scrollToItem(0)
             scholarsListState.scrollToItem(0)
+            explanationsListState.scrollToItem(0)
         }
 
         previousSearchQuery = searchQuery
@@ -148,6 +171,7 @@ fun SearchScreen(
                             .align(Alignment.CenterHorizontally),
                         tint = colorScheme.onBackground.alpha(0.6f),
                     )
+
                     Text(
                         text = stringResource(R.string.searchTips),
                         style = MaterialTheme.typography.titleMedium,
@@ -156,11 +180,12 @@ fun SearchScreen(
                     )
                 }
             } else {
-                SearchResultTabs { tab ->
+                SearchResultTabs(initialTab = initialTab) { tab ->
                     when (tab) {
                         SearchResultTab.Hadiths -> HadithSearchResults(vm, hadithListState)
                         SearchResultTab.Books -> BookSearchResults(vm, bookListState)
                         SearchResultTab.Scholars -> ScholarsSearchResults(vm, scholarsListState)
+                        SearchResultTab.Explanations -> ExplanationSearchResults(vm, explanationsListState)
                     }
                 }
             }

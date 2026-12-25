@@ -43,18 +43,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.scholars.Scholar
 import com.alfaazplus.sunnah.helpers.ScholarsHelper
+import com.alfaazplus.sunnah.ui.utils.StringUtils
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.theme.fontUthmani
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.NarratorsViewModel
 
 
 @Composable
 fun NarratorsChainSheet(
-    hadithId: String?,
+    hadithId: Int?,
     onClose: () -> Unit,
 ) {
 
@@ -71,11 +73,11 @@ fun NarratorsChainSheet(
 
 @Composable
 private fun Content(
-    hadithId: String,
+    hadithId: Int,
     vm: NarratorsViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(hadithId) {
-        if (hadithId.isNotBlank()) {
+        if (hadithId > 0) {
             vm.setHadithId(hadithId)
         }
     }
@@ -244,10 +246,17 @@ private fun NarratorCard(
                 )
 
                 if (!narrator.arabic.isNullOrBlank()) {
+                    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
+                    val arabicName = if (hideTashkeel) {
+                        StringUtils.stripArabicTashkeel(narrator.arabic)
+                    } else {
+                        narrator.arabic
+                    }
+
                     Text(
-                        text = narrator.arabic,
+                        text = arabicName,
                         style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = fontUthmani,
+                        fontFamily = LanguageFontRegistry.bodyFont("ar"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

@@ -57,6 +57,9 @@ interface HadithImportDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHadithNarrators(entities: List<HadithNarratorEntity>)
 
+    @Query("SELECT id FROM collections WHERE `key` = :key LIMIT 1")
+    suspend fun getCollectionIdByKey(key: String): Int?
+
     @Query(
         """
         DELETE FROM hadith_related
@@ -64,7 +67,7 @@ interface HadithImportDao {
             OR related_hadith_id IN (SELECT id FROM hadiths WHERE collection_id = :collectionId)
         """
     )
-    suspend fun deleteHadithRelatedForCollection(collectionId: String)
+    suspend fun deleteHadithRelatedForCollection(collectionId: Int)
 
     @Query(
         """
@@ -72,7 +75,7 @@ interface HadithImportDao {
         WHERE hadith_id IN (SELECT id FROM hadiths WHERE collection_id = :collectionId)
         """
     )
-    suspend fun deleteHadithContentsForCollection(collectionId: String)
+    suspend fun deleteHadithContentsForCollection(collectionId: Int)
 
     @Query(
         """
@@ -80,7 +83,7 @@ interface HadithImportDao {
         WHERE hadith_id IN (SELECT id FROM hadiths WHERE collection_id = :collectionId)
         """
     )
-    suspend fun deleteHadithReferencesForCollection(collectionId: String)
+    suspend fun deleteHadithReferencesForCollection(collectionId: Int)
 
     @Query(
         """
@@ -88,7 +91,7 @@ interface HadithImportDao {
         WHERE hadith_id IN (SELECT id FROM hadiths WHERE collection_id = :collectionId)
         """
     )
-    suspend fun deleteHadithGradesForCollection(collectionId: String)
+    suspend fun deleteHadithGradesForCollection(collectionId: Int)
 
     @Query(
         """
@@ -96,10 +99,10 @@ interface HadithImportDao {
         WHERE hadith_id IN (SELECT id FROM hadiths WHERE collection_id = :collectionId)
         """
     )
-    suspend fun deleteHadithNarratorsForCollection(collectionId: String)
+    suspend fun deleteHadithNarratorsForCollection(collectionId: Int)
 
     @Query("DELETE FROM hadiths WHERE collection_id = :collectionId")
-    suspend fun deleteHadithsForCollection(collectionId: String)
+    suspend fun deleteHadithsForCollection(collectionId: Int)
 
     @Query(
         """
@@ -107,10 +110,10 @@ interface HadithImportDao {
         WHERE chapter_id IN (SELECT id FROM chapters WHERE collection_id = :collectionId)
         """
     )
-    suspend fun deleteChapterTranslationsForCollection(collectionId: String)
+    suspend fun deleteChapterTranslationsForCollection(collectionId: Int)
 
     @Query("DELETE FROM chapters WHERE collection_id = :collectionId")
-    suspend fun deleteChaptersForCollection(collectionId: String)
+    suspend fun deleteChaptersForCollection(collectionId: Int)
 
     @Query(
         """
@@ -118,37 +121,37 @@ interface HadithImportDao {
         WHERE book_id IN (SELECT id FROM books WHERE collection_id = :collectionId)
         """
     )
-    suspend fun deleteBookTranslationsForCollection(collectionId: String)
+    suspend fun deleteBookTranslationsForCollection(collectionId: Int)
 
     @Query("DELETE FROM books WHERE collection_id = :collectionId")
-    suspend fun deleteBooksForCollection(collectionId: String)
+    suspend fun deleteBooksForCollection(collectionId: Int)
 
     @Query("DELETE FROM collection_translations WHERE collection_id = :collectionId")
-    suspend fun deleteCollectionTranslations(collectionId: String)
+    suspend fun deleteCollectionTranslations(collectionId: Int)
 
     @Query("DELETE FROM collections WHERE id = :collectionId")
-    suspend fun deleteCollection(collectionId: String)
+    suspend fun deleteCollection(collectionId: Int)
 
     @Query("SELECT DISTINCT lang FROM hadith_contents WHERE lang IN (:langCodes)")
-    suspend fun getDownloadedTranslations(langCodes: List<String>): List<String>
+    suspend fun getDownloadedTranslations(langCodes: List<Int>): List<Int>
 
     @Query("DELETE FROM hadith_contents WHERE lang = :lang")
-    suspend fun deleteHadithContentsForLang(lang: String)
+    suspend fun deleteHadithContentsForLang(lang: Int)
 
     @Query("DELETE FROM hadith_grades WHERE lang = :lang")
-    suspend fun deleteHadithGradesForLang(lang: String)
+    suspend fun deleteHadithGradesForLang(lang: Int)
 
     @Query("DELETE FROM chapter_translations WHERE lang = :lang")
-    suspend fun deleteChapterTranslationsForLang(lang: String)
+    suspend fun deleteChapterTranslationsForLang(lang: Int)
 
     @Query("DELETE FROM book_translations WHERE lang = :lang")
-    suspend fun deleteBookTranslationsForLang(lang: String)
+    suspend fun deleteBookTranslationsForLang(lang: Int)
 
     @Query("DELETE FROM collection_translations WHERE lang = :lang")
-    suspend fun deleteCollectionTranslationsForLang(lang: String)
+    suspend fun deleteCollectionTranslationsForLang(lang: Int)
 
     @Transaction
-    suspend fun deleteTranslationData(lang: String) {
+    suspend fun deleteTranslationData(lang: Int) {
         deleteHadithContentsForLang(lang)
         deleteHadithGradesForLang(lang)
         deleteChapterTranslationsForLang(lang)
@@ -157,7 +160,7 @@ interface HadithImportDao {
     }
 
     @Transaction
-    suspend fun deleteCollectionData(collectionId: String) {
+    suspend fun deleteCollectionData(collectionId: Int) {
         deleteHadithRelatedForCollection(collectionId)
         deleteHadithContentsForCollection(collectionId)
         deleteHadithReferencesForCollection(collectionId)

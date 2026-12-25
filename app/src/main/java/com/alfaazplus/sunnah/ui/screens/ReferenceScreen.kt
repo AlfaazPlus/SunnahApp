@@ -148,6 +148,8 @@ private fun ReferenceScreenContent(
                 arabicSizePercent = config.txtSizePercentArabic,
                 translationSizePercent = config.txtSizePercentTranslation,
                 isSerifFontStyle = config.isSerifFontStyle,
+                isJustifyText = config.isJustifyText,
+                hideTashkeel = config.hideTashkeel,
             )
         }
     }
@@ -164,6 +166,8 @@ private fun ReferenceScreenContent(
             arabicSizePercent = config.txtSizePercentArabic,
             translationSizePercent = config.txtSizePercentTranslation,
             isSerifFontStyle = config.isSerifFontStyle,
+            isJustifyText = config.isJustifyText,
+            hideTashkeel = config.hideTashkeel,
         )
         viewModel.ensureLoaded(key, params)
     }
@@ -286,7 +290,7 @@ private fun ReferenceScreenContent(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = stringResource(R.string.no_topic_hadiths),
+                                    text = stringResource(R.string.reference_not_found),
                                     style = typography.bodyMedium,
                                     color = colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
@@ -321,8 +325,8 @@ private fun ReferenceScreenContent(
 @Composable
 private fun ReferenceCollectionChipsBar(
     chips: List<ReferenceCollectionChip>,
-    selectedCollectionId: String?,
-    onChipSelect: (String?) -> Unit,
+    selectedCollectionId: Int?,
+    onChipSelect: (Int?) -> Unit,
     listState: LazyListState,
 ) {
     LazyRow(

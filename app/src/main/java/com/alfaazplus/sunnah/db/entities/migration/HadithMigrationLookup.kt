@@ -17,5 +17,5 @@ data class HadithIdUrnLookup(
     @ColumnInfo(name = "urn")
     val urn: Long,
     @ColumnInfo(name = "id")
-    val hadithId: String,
+    val hadithId: Int,
 )

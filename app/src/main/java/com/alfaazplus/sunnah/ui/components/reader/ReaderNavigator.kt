@@ -65,7 +65,7 @@ fun ReaderNavigator(
 
     val selectedTab = tabs[selectedTabIndex]
 
-    fun navigateBook(bookId: String) {
+    fun navigateBook(bookId: Int) {
         scope.launch {
             readerVm.initReader(bookId)
 
@@ -73,7 +73,7 @@ fun ReaderNavigator(
         }
     }
 
-    fun navigateHadith(bookId: String, hadithId: String) {
+    fun navigateHadith(bookId: Int, hadithId: Int) {
         scope.launch {
             if (readerVm.activeBookId.value == bookId) {
                 readerVm.requestHadithNavigation(hadithId)
@@ -128,7 +128,7 @@ fun ReaderNavigator(
 @Composable
 private fun BookList(
     readerVm: ReaderViewModel,
-    onBookSelected: (String) -> Unit,
+    onBookSelected: (Int) -> Unit,
 ) {
     val translationLangCode = ReaderPreferences.observeHadithTranslation()
     val books by readerVm.books.collectAsStateWithLifecycle()
@@ -207,7 +207,7 @@ private fun BookList(
 @Composable
 private fun HadithList(
     readerVm: ReaderViewModel,
-    onHadithSelected: (bookId: String, hadithId: String) -> Unit,
+    onHadithSelected: (bookId: Int, hadithId: Int) -> Unit,
 ) {
     val navigationItems by readerVm.hadithNavigationItems.collectAsStateWithLifecycle()
 

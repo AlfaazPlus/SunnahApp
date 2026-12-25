@@ -3,6 +3,7 @@ package com.alfaazplus.sunnah.ui.utils.text
 
 fun String.stripHtml(): String {
     if (isEmpty()) return ""
+    if (!contains('<') && !contains('&')) return this
 
     // First strip HTML tags
     val sb = StringBuilder(length)

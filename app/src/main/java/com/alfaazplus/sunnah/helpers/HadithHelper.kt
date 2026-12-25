@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeType
 import com.alfaazplus.sunnah.db.relations.HadithWithContents
@@ -27,7 +28,8 @@ data class HadithGradeText(
 )
 
 object HadithHelper {
-    const val PREBUILT_HADITHS_VERSION = 1
+    const val PREBUILT_HADITHS_VERSION = 2
+    const val PREBUILT_EXPLANATIONS_VERSION = 2
 
     val INCLUDED_COLLECTIONS: Set<String> = setOf(
         "bukhari",
@@ -48,7 +50,7 @@ object HadithHelper {
     fun getHadithGradeText(ctx: Context, grade: HadithGradeEntity): HadithGradeText? {
         val gradeType = grade.gradeType
 
-        val (labelRes, descRes) = when (gradeType) {
+        val [labelRes, descRes] = when (gradeType) {
             HadithGradeType.SAHIH -> R.string.hadith_grade_sahih to R.string.hadith_grade_sahih_desc
             HadithGradeType.SAHIH_MAQTU -> R.string.hadith_grade_sahih_maqtu to R.string.hadith_grade_sahih_maqtu_desc
             HadithGradeType.SAHIH_MARFU -> R.string.hadith_grade_sahih_marfu to R.string.hadith_grade_sahih_marfu_desc
@@ -141,7 +143,7 @@ object HadithHelper {
     }
 
     private fun HadithWithContents.hotdPreviewText(): String? {
-        val blocks = contents.firstOrNull { it.lang != "ar" }?.blocks ?: return null
+        val blocks = contents.firstOrNull { it.lang != IdCodes.LANG_AR }?.blocks ?: return null
 
         return buildString {
             blocks.forEach { block ->
@@ -176,7 +178,8 @@ object HadithHelper {
         bookName: String?,
         translationLangCode: String,
     ) {
-        val content = hwc.contents.firstOrNull { it.lang == translationLangCode } ?: return
+        val langId = IdCodes.langCode(translationLangCode)
+        val content = hwc.contents.firstOrNull { it.lang == langId } ?: return
 
         val textToShare = buildString {
             content.blocks.forEach {

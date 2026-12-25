@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.ui.LocalNavHostController
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.safeNavigate
@@ -35,6 +37,7 @@ import com.alfaazplus.sunnah.ui.search.BooksSearchResult
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils.metadataLangCodes
+import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import com.alfaazplus.sunnah.ui.utils.text.textStyle
 import com.alfaazplus.sunnah.ui.utils.text.toAnnotatedString
 import com.alfaazplus.sunnah.ui.viewModels.SearchViewModel
@@ -60,15 +63,16 @@ private fun BookSearchItem(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val langStr = IdCodes.langString(item.langCode)
             NumberingCard(
                 numbering = ReaderItemsBuilder.buildNumbering(
                     item.collectionName,
                     item.book.number,
-                    item.langCode,
+                    langStr,
                 ),
             )
 
-            metadataLangCodes(item.langCode).forEach { langCode ->
+            metadataLangCodes(langStr).forEach { langCode ->
                 val title = when (langCode) {
                     "ar" -> item.titleAr
                     else -> item.title
@@ -111,7 +115,7 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
                 .padding(16.dp), contentAlignment = Alignment.Center
         ) {
             Text(
-                text = stringResource(R.string.noResults),
+                text = stringResource(R.string.no_results_found),
                 style = typography.headlineSmall,
             )
         }
@@ -135,7 +139,7 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
             val item = quickSearchResults[index]
             QuickHadithSearchResult(
                 title = buildAnnotatedString {
-                    append("${item.bookNumber}. ${item.bookTitle}")
+                    append("${item.bookNumber}. ${item.bookTitle?.stripHtml().orEmpty()}")
                 },
                 description = {
                     Text(
@@ -151,11 +155,11 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
 
         item {
             SearchResultCount(
-                text = if (booksSearchResults.itemCount == 1) {
-                    stringResource(R.string.one_result_found)
-                } else {
-                    stringResource(R.string.n_results_found, booksSearchResults.itemCount)
-                }
+                text = pluralStringResource(
+                    R.plurals.results_found,
+                    booksSearchResults.itemCount,
+                    booksSearchResults.itemCount,
+                ),
             )
         }
 

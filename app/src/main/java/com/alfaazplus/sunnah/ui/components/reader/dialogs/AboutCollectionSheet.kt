@@ -35,6 +35,7 @@ import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
+import com.alfaazplus.sunnah.ui.utils.text.toHadithRichTextColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,18 +43,21 @@ fun AboutCollectionSheet(cwt: CollectionWithTranslation) {
     var showSheet by remember { mutableStateOf(false) }
     val colors by rememberUpdatedState(colorScheme)
     val translationId = ReaderPreferences.observeHadithTranslation()
+    val hideTashkeel = ReaderPreferences.observeHideTashkeel()
 
     ActionsProvider {
         val actions = LocalHadithActions.current
 
-        val infoAr = remember {
+        val richTextColors = remember(colors) { colors.toHadithRichTextColors() }
+        val infoAr = remember(cwt, hideTashkeel, richTextColors, actions) {
             cwt
                 .getIntro("ar")
                 ?.let {
                     buildHadithAnnotatedString(
                         it,
-                        linkColor = colors.primary,
+                        colors = richTextColors,
                         actions = actions,
+                        stripTashkeel = hideTashkeel,
                     )
                 }
         }
@@ -63,7 +67,7 @@ fun AboutCollectionSheet(cwt: CollectionWithTranslation) {
                 ?.let {
                     buildHadithAnnotatedString(
                         it,
-                        linkColor = colors.primary,
+                        colors = richTextColors,
                         actions = actions,
                     )
                 }

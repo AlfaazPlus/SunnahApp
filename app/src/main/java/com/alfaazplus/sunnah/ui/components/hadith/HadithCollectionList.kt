@@ -103,7 +103,7 @@ fun HadithCollectionList(
                                 cwt = cwt,
                                 translationLangCode = translationLangCode,
                             ) {
-                                onCollectionClick(cwt.collection.id)
+                                onCollectionClick(cwt.collection.id.toString())
                             }
                         }
                     }

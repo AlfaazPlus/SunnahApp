@@ -21,14 +21,19 @@ import com.alfaazplus.sunnah.api.fetchInventoryStreamingResponse
 import com.alfaazplus.sunnah.api.models.InstalledPackState
 import com.alfaazplus.sunnah.api.models.ResourceFormats
 import com.alfaazplus.sunnah.api.models.ResourcePack
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.helpers.BundleErrorCode
 import com.alfaazplus.sunnah.helpers.BundleImportException
+import com.alfaazplus.sunnah.helpers.DeviceProfile
+import com.alfaazplus.sunnah.helpers.bytesToHex
+import com.alfaazplus.sunnah.helpers.checkpointAndOptimize
 import com.alfaazplus.sunnah.helpers.importBundleStream
+import com.alfaazplus.sunnah.helpers.openPossiblyGzipped
 import com.alfaazplus.sunnah.ui.activities.MainActivity
 import com.alfaazplus.sunnah.ui.search.SearchIndexScheduler
+import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
-import com.alfaazplus.sunnah.ui.utils.isGzip
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils
@@ -40,11 +45,10 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.security.MessageDigest
-import java.util.zip.GZIPInputStream
 
 @HiltWorker
 class TranslationDownloadWorker @AssistedInject constructor(
@@ -53,6 +57,9 @@ class TranslationDownloadWorker @AssistedInject constructor(
     @Assisted
     params: WorkerParameters,
     private val database: HadithDatabase,
+    private val explanationsDatabase: ExplanationsDatabase,
+    private val fontPackManager: FontPackManager,
+    private val deviceProfile: DeviceProfile,
 ) : CoroutineWorker(
     ctx,
     params
@@ -153,6 +160,8 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 fallbackUrl = fallbackUrl,
                 dest = tmpFile,
                 expectedSizeBytes = pack.sizeBytes,
+                expectedSha256 = pack.sha256,
+                bufferSize = deviceProfile.ioBufferBytes,
             ) { progress ->
                 if (!isStopped) {
                     setProgressAsync(workDataOf("progress" to (progress ?: 0)))
@@ -165,16 +174,12 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 }
             }
 
-            verifyChecksumIfProvided(
-                tmpFile,
-                pack.sha256
-            )
-
             val installedState = when (format) {
                 ResourceFormats.PB_STREAM_V2 -> importStreamV2(
                     tmpFile,
                     translationId,
-                    pack
+                    pack,
+                    deviceProfile,
                 )
 
                 else -> throw BundleImportException(
@@ -189,6 +194,19 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 id = translationId,
                 state = installedState,
             )
+
+            // Download any optional font assets referenced by this pack.
+            val currentManifest = ResourceUpdateManager.getLocalManifest()
+            if (currentManifest != null && pack.fonts.isNotEmpty()) {
+                if (!isStopped && fontPackManager.getMissingFontIds(pack, currentManifest).isNotEmpty()) {
+                    setForeground(createForegroundInfo(translationId, null))
+                }
+
+                fontPackManager.ensureFontsForPack(
+                    pack = pack,
+                    manifest = currentManifest,
+                )
+            }
 
             SearchIndexScheduler.enqueueLang(
                 applicationContext,
@@ -281,6 +299,8 @@ class TranslationDownloadWorker @AssistedInject constructor(
         fallbackUrl: String?,
         dest: File,
         expectedSizeBytes: Long?,
+        expectedSha256: String?,
+        bufferSize: Int,
         setProgress: suspend (Int?) -> Unit,
     ) {
         try {
@@ -288,6 +308,8 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 url = primaryUrl,
                 dest = dest,
                 expectedSizeBytes = expectedSizeBytes,
+                expectedSha256 = expectedSha256,
+                bufferSize = bufferSize,
                 setProgress = setProgress,
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -300,41 +322,9 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 url = fallbackUrl,
                 dest = dest,
                 expectedSizeBytes = expectedSizeBytes,
+                expectedSha256 = expectedSha256,
+                bufferSize = bufferSize,
                 setProgress = setProgress,
-            )
-        }
-    }
-
-    private fun verifyChecksumIfProvided(file: File, expectedSha256: String?) {
-        val normalizedExpected = expectedSha256
-            ?.trim()
-            ?.lowercase()
-            ?.takeIf { it.isNotEmpty() } ?: return
-        val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-
-        file
-            .inputStream()
-            .buffered()
-            .use { input ->
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    digest.update(
-                        buffer,
-                        0,
-                        read
-                    )
-                }
-            }
-
-        val actual = digest
-            .digest()
-            .joinToString("") { "%02x".format(it) }
-        if (actual != normalizedExpected) {
-            throw BundleImportException(
-                BundleErrorCode.CHECKSUM_MISMATCH,
-                "Downloaded translation failed integrity check",
             )
         }
     }
@@ -343,6 +333,7 @@ class TranslationDownloadWorker @AssistedInject constructor(
         source: File,
         translationId: String,
         pack: ResourcePack?,
+        deviceProfile: DeviceProfile,
     ): InstalledPackState = withContext(Dispatchers.IO) {
         if (!source.exists()) {
             throw BundleImportException(
@@ -351,14 +342,25 @@ class TranslationDownloadWorker @AssistedInject constructor(
             )
         }
 
-        val metadata = openPossiblyGzippedStream(source).use { stream ->
+        val metadata = openPossiblyGzipped(
+            raw = source.inputStream(),
+            bufferSize = deviceProfile.gzipBufferBytes,
+        ).use { stream ->
             database.withWriteTransaction {
-                database.importBundleStream(
-                    stream,
-                    translationId
-                )
+                explanationsDatabase.withWriteTransaction {
+                    database.importBundleStream(
+                        stream = stream,
+                        expectedLang = translationId,
+                        explanationsDatabase = explanationsDatabase,
+                        batchConfig = deviceProfile.importBatches,
+                        pipelineCapacity = deviceProfile.importPipelineCapacity,
+                    )
+                }
             }
         }
+
+        database.checkpointAndOptimize("sunnahapp_db:$translationId")
+        explanationsDatabase.checkpointAndOptimize("explanations_db:$translationId")
 
         val resolvedSections = metadata.sections.ifEmpty {
             pack?.sections.orEmpty()
@@ -375,20 +377,6 @@ class TranslationDownloadWorker @AssistedInject constructor(
             sections = resolvedSections,
             installedAt = System.currentTimeMillis(),
         )
-    }
-
-    private fun openPossiblyGzippedStream(source: File): InputStream {
-        return if (source.isGzip()) {
-            GZIPInputStream(
-                source
-                    .inputStream()
-                    .buffered()
-            )
-        } else {
-            source
-                .inputStream()
-                .buffered()
-        }
     }
 
     private fun createForegroundInfo(
@@ -467,6 +455,8 @@ suspend fun downloadGithubRawContentToFile(
     url: String,
     dest: File,
     expectedSizeBytes: Long? = null,
+    expectedSha256: String? = null,
+    bufferSize: Int = DeviceProfile.DEFAULT_IO_BUFFER_BYTES,
     setProgress: suspend (Int?) -> Unit,
 ) = withContext(Dispatchers.IO) {
     val response = fetchInventoryStreamingResponse(url)
@@ -482,53 +472,79 @@ suspend fun downloadGithubRawContentToFile(
         expectedSizeBytes != null && expectedSizeBytes > 0L -> expectedSizeBytes
         else -> -1L
     }
+    val normalizedExpectedSha = expectedSha256
+        ?.trim()
+        ?.lowercase()
+        ?.takeIf { it.isNotEmpty() }
+    val digest = if (normalizedExpectedSha != null) {
+        MessageDigest.getInstance("SHA-256")
+    } else {
+        null
+    }
     var downloaded = 0L
 
     body
         .byteStream()
         .use { input ->
-            dest
-                .outputStream()
-                .buffered()
-                .use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var lastUpdateTime = 0L
+            BufferedOutputStream(
+                dest.outputStream(),
+                bufferSize,
+            ).use { output ->
+                val buffer = ByteArray(bufferSize)
+                var lastUpdateTime = 0L
 
-                    while (true) {
-                        ensureActive()
+                while (true) {
+                    ensureActive()
 
-                        val bytes = input.read(buffer)
-                        if (bytes <= 0) break
+                    val bytes = input.read(buffer)
+                    if (bytes <= 0) break
 
-                        output.write(
-                            buffer,
-                            0,
-                            bytes
-                        )
-                        downloaded += bytes
+                    output.write(
+                        buffer,
+                        0,
+                        bytes
+                    )
+                    digest?.update(
+                        buffer,
+                        0,
+                        bytes
+                    )
+                    downloaded += bytes
 
-                        val now = System.currentTimeMillis()
-                        val isFinished = totalBytes in 1..downloaded
+                    val now = System.currentTimeMillis()
+                    val isFinished = totalBytes in 1..downloaded
 
-                        if (now - lastUpdateTime >= 2000L || isFinished) {
-                            lastUpdateTime = now
+                    if (now - lastUpdateTime >= 2000L || isFinished) {
+                        lastUpdateTime = now
 
-                            val progress = if (totalBytes > 0L) {
-                                ((downloaded * 100) / totalBytes)
-                                    .toInt()
-                                    .coerceIn(
-                                        0,
-                                        100
-                                    )
-                            } else {
-                                null
-                            }
-
-                            setProgress(progress)
+                        val progress = if (totalBytes > 0L) {
+                            ((downloaded * 100) / totalBytes)
+                                .toInt()
+                                .coerceIn(
+                                    0,
+                                    100
+                                )
+                        } else {
+                            null
                         }
-                    }
 
-                    output.flush()
+                        setProgress(progress)
+                    }
                 }
+
+                output.flush()
+            }
         }
+
+    if (digest != null && normalizedExpectedSha != null) {
+        val actual = bytesToHex(digest.digest())
+
+        if (actual != normalizedExpectedSha) {
+            if (dest.exists()) dest.delete()
+            throw BundleImportException(
+                BundleErrorCode.CHECKSUM_MISMATCH,
+                "Downloaded translation failed integrity check",
+            )
+        }
+    }
 }

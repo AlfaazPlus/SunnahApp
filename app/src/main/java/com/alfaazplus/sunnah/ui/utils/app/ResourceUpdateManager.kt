@@ -6,6 +6,7 @@ import com.alfaazplus.sunnah.api.RetrofitInstance
 import com.alfaazplus.sunnah.api.models.ResourceManifest
 import com.alfaazplus.sunnah.api.models.ResourcePack
 import com.alfaazplus.sunnah.api.models.ResourcePackTypes
+import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.createFile
 import com.alfaazplus.sunnah.ui.utils.getOtherDirectory
 import com.alfaazplus.sunnah.ui.utils.readFileText
@@ -34,6 +35,17 @@ object ResourceUpdateManager {
 
     private val _updateState = MutableStateFlow(ResourceUpdateState.IDLE)
     val updateState: StateFlow<ResourceUpdateState> = _updateState.asStateFlow()
+
+    @Volatile
+    private var fontPackManager: FontPackManager? = null
+
+    fun init(fontPackManager: FontPackManager) {
+        this.fontPackManager = fontPackManager
+
+        scope.launch {
+            fontPackManager.initializeRegistry(getLocalManifest())
+        }
+    }
 
     fun ensureUpdatesChecked(force: Boolean = false) {
         scope.launch {
@@ -86,8 +98,13 @@ object ResourceUpdateManager {
             if (manifestChanged) {
                 _updateState.value = ResourceUpdateState.UPDATING
                 saveLocalManifest(remoteManifest)
+                fontPackManager?.let { manager ->
+                    manager.refreshRegistry(remoteManifest)
+                    manager.syncInstalledPackFonts(remoteManifest)
+                }
                 _updateState.value = ResourceUpdateState.COMPLETED
             } else {
+                fontPackManager?.syncInstalledPackFonts(remoteManifest)
                 _updateState.value = ResourceUpdateState.IDLE
             }
             remoteManifest
@@ -107,6 +124,7 @@ object ResourceUpdateManager {
         remote: ResourceManifest,
     ): Boolean {
         if (remote.manifestVersion != local.manifestVersion) return true
+        if (remote.assets != local.assets) return true
         if (remote.packs.size != local.packs.size) return true
 
         // Compare the full pack definition so changes to url, minAppVersion, sha256, or sections persist locally.

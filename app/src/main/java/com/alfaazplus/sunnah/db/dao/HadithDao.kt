@@ -15,6 +15,7 @@ import com.alfaazplus.sunnah.db.entities.v2.HadithGradeEntity
 import com.alfaazplus.sunnah.db.entities.v2.HadithReferenceEntity
 import com.alfaazplus.sunnah.db.relations.BookWithHadithCount
 import com.alfaazplus.sunnah.db.relations.HadithNavigationItem
+import com.alfaazplus.sunnah.deliverable.v2.NarratorSource
 import com.alfaazplus.sunnah.ui.search.SearchIndexSourceRow
 import kotlinx.coroutines.flow.Flow
 
@@ -22,9 +23,9 @@ data class HadithRefMeta(
     @ColumnInfo(name = "urn")
     val urn: Long,
     @ColumnInfo(name = "id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "collection_id")
-    val collectionId: String,
+    val collectionId: Int,
 )
 
 @Dao
@@ -35,15 +36,14 @@ interface HadithDao {
     @Query("SELECT * FROM collections ORDER BY sort_order")
     fun getCollectionsFlow(): Flow<List<CollectionEntity>>
 
-    @Query(
-        "SELECT * FROM collections WHERE id = :id"
-    )
-    suspend fun getCollectionById(id: String): CollectionEntity?
+    @Query("SELECT * FROM collections WHERE id = :id")
+    suspend fun getCollectionById(id: Int): CollectionEntity?
 
-    @Query(
-        "SELECT * FROM collections WHERE id IN (:collectionIds)"
-    )
-    suspend fun getCollectionsByIds(collectionIds: List<String>): List<CollectionEntity>
+    @Query("SELECT * FROM collections WHERE `key` = :key LIMIT 1")
+    suspend fun getCollectionByKey(key: String): CollectionEntity?
+
+    @Query("SELECT * FROM collections WHERE id IN (:collectionIds)")
+    suspend fun getCollectionsByIds(collectionIds: List<Int>): List<CollectionEntity>
 
     @Query(
         """
@@ -52,16 +52,16 @@ interface HadithDao {
             WHERE books.id = :bookId
             """
     )
-    suspend fun getCollectionByBookId(bookId: String): CollectionEntity?
+    suspend fun getCollectionByBookId(bookId: Int): CollectionEntity?
 
     @Query("SELECT * FROM collection_translations WHERE collection_id IN (:collectionIds) AND lang IN (:langCodes)")
     suspend fun getCollectionTranslations(
-        collectionIds: List<String>,
-        langCodes: List<String>,
+        collectionIds: List<Int>,
+        langCodes: List<Int>,
     ): List<CollectionTranslationEntity>
 
     @Query("SELECT * FROM collection_translations WHERE lang IN (:langCodes)")
-    fun getCollectionTranslationsFlow(langCodes: List<String>): Flow<List<CollectionTranslationEntity>>
+    fun getCollectionTranslationsFlow(langCodes: List<Int>): Flow<List<CollectionTranslationEntity>>
 
     @Query(
         """
@@ -74,7 +74,7 @@ interface HadithDao {
             ORDER BY books.number + 0
         """
     )
-    suspend fun getBooksForCollection(collectionId: String): List<BookWithHadithCount>
+    suspend fun getBooksForCollection(collectionId: Int): List<BookWithHadithCount>
 
     @Query(
         """
@@ -85,7 +85,7 @@ interface HadithDao {
             WHERE books.id = :bookId
         """
     )
-    suspend fun getBookById(bookId: String): BookWithHadithCount?
+    suspend fun getBookById(bookId: Int): BookWithHadithCount?
 
     @Query(
         """
@@ -97,62 +97,58 @@ interface HadithDao {
             GROUP BY books.id
         """
     )
-    suspend fun getBooksByIds(bookIds: List<String>): List<BookWithHadithCount>
+    suspend fun getBooksByIds(bookIds: List<Int>): List<BookWithHadithCount>
 
     @Query("SELECT * FROM book_translations WHERE book_id IN (:bookIds) AND lang IN (:langCodes)")
     suspend fun getBookTranslations(
-        bookIds: List<String>,
-        langCodes: List<String>,
+        bookIds: List<Int>,
+        langCodes: List<Int>,
     ): List<BookTranslationEntity>
 
-    @Query(
-        """SELECT * FROM hadiths WHERE hadiths.id = :id """
-    )
-    suspend fun getHadithById(id: String): HadithEntity?
+    @Query("SELECT * FROM hadiths WHERE hadiths.id = :id")
+    suspend fun getHadithById(id: Int): HadithEntity?
 
-    @Query("SELECT id FROM hadiths WHERE urn = :urn LIMIT 1")
-    suspend fun getHadithIdByUrn(urn: Long): String?
+    @Query("SELECT id FROM hadiths WHERE id = :urn LIMIT 1")
+    suspend fun getHadithIdByUrn(urn: Int): Int?
 
-    @Query(
-        """SELECT * FROM hadiths WHERE hadiths.id IN (:ids) """
-    )
-    suspend fun getHadithsByIds(ids: List<String>): List<HadithEntity>
+    @Query("SELECT * FROM hadiths WHERE hadiths.id IN (:ids)")
+    suspend fun getHadithsByIds(ids: List<Int>): List<HadithEntity>
 
     @Query("SELECT related_hadith_id FROM hadith_related WHERE hadith_id = :hadithId")
-    suspend fun getRelatedHadithIds(hadithId: String): List<String>
+    suspend fun getRelatedHadithIds(hadithId: Int): List<Int>
 
     @Query("SELECT hadith_id FROM hadith_related WHERE hadith_id IN (:hadithIds) GROUP BY hadith_id")
-    suspend fun getHadithIdsWithRelated(hadithIds: List<String>): List<String>
+    suspend fun getHadithIdsWithRelated(hadithIds: List<Int>): List<Int>
 
     @Query("SELECT COUNT(*) FROM hadith_related WHERE hadith_id = :hadithId")
-    suspend fun countRelatedHadiths(hadithId: String): Int
+    suspend fun countRelatedHadiths(hadithId: Int): Int
 
     @Query("SELECT * FROM hadith_contents WHERE hadith_id IN (:hadithIds) AND lang IN (:langCodes)")
     suspend fun getHadithContents(
-        hadithIds: List<String>,
-        langCodes: List<String>,
+        hadithIds: List<Int>,
+        langCodes: List<Int>,
     ): List<HadithContentEntity>
 
     @Query("SELECT * FROM hadith_grades WHERE hadith_id IN (:hadithIds) AND lang IN (:langCodes)")
     suspend fun getHadithGrades(
-        hadithIds: List<String>,
-        langCodes: List<String>,
+        hadithIds: List<Int>,
+        langCodes: List<Int>,
     ): List<HadithGradeEntity>
 
-    @Query("SELECT urn, id FROM hadiths WHERE urn IN (:urns)")
-    suspend fun getHadithIdsByUrns(urns: List<Long>): List<HadithIdUrnLookup>
+    @Query("SELECT id AS urn, id FROM hadiths WHERE id IN (:urns)")
+    suspend fun getHadithIdsByUrns(urns: List<Int>): List<HadithIdUrnLookup>
 
-    @Query("SELECT urn, id, collection_id FROM hadiths WHERE urn IN (:urns)")
-    suspend fun getHadithRefMetaByUrns(urns: List<Long>): List<HadithRefMeta>
+    @Query("SELECT id AS urn, id, collection_id FROM hadiths WHERE id IN (:urns)")
+    suspend fun getHadithRefMetaByUrns(urns: List<Int>): List<HadithRefMeta>
 
-    @Query("SELECT urn, id, collection_id FROM hadiths WHERE id IN (:ids)")
-    suspend fun getHadithRefMetaByIds(ids: List<String>): List<HadithRefMeta>
+    @Query("SELECT id AS urn, id, collection_id FROM hadiths WHERE id IN (:ids)")
+    suspend fun getHadithRefMetaByIds(ids: List<Int>): List<HadithRefMeta>
 
     @Query("SELECT id FROM hadiths WHERE collection_id = :collectionId")
-    suspend fun getHadithIdsForCollection(collectionId: String): List<String>
+    suspend fun getHadithIdsForCollection(collectionId: Int): List<Int>
 
     @Query("SELECT DISTINCT lang FROM hadith_contents ORDER BY lang")
-    suspend fun getSearchIndexLangCodes(): List<String>
+    suspend fun getSearchIndexLangCodes(): List<Int>
 
     @Query(
         """
@@ -160,27 +156,31 @@ interface HadithDao {
             h.id AS hadith_id,
             h.collection_id AS collection_id,
             hc.lang AS lang_code,
-            hc.blocks_json AS blocks_json
+            hc.blocks AS blocks
         FROM hadith_contents AS hc
         INNER JOIN hadiths AS h ON h.id = hc.hadith_id
-        WHERE (:langCode IS NULL OR hc.lang = :langCode)
-        ORDER BY hc.lang, h.urn
-        LIMIT :limit OFFSET :offset
+        WHERE hc.lang = :langCode AND hc.hadith_id > :afterHadithId
+        ORDER BY hc.hadith_id ASC
+        LIMIT :limit
         """
     )
-    suspend fun getSearchIndexSourceRows(langCode: String?, limit: Int, offset: Int): List<SearchIndexSourceRow>
+    suspend fun getSearchIndexSourceRows(
+        langCode: Int,
+        afterHadithId: Int,
+        limit: Int,
+    ): List<SearchIndexSourceRow>
 
     @Query(
         """
-        SELECT COUNT(*) || ':' || COALESCE(SUM(LENGTH(blocks_json)), 0)
+        SELECT COUNT(*) || ':' || COALESCE(SUM(LENGTH(blocks)), 0)
         FROM hadith_contents
         WHERE lang = :langCode
         """
     )
-    suspend fun getSearchIndexFingerprint(langCode: String): String
+    suspend fun getSearchIndexFingerprint(langCode: Int): String
 
-    @Query("SELECT * FROM hadiths WHERE book_id = :bookId ORDER BY urn")
-    suspend fun getHadithsForBook(bookId: String): List<HadithEntity>
+    @Query("SELECT * FROM hadiths WHERE book_id = :bookId ORDER BY id")
+    suspend fun getHadithsForBook(bookId: Int): List<HadithEntity>
 
     @Query(
         """
@@ -190,13 +190,13 @@ interface HadithDao {
                 hadiths.number AS number
             FROM hadiths
             WHERE hadiths.book_id = :bookId
-            ORDER BY hadiths.urn
+            ORDER BY hadiths.id
         """
     )
-    suspend fun getHadithNavigationItemsForBook(bookId: String): List<HadithNavigationItem>
+    suspend fun getHadithNavigationItemsForBook(bookId: Int): List<HadithNavigationItem>
 
     @Query("SELECT COUNT(*) FROM hadiths WHERE book_id = :bookId")
-    suspend fun getHadithCountForBook(bookId: String): Int
+    suspend fun getHadithCountForBook(bookId: Int): Int
 
     @Query(
         """
@@ -216,7 +216,7 @@ interface HadithDao {
         """
     )
     suspend fun getHadithCountForBookFiltered(
-        bookId: String,
+        bookId: Int,
         gradeIds: List<String>,
         hasGradeFilter: Boolean,
         includeUngraded: Boolean,
@@ -227,27 +227,17 @@ interface HadithDao {
             SELECT COUNT(*)
             FROM hadiths
             WHERE book_id = :bookId
-                AND urn < (
-                    SELECT urn
-                    FROM hadiths
-                    WHERE id = :hadithId
-                    LIMIT 1
-                )
+                AND id < :hadithId
         """
     )
-    suspend fun getHadithOffsetInBook(bookId: String, hadithId: String): Int
+    suspend fun getHadithOffsetInBook(bookId: Int, hadithId: Int): Int
 
     @Query(
         """
             SELECT COUNT(*)
             FROM hadiths AS h
             WHERE h.book_id = :bookId
-                AND h.urn < (
-                    SELECT urn
-                    FROM hadiths
-                    WHERE id = :hadithId
-                    LIMIT 1
-                )
+                AND h.id < :hadithId
                 AND (
                     (:hasGradeFilter = 1 AND EXISTS (
                         SELECT 1 FROM hadith_grades AS g
@@ -261,16 +251,16 @@ interface HadithDao {
         """
     )
     suspend fun getHadithOffsetInBookFiltered(
-        bookId: String,
-        hadithId: String,
+        bookId: Int,
+        hadithId: Int,
         gradeIds: List<String>,
         hasGradeFilter: Boolean,
         includeUngraded: Boolean,
     ): Int
 
-    @Query("SELECT * FROM hadiths WHERE book_id = :bookId ORDER BY urn LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM hadiths WHERE book_id = :bookId ORDER BY id LIMIT :limit OFFSET :offset")
     suspend fun getHadithsForBookPage(
-        bookId: String,
+        bookId: Int,
         limit: Int,
         offset: Int,
     ): List<HadithEntity>
@@ -290,12 +280,12 @@ interface HadithDao {
                         WHERE g.hadith_id = h.id
                     ))
                 )
-            ORDER BY h.urn
+            ORDER BY h.id
             LIMIT :limit OFFSET :offset
         """
     )
     suspend fun getHadithsForBookPageFiltered(
-        bookId: String,
+        bookId: Int,
         limit: Int,
         offset: Int,
         gradeIds: List<String>,
@@ -324,8 +314,8 @@ interface HadithDao {
         """
     )
     suspend fun hadithMatchesGradeFilter(
-        bookId: String,
-        hadithId: String,
+        bookId: Int,
+        hadithId: Int,
         gradeIds: List<String>,
         hasGradeFilter: Boolean,
         includeUngraded: Boolean,
@@ -349,11 +339,11 @@ interface HadithDao {
                         WHERE g.hadith_id = hadiths.id
                     ))
                 )
-            ORDER BY hadiths.urn
+            ORDER BY hadiths.id
         """
     )
     suspend fun getHadithNavigationItemsForBookFiltered(
-        bookId: String,
+        bookId: Int,
         gradeIds: List<String>,
         hasGradeFilter: Boolean,
         includeUngraded: Boolean,
@@ -369,32 +359,28 @@ interface HadithDao {
                 )
         """
     )
-    suspend fun getBookUngradedCount(bookId: String): Int
+    suspend fun getBookUngradedCount(bookId: Int): Int
 
     @Query("SELECT * FROM chapters WHERE book_id = :bookId")
-    suspend fun getChaptersForBook(bookId: String): List<ChapterEntity>
+    suspend fun getChaptersForBook(bookId: Int): List<ChapterEntity>
 
     @Query("SELECT * FROM chapter_translations WHERE chapter_id IN (:chapterIds) AND lang IN (:langCodes)")
     suspend fun getChapterTranslations(
-        chapterIds: List<String>,
-        langCodes: List<String>,
+        chapterIds: List<Int>,
+        langCodes: List<Int>,
     ): List<ChapterTranslationEntity>
 
     @Query("SELECT * FROM hadith_references WHERE hadith_id IN (:hadithIds) AND type = 'sunnahcom_reference'")
-    suspend fun getPrimaryReferencesForHadiths(hadithIds: List<String>): List<HadithReferenceEntity>
+    suspend fun getPrimaryReferencesForHadiths(hadithIds: List<Int>): List<HadithReferenceEntity>
 
     @Query("SELECT * FROM hadith_references WHERE hadith_id = :hadithId")
-    suspend fun getReferencesForHadith(hadithId: String): List<HadithReferenceEntity>
+    suspend fun getReferencesForHadith(hadithId: Int): List<HadithReferenceEntity>
 
-    @Query(
-        """
-            SELECT COUNT(*) from hadith_narrators where hadith_id = :hadithId
-        """
-    )
-    suspend fun countNarratorsForHadith(hadithId: String): Int
+    @Query("SELECT COUNT(*) FROM hadith_narrators WHERE hadith_id = :hadithId")
+    suspend fun countNarratorsForHadith(hadithId: Int): Int
 
     @Query("SELECT hadith_id FROM hadith_narrators WHERE hadith_id IN (:hadithIds) GROUP BY hadith_id")
-    suspend fun getHadithIdsWithNarrators(hadithIds: List<String>): List<String>
+    suspend fun getHadithIdsWithNarrators(hadithIds: List<Int>): List<Int>
 
     @Query(
         """
@@ -403,7 +389,10 @@ interface HadithDao {
             ORDER BY position DESC
         """
     )
-    suspend fun getNarratorIdsForHadith(hadithId: String, source: String = "scholars"): List<Int>
+    suspend fun getNarratorIdsForHadith(
+        hadithId: Int,
+        source: Int = NarratorSource.NARRATOR_SOURCE_SCHOLARS.number,
+    ): List<Int>
 
     // ────────────────────────────────────────────────────────────────────────
 
@@ -421,5 +410,5 @@ interface HadithDao {
         LIMIT 1
         """
     )
-    suspend fun getRandomSahihHadithId(): String?
+    suspend fun getRandomSahihHadithId(): Int?
 }

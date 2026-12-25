@@ -11,7 +11,7 @@ import java.util.Date
 data class ReadHistory(
     @PrimaryKey
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "created_at")
     val createdAt: Date = Date(),
 )

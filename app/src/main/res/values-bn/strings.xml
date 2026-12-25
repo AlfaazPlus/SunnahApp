@@ -23,15 +23,12 @@
     <string name="downloaded">ডাউনলোড হয়েছে</string>
     <string name="viewAll">সব দেখুন</string>
 
-    <string name="hadithNumber">হাদীস %s</string>
-    <string name="hadithNumberFull">হাদীস নং %s</string>
     <string name="bookNumberTitle">কিতাব %1$s: %2$s</string>
 
     <string name="books">কিতাব</string>
     <string name="hadiths">হাদীস</string>
-    <string name="hadithRangeValue" formatted="false">%d থেকে %d</string>
-    <string name="totalBooks" formatted="false">মোট কিতাব: %d</string>
-    <string name="totalHadiths" formatted="false">মোট হাদীস: %d</string>
+    <string name="totalBooks">মোট কিতাব: %1$d</string>
+    <string name="totalHadiths">মোট হাদীস: %1$d</string>
     <string name="previousHadith">আগের হাদীস</string>
     <string name="nextHadith">পরের হাদীস</string>
     <string name="previousBook">আগের কিতাব</string>
@@ -55,11 +52,12 @@
     <string name="search_match_exact_phrase_desc">শব্দগুলো একই ক্রমে খুঁজুন, যেমন “পূর্বাপর সমস্ত গুনাহ”।</string>
     <string name="apply_filter">ফিল্টার প্রয়োগ</string>
     <string name="no_results_found">কিছু পাওয়া যায়নি</string>
-    <string name="one_result_found">১টি ফলাফল</string>
-    <string name="n_results_found" formatted="false">%dটি ফলাফল</string>
+    <plurals name="results_found">
+        <item quantity="one">%1$dটি ফলাফল</item>
+        <item quantity="other">%1$dটি ফলাফল</item>
+    </plurals>
     <string name="search_result_menu">খোঁজার ফলাফল মেনু</string>
     <string name="clear_search">খোঁজা মুছুন</string>
-    <string name="noResults">কিছু পাওয়া যায়নি</string>
     <string name="searchTips">হাদীস, কিতাব বা আলেম খুঁজুন</string>
     <string name="searchIndexingInProgress">হাদীস অনুসন্ধান প্রস্তুত করা হচ্ছে। সূচীকরণ শেষ না হওয়া পর্যন্ত ফলাফল অসম্পূর্ণ থাকতে পারে।</string>
 
@@ -100,7 +98,7 @@
     <string name="rate_app">অ্যাপ রেট করুন</string>
     <string name="share_app">অ্যাপ শেয়ার করুন</string>
 
-    <string name="share_app_msg">SunnahApp একটি বিনামূল্যে ওপেন সোর্স অ্যাপ—নবী ﷺ-এর সুন্নাহ পড়ুন ও অন্বেষণ করুন। সুন্দর ইন্টারফেসে অনুবাদ, উন্নত খোঁজ, দৈনিক স্মরণ ও আরও অনেক সুবিধা।\n\nএখনই ডাউনলোড করুন:\n%s</string>
+    <string name="share_app_msg">SunnahApp একটি বিনামূল্যে ওপেন সোর্স অ্যাপ—নবী ﷺ-এর সুন্নাহ পড়ুন ও অন্বেষণ করুন। সুন্দর ইন্টারফেসে অনুবাদ, উন্নত খোঁজ, দৈনিক স্মরণ ও আরও অনেক সুবিধা।\n\nএখনই ডাউনলোড করুন:\n%1$s</string>
 
     <string name="install_quranapp">QuranApp ইনস্টল করুন</string>
     <string name="install_quranapp_description">অনুবাদ, শব্দার্থ, তিলাওয়াতসহ কুরআনের এই রেফারেন্স পড়ুন। QuranApp বিনামূল্যে, নিরাপদ ও ওপেন সোর্স</string>
@@ -110,7 +108,7 @@
     <string name="install_from_github">GitHub থেকে ইনস্টল</string>
     <string name="donate">আমাদের দান করুন</string>
 
-    <string name="hadith_layout">হাদীস দেখার ধরন</string>
+    <string name="reader_layout">হাদীস দেখার ধরন</string>
     <string name="hadith_layout_description">আড়াআড়ি — হাদীস বাম-ডানে স্ক্রল হবে।\nউল্লম্ব — হাদীস উপর-নিচে স্ক্রল হবে।</string>
 
     <string name="horizontal">আড়াআড়ি</string>
@@ -170,7 +168,6 @@
     <string name="scholar_rank_4th_century">৪র্থ শতাব্দী হিজরি</string>
     <string name="scholar_rank_5th_century">৫ম শতাব্দী হিজরি</string>
     <string name="scholar_kunya">কুনিয়াত: %1$s</string>
-    <string name="scholar_interests">আগ্রহের বিষয়</string>
     <string name="scholar_lifespan_places">জীবনকাল ও স্থান</string>
     <string name="scholar_academic_lineage">ইলমি পরম্পরা</string>
     <string name="scholar_family">পরিবার</string>
@@ -240,7 +237,6 @@
 
     <string name="open_in_reader">রিডারে খুলুন</string>
 
-    <string name="quick_reference_n_hadiths">%1$dটি হাদীস</string>
 
     <string name="quick_reference_not_found">উল্লেখিত হাদীস লোড করা যায়নি।</string>
 
@@ -334,12 +330,9 @@
     <string name="primaryCollections">প্রধান সংগ্রহ</string>
     <string name="selection">নির্বাচিত সংগ্রহ</string>
 
-    <string name="noUrduTranslation">এই হাদীসের উর্দু অনুবাদ এখনো নেই।</string>
-    <string name="noBanglaTranslation">এই হাদীসের বাংলা অনুবাদ এখনো নেই।</string>
-    <string name="noFrenchTranslation">এই হাদীসের ফরাসি অনুবাদ এখনো নেই।</string>
-    <string name="noIndonesianTranslation">এই হাদীসের ইন্দোনেশীয় অনুবাদ এখনো নেই।</string>
+    <string name="no_translation_available">এই আইটেমটির জন্য %1$s অনুবাদ উপলব্ধ নয়।</string>
 
-    <string name="hadith_grade_label_format">হুকুম: %s</string>
+    <string name="hadith_grade_label_format">হুকুম: %1$s</string>
 
     <string name="hadith_grade_sahih">সহীহ</string>
     <string name="hadith_grade_sahih_desc">বিশুদ্ধ ও নির্ভরযোগ্য হাদিস</string>
@@ -476,6 +469,43 @@
     <string name="reader_book_number">বই %1$s</string>
     <string name="organizing_collection">%1$s সাজানো হচ্ছে…</string>
     <string name="hadith_setup_storage_full">হাদিস ডেটাবেস সেট আপ করার জন্য পর্যাপ্ত স্টোরেজ নেই।</string>
+
+    <string name="download_fonts_pending">ফন্ট ডাউনলোড অপেক্ষমাণ</string>
+    <string name="justify_text">লেখা সমান করুন</string>
+    <string name="hide_tashkeel">তাশকীল লুকান</string>
+    <string name="updateApp">ডাউনলোড করতে অ্যাপ আপডেট করুন</string>
+
+    <string name="explore">অন্বেষণ</string>
+    <string name="explanations">ব্যাখ্যাসমূহ</string>
+    <string name="explanation">হাদিস</string>
+    <string name="explanations_subtitle">বিষয়ভিত্তিক হাদিস ও ব্যাখ্যা ব্রাউজ করুন</string>
+    <string name="no_explanations_found">কোনো হাদিস পাওয়া যায়নি</string>
+    <string name="explore_search_placeholder">হাদিস খুঁজুন…</string>
+    <string name="explore_open_global_search">সার্বিক অনুসন্ধানে খুঁজুন</string>
+    <string name="explore_featured_label">নির্বাচিত হাদিস</string>
+    <string name="explore_continue_reading">পড়া চালিয়ে যান</string>
+    <string name="explore_filter_all">সব</string>
+    <string name="explore_filter_sahih">সহীহ</string>
+    <string name="explore_categories">বিভাগসমূহ</string>
+    <string name="explore_subcategories">উপবিভাগসমূহ</string>
+    <string name="explore_loading_more">আরও হাদিস লোড হচ্ছে</string>
+    <string name="explore_section_explanation">ব্যাখ্যা</string>
+    <string name="explore_section_benefits">মূল শিক্ষা</string>
+    <string name="explore_section_related">সম্পর্কিত</string>
+    <string name="explore_section_references">সূত্রসমূহ</string>
+    <string name="explore_share_explanation">হাদিস শেয়ার করুন</string>
+    <string name="explore_copy_explanation">হাদিস কপি করুন</string>
+    <string name="explore_explanations_for_hadith">এই হাদিসের ব্যাখ্যাসমূহ</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$dটি উপবিভাগ</item>
+        <item quantity="other">%1$dটি উপবিভাগ</item>
+    </plurals>
+    <string name="all_collections">সকল সংকলন</string>
+    <string name="reference_not_found">সূত্রের তথ্য লোড করা যায়নি।</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$dটি হাদিস</item>
+        <item quantity="other">%1$dটি হাদিস</item>
+    </plurals>
 
     <!-- Notification channel labels -->
 </resources>

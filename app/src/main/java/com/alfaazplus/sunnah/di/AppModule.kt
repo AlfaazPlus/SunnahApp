@@ -5,24 +5,30 @@ import android.database.sqlite.SQLiteException
 import androidx.room3.Room
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.db.databases.ScholarsDatabase
+import com.alfaazplus.sunnah.db.databases.SEARCH_INDEX_FTS_CALLBACK
 import com.alfaazplus.sunnah.db.databases.SearchIndexDatabase
-import com.alfaazplus.sunnah.db.databases.TopicsDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabaseLegacy
+import com.alfaazplus.sunnah.db.migrations.USER_DB_MIGRATION_2_TO_3
+import com.alfaazplus.sunnah.helpers.DeviceProfile
+import com.alfaazplus.sunnah.helpers.copyStream
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.hadith.SearchRepository
-import com.alfaazplus.sunnah.repository.topics.TopicsRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
+import com.alfaazplus.sunnah.ui.models.reference.ReferenceHadithStore
+import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
+import com.alfaazplus.sunnah.ui.utils.topics.TopicImageLoader
 import dagger.Module
-import kotlinx.coroutines.Dispatchers
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
 import javax.inject.Singleton
 
 @Module
@@ -58,11 +64,9 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTopicsDatabase(app: Application): TopicsDatabase {
+    fun provideExplanationsDatabase(app: Application): ExplanationsDatabase {
         return Room
-            .databaseBuilder(app, TopicsDatabase::class.java, "topics_db")
-            .createFromAsset("topics.db")
-            .setDriver(RecoveringAssetSQLiteDriver(app, "topics_db", "topics.db"))
+            .databaseBuilder(app, ExplanationsDatabase::class.java, "explanations_db")
             .fallbackToDestructiveMigration(true)
             .build()
     }
@@ -72,6 +76,7 @@ object AppModule {
     fun provideUserDatabase(app: Application): UserDatabase {
         return Room
             .databaseBuilder(app, UserDatabase::class.java, "user_db_2")
+            .addMigrations(USER_DB_MIGRATION_2_TO_3)
             .build()
     }
 
@@ -80,7 +85,7 @@ object AppModule {
     fun provideHadithDatabase(app: Application): HadithDatabase {
         return Room
             .databaseBuilder(app, HadithDatabase::class.java, "sunnahapp_db")
-            .fallbackToDestructiveMigration(false)
+            .fallbackToDestructiveMigration(true)
             .build()
     }
 
@@ -91,14 +96,19 @@ object AppModule {
             .databaseBuilder(app, SearchIndexDatabase::class.java, "search_index")
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
+            .addCallback(SEARCH_INDEX_FTS_CALLBACK)
             .fallbackToDestructiveMigration(true)
             .build()
     }
 
     @Provides
     @Singleton
-    fun provideHadithRepository2(hadithDb: HadithDatabase, scholarsDb: ScholarsDatabase): HadithRepository {
-        return HadithRepository(hadithDb, scholarsDb.scholarsDao)
+    fun provideHadithRepository2(
+        hadithDb: HadithDatabase,
+        scholarsDb: ScholarsDatabase,
+        deviceProfile: DeviceProfile,
+    ): HadithRepository {
+        return HadithRepository(hadithDb, scholarsDb.scholarsDao, deviceProfile.paging)
     }
 
     @Provides
@@ -109,14 +119,37 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSearchRepository(searchDb: SearchIndexDatabase, hadithRepo: HadithRepository): SearchRepository {
-        return SearchRepository( searchDb, hadithRepo)
+    fun provideDeviceProfile(app: Application): DeviceProfile {
+        return DeviceProfile
+            .of(app)
+            .also { profile ->
+                TopicImageLoader.configureCache(profile.caches.topicImages)
+                ReferenceHadithStore.configureCache(profile.caches.referenceModels)
+                LanguageFontRegistry.configureCache(profile.caches.fontFamilies)
+            }
     }
 
     @Provides
     @Singleton
-    fun provideTopicsRepository(topicsDb: TopicsDatabase, hadithRepo: HadithRepository): TopicsRepository {
-        return TopicsRepository(topicsDb.topicsDao, hadithRepo)
+    fun provideSearchRepository(
+        deviceProfile: DeviceProfile,
+        searchDb: SearchIndexDatabase,
+        hadithRepo: HadithRepository,
+        explanationsRepo: ExplanationsRepository,
+    ): SearchRepository {
+        return SearchRepository(
+            database = searchDb,
+            hadithRepo = hadithRepo,
+            explanationsRepo = explanationsRepo,
+            searchIndexConfig = deviceProfile.searchIndex,
+            pagingProfile = deviceProfile.paging,
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideExplanationsRepository(explanationsDb: ExplanationsDatabase): ExplanationsRepository {
+        return ExplanationsRepository(explanationsDb.explanationsDao)
     }
 }
 
@@ -131,12 +164,16 @@ private class RecoveringAssetSQLiteDriver(
             delegate.open(fileName)
         } catch (_: SQLiteException) {
             app.deleteDatabase(dbName)
-            app.assets.open(assetPath).use { input ->
-                app.getDatabasePath(dbName)
-                    .apply { parentFile?.mkdirs() }
-                    .outputStream()
-                    .use { output -> input.copyTo(output) }
-            }
+            app.assets
+                .open(assetPath)
+                .use { input ->
+                    val bufferSize = DeviceProfile.of(app).ioBufferBytes
+                    app
+                        .getDatabasePath(dbName)
+                        .apply { parentFile?.mkdirs() }
+                        .outputStream()
+                        .use { output -> copyStream(input, output, bufferSize) }
+                }
             delegate.open(fileName)
         }
     }

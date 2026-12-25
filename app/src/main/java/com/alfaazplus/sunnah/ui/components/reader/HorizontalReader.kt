@@ -11,10 +11,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.screens.LocalReaderScaffoldController
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderPreparedData
@@ -22,7 +24,7 @@ import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 
-fun resolveReaderItemIndex(items: List<ReaderLayoutItem>, hadithId: String?): Int? {
+fun resolveReaderItemIndex(items: List<ReaderLayoutItem>, hadithId: Int?): Int? {
     if (hadithId == null) {
         return 0
     }
@@ -39,7 +41,7 @@ fun resolveReaderItemIndex(items: List<ReaderLayoutItem>, hadithId: String?): In
 fun HorizontalReader(
     readerVm: ReaderViewModel,
     preparedData: ReaderPreparedData,
-    nestedScrollConnection: NestedScrollConnection,
+    topContentPadding: Dp,
 ) {
     val scaffoldController = LocalReaderScaffoldController.current
     val readerItems = preparedData.items
@@ -86,9 +88,14 @@ fun HorizontalReader(
         }
     }
 
+    val context = LocalContext.current
+    val beyondViewportPageCount = remember(context) {
+        DeviceProfile.of(context).readerBeyondViewportPages
+    }
+
     HorizontalPager(
         state = pagerState,
-        beyondViewportPageCount = 1,
+        beyondViewportPageCount = beyondViewportPageCount,
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
@@ -99,9 +106,9 @@ fun HorizontalReader(
             when (item) {
                 is ReaderLayoutItem.HadithUI -> {
                     HadithItemView(
-                        modifier = Modifier.nestedScroll(nestedScrollConnection),
                         hadithUi = item,
                         isVertical = false,
+                        topContentPadding = topContentPadding,
                     )
                 }
             }

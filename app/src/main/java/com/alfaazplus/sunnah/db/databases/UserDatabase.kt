@@ -1,7 +1,7 @@
 package com.alfaazplus.sunnah.db.databases
 
-import androidx.room3.ColumnTypeConverters
 import androidx.room3.AutoMigration
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -20,7 +20,7 @@ import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
         UserBookmark::class,
         ReadHistory::class,
     ],
-    version = 2,
+    version = 3,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ColumnTypeConverters(UserDbConverters::class)

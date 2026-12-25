@@ -64,6 +64,8 @@ class HotdViewModel @Inject constructor(
                     hadithTextOption = if (config.hadithTextOption == HadithTextOption.ONLY_ARABIC) config.hadithTextOption else HadithTextOption.ONLY_TRANSLATION,
                     isSanadEnabled = false,
                     isSerifFontStyle = config.isSerifFontStyle,
+                    isJustifyText = config.isJustifyText,
+                    hideTashkeel = config.hideTashkeel,
                 )
 
                 ReaderItemsBuilder

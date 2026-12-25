@@ -1,0 +1,431 @@
+<resources>
+    <string name="app_version">Uygulama sürümü</string>
+
+    <string name="next">İleri</string>
+    <string name="skip">Atla</string>
+    <string name="back">Geri</string>
+    <string name="getStarted">Başla</string>
+    <string name="previous">Önceki</string>
+    <string name="top">En üst</string>
+    <string name="cancel">İptal</string>
+    <string name="close">Kapat</string>
+    <string name="clear">Temizle</string>
+    <string name="delete">Sil</string>
+    <string name="create">Oluştur</string>
+    <string name="goBack">Geri dön</string>
+    <string name="copy">Kopyala</string>
+    <string name="selectAll">Tümünü seç</string>
+    <string name="enable">Etkinleştir</string>
+    <string name="disable">Devre dışı bırak</string>
+    <string name="enabled">Etkin</string>
+    <string name="disabled">Devre dışı</string>
+    <string name="allow">İzin ver</string>
+    <string name="downloading">İndiriliyor…</string>
+    <string name="downloaded">İndirildi</string>
+    <string name="viewAll">Tümünü gör</string>
+
+    <string name="bookNumberTitle">Kitap %1$s: %2$s</string>
+
+    <string name="books">Kitaplar</string>
+    <string name="hadiths">Hadisler</string>
+    <string name="totalBooks">Toplam kitap: %1$d</string>
+    <string name="totalHadiths">Toplam hadis: %1$d</string>
+    <string name="previousHadith">Önceki Hadis</string>
+    <string name="nextHadith">Sonraki Hadis</string>
+    <string name="previousBook">Önceki Kitap</string>
+    <string name="nextBook">Sonraki Kitap</string>
+
+    <string name="search">Ara</string>
+    <string name="global_search">Genel Arama</string>
+    <string name="search_placeholder">Aranacak kelimeyi girin…</string>
+    <string name="search_book">Kitap ara…</string>
+    <string name="search_hadith">Hadis ara…</string>
+    <string name="search_filter">Arama filtresi</string>
+    <string name="search_in">Şurada ara…</string>
+    <string name="search_for">Şunu ara…</string>
+    <string name="search_hint">Ara…</string>
+    <string name="search_match">Eşleşme</string>
+    <string name="search_match_any_words">Herhangi bir kelime</string>
+    <string name="search_match_any_words_desc">Arama kelimelerinden bir veya daha fazlasını içeren sonuçları bul.</string>
+    <string name="search_match_all_words">Tüm kelimeler</string>
+    <string name="search_match_all_words_desc">Arama kelimelerinin tamamını içeren sonuçları bul.</string>
+    <string name="search_match_exact_phrase">Tam ifade</string>
+    <string name="search_match_exact_phrase_desc">Kelimeleri aynı sırayla bul; örneğin “geçmiş günahları”.</string>
+    <string name="apply_filter">Filtreyi uygula</string>
+    <string name="no_results_found">Sonuç bulunamadı</string>
+    <plurals name="results_found">
+        <item quantity="one">%1$d sonuç bulundu</item>
+        <item quantity="other">%1$d sonuç bulundu</item>
+    </plurals>
+    <string name="search_result_menu">Arama sonucu menüsü</string>
+    <string name="clear_search">Aramayı temizle</string>
+
+    <string name="menu">Menü</string>
+    <string name="settings">Ayarlar</string>
+    <string name="app_settings">Uygulama Ayarları</string>
+    <string name="reader_settings">Okuyucu Ayarları</string>
+    <string name="other_settings">Diğer</string>
+    <string name="advanced_settings">Gelişmiş ayarlar</string>
+
+    <string name="home">Ana Sayfa</string>
+    <string name="history">Geçmiş</string>
+    <string name="library">Kütüphane</string>
+    <string name="theme_default">Varsayılan</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_blue">Mavi</string>
+    <string name="theme_red">Kırmızı</string>
+    <string name="theme_purple">Mor</string>
+    <string name="theme_violet">Menekşe</string>
+    <string name="theme_yellow">Sarı</string>
+    <string name="theme_mono">Tek Renk</string>
+    <string name="app_langauge">Uygulama Dili</string>
+    <string name="app_theme">Tema</string>
+    <string name="theme_colors">Tema Renkleri</string>
+    <string name="theme_mode">Tema Modu</string>
+    <string name="light">Açık</string>
+    <string name="dark">Koyu</string>
+    <string name="system_default">Sistem Varsayılanı</string>
+    <string name="theme_dark_description">Koyu tema pil tüketimini azaltır ve gözler için daha rahattır</string>
+    <string name="theme_default_description">Sistem ayarlarına göre otomatik ayarla</string>
+    <string name="dynamic_color">Dinamik Renk</string>
+    <string name="dynamic_color_description">Tema rengini duvar kağıdına göre değiştir</string>
+    <string name="github">GitHub</string>
+    <string name="github_description">Sorun bildirmek veya katkıda bulunmak için uygulamanın GitHub deposunu ziyaret edin</string>
+    <string name="privacy_policy">Gizlilik Politikası</string>
+    <string name="about_us">Hakkımızda</string>
+    <string name="rate_app">Uygulamayı Değerlendir</string>
+    <string name="share_app">Uygulamayı Paylaş</string>
+    <string name="share_app_msg">SunnahApp, Peygamberimiz ﷺ\'in sünnetini okuyup keşfetmek için ücretsiz ve açık kaynaklı bir uygulamadır. Çeviri, gelişmiş arama, günlük hatırlatıcı ve daha birçok özelliği sade bir arayüzle sunar.\n\nHEMEN İNDİRİN:\n%1$s</string>
+    <string name="install_quranapp">QuranApp\'i Yükle</string>
+    <string name="install_quranapp_description">Bu Kur\'an referansını mealler, kelime anlamları, tilavet ve daha fazlasıyla okuyun. QuranApp ücretsiz, güvenli ve açık kaynaklıdır</string>
+    <string name="install_quranapp_description_short">Ücretsiz, güvenli ve açık kaynaklı</string>
+    <string name="install_from_google_play">Google Play\'den yükle</string>
+    <string name="install_from_github">GitHub\'dan yükle</string>
+    <string name="donate">Bize Bağış Yapın</string>
+    <string name="reader_layout">Okuyucu Düzeni</string>
+    <string name="hadith_layout_description">Yatay — Hadisler sağa ve sola kaydırılır.\nDikey — Hadisler yukarı ve aşağı kaydırılır.</string>
+    <string name="horizontal">Yatay</string>
+    <string name="vertical">Dikey</string>
+    <string name="add">Ekle</string>
+    <string name="label_new">Yeni</string>
+    <string name="remove">Kaldır</string>
+    <string name="update">Güncelle</string>
+    <string name="edit">Düzenle</string>
+    <string name="done">Bitti</string>
+    <string name="reset">Sıfırla</string>
+    <string name="select_color">Renk Seç</string>
+    <string name="select_icon">Simge Seç</string>
+    <string name="change_to_horizontal_layout">Yatay düzene geç</string>
+    <string name="change_to_vertical_layout">Dikey düzene geç</string>
+    <string name="text_size_and_style">Metin Boyutu ve Stili</string>
+    <string name="serif_font_style">Serif Yazı Tipi</string>
+    <string name="download_fonts_pending">Yazı tipi indirmesi bekleniyor</string>
+    <string name="justify_text">Metni İki Yana Yasla</string>
+    <string name="hide_tashkeel">Harekeleri gizle</string>
+    <string name="arabic_text_size">Arapça Metin Boyutu</string>
+    <string name="translation_text_size">Çeviri Metin Boyutu</string>
+    <string name="hadith_text_option">Hadis Metni Seçeneği</string>
+    <string name="show_arabic_and_translation">Hem Arapça hem çeviriyi göster</string>
+    <string name="show_only_arabic">Yalnızca Arapçayı göster</string>
+    <string name="show_only_translation">Yalnızca çeviriyi göster</string>
+    <string name="show_sanad">Senedi Göster</string>
+    <string name="show_sanad_description">Hadis metinlerinde râvi zincirini göster</string>
+    <string name="show_chapter">Bölümü Göster</string>
+    <string name="manage_collections">Koleksiyonları Yönet</string>
+    <string name="about_collection">Bu koleksiyon hakkında</string>
+    <string name="delete_collection">Koleksiyon Silinsin mi?</string>
+    <string name="collection_name">Koleksiyon Adı</string>
+    <string name="collection_name_hint">Koleksiyon adını girin</string>
+    <string name="description">Açıklama</string>
+    <string name="collection_description_hint">Koleksiyon açıklamasını girin</string>
+    <string name="msg_delete_collection">Bu koleksiyonu silmek istediğinizden emin misiniz?</string>
+    <string name="msg_collection_deleted">Koleksiyon başarıyla silindi.</string>
+    <string name="narrators_chain">Râvi Zinciri</string>
+    <string name="desc_narrators_chain">Râvi zincirini görüntüle</string>
+    <string name="scholar_info">Âlim Bilgisi</string>
+    <string name="scholars">Âlimler</string>
+    <string name="scholar_rank_prophet">Peygamber</string>
+    <string name="scholar_rank_companion">Sahâbî (Sahâbe)</string>
+    <string name="scholar_rank_follower">Tâbiî (Tâbiîn)</string>
+    <string name="scholar_rank_successor">Tebe-i Tâbiîn</string>
+    <string name="scholar_rank_3rd_century">Hicri 3. Yüzyıl Âlimi</string>
+    <string name="scholar_rank_4th_century">Hicri 4. Yüzyıl Âlimi</string>
+    <string name="scholar_rank_5th_century">Hicri 5. Yüzyıl Âlimi</string>
+    <string name="scholar_kunya">Künye: %1$s</string>
+    <string name="scholar_lifespan_places">Yaşam Süresi ve Yerler</string>
+    <string name="scholar_academic_lineage">İlmi Silsile</string>
+    <string name="scholar_family">Aile</string>
+    <string name="scholar_biography">Biyografi</string>
+    <string name="scholar_teachers">Hocaları</string>
+    <string name="scholar_students">Öğrencileri</string>
+    <string name="scholar_birth">Doğum</string>
+    <string name="scholar_death">Vefat</string>
+    <string name="scholar_death_cause">Vefat sebebi</string>
+    <string name="scholar_places_of_stay">Yaşadığı yerler</string>
+    <string name="scholar_parents">Anne-babası</string>
+    <string name="scholar_siblings">Kardeşleri</string>
+    <string name="scholar_spouses">Eşleri</string>
+    <string name="scholar_children">Çocukları</string>
+    <string name="read_more">Devamını oku</string>
+    <string name="show_less">Daha az göster</string>
+    <string name="copy_hadith_number">Hadis numarasını kopyala</string>
+    <string name="add_to_bookmarks">Yer İmlerine Ekle</string>
+    <string name="added_to_bookmarks">Yer imlerine eklendi</string>
+    <string name="remove_from_bookmarks">Yer İmlerinden Kaldır</string>
+    <string name="add_to_collection">Koleksiyona Ekle</string>
+    <string name="remove_from_collection">Koleksiyondan Kaldır</string>
+    <string name="confirm_remove_hadith_from_collection">Bu hadis koleksiyondan kaldırılsın mı?</string>
+    <string name="select_collections">Koleksiyon Seç</string>
+    <string name="bookmarks">Yer İmleri</string>
+    <string name="delete_all_bookmarks">Tüm yer imleri silinsin mi?</string>
+    <string name="delete_bookmark_confirmation">Yer imi silinsin mi?</string>
+    <string name="all_bookmarks_deleted">Tüm yer imleri silindi.</string>
+    <string name="collections">Koleksiyonlar</string>
+    <string name="no_collections">Henüz koleksiyon oluşturulmadı.</string>
+    <string name="no_collection_items">Bu koleksiyonda hadis yok. Sevdiğiniz hadislere kolayca ulaşmak için koleksiyonlar oluşturabilirsiniz.</string>
+    <string name="create_collection">Koleksiyon Oluştur</string>
+    <string name="update_collection">Koleksiyonu Güncelle</string>
+    <string name="msg_delete_user_collection">Bu koleksiyonu silmek istediğinizden emin misiniz? Bu koleksiyona kaydettiğiniz tüm hadisler silinecektir.</string>
+    <string name="copied_to_clipboard">Panoya kopyalandı</string>
+    <string name="paste_log_github_issue">Kayıt panoya kopyalandı. Lütfen GitHub sorununa yapıştırın.</string>
+    <string name="paste_reference_github_issue">Hadis referansı panoya kopyalandı. Lütfen GitHub sorununa yapıştırın.</string>
+    <string name="hadith_of_the_day">Günün Hadisi</string>
+    <string name="hadith_options">Hadis Seçenekleri</string>
+    <string name="share_this_hadith">Bu Hadisi Paylaş</string>
+    <string name="copy_hadith_text">Hadis Metnini Kopyala</string>
+    <string name="report_issue">Sorun Bildir</string>
+    <string name="note">Not</string>
+    <string name="optional_note">İsteğe Bağlı Not</string>
+    <string name="no_hadith_content">Hadis metni kullanılamıyor.</string>
+    <string name="no_note">Not eklenmedi</string>
+    <string name="open_in_reader">Okuyucuda Aç</string>
+    <string name="quick_reference_not_found">Referans verilen hadis yüklenemedi.</string>
+    <string name="hadith_references">Hadis Referansları</string>
+    <string name="ref_type_sunnahcom">Referans</string>
+    <string name="ref_type_app">Uygulama referansı</string>
+    <string name="ref_type_in_book">Kitap içi referans</string>
+    <string name="ref_type_english_translation">İngilizce referans</string>
+    <string name="ref_type_arabic_english_book">Arapça/İngilizce kitap referansı</string>
+    <string name="ref_type_arabic">Arapça referans</string>
+    <string name="ref_type_us_msa">USC-MSA web (İngilizce) referansı</string>
+    <string name="ref_deprecated">(kullanımdan kaldırıldı)</string>
+    <string name="no_references">Referans bulunmuyor.</string>
+    <string name="no_bookmarks">Henüz yer imi yok.</string>
+    <string name="reading_history">Okuma Geçmişi</string>
+    <string name="no_reading_history">Okuma geçmişiniz burada görünür.</string>
+    <string name="clear_reading_history">Okuma Geçmişi Temizlensin mi?</string>
+    <string name="reading_history_cleared">Okuma geçmişi temizlendi.</string>
+    <string name="action_cannot_be_undone">Bu işlem geri alınamaz.</string>
+    <string name="last_crash_log">Son çökme kaydı</string>
+    <string name="app_logs">Uygulama kayıtları</string>
+    <string name="app_logs_desc">Çökme kayıtları, bastırılmış kayıtlar</string>
+    <string name="crash_logs">Çökme kayıtları</string>
+    <string name="suppressed_logs">Bastırılmış kayıtlar</string>
+    <string name="log_removed">Kayıt kaldırıldı</string>
+    <string name="create_issue">Sorun oluştur</string>
+    <string name="no_logs_found">Kayıt bulunamadı</string>
+    <string name="resource_download_source">Kaynak İndirme Sunucusu</string>
+    <string name="resource_download_source_desc">Bir kaynak çalışmadığında hadis verilerini başka bir kaynaktan indirmek için bu seçeneği kullanın.</string>
+    <string name="open_github_issues">GitHub sorunlarını aç</string>
+    <string name="daily_reminder">Günlük Hatırlatıcı</string>
+    <string name="daily_reminder_desc">Günlük hadis hatırlatıcısı alın.</string>
+    <string name="notification_permission">Bildirim İzni</string>
+    <string name="notification_permission_desc">Günlük hadis hatırlatıcıları almak için lütfen bildirim izni verin.</string>
+    <string name="download_collection_first">Bu özelliği kullanmak için lütfen önce en az bir hadis koleksiyonu indirin.</string>
+    <string name="setting_up">Hadis kütüphaneniz hazırlanıyor</string>
+    <string name="downloadingTranslationProgress">Çeviri indiriliyor… %%%1$d</string>
+    <string name="setupDontClose">Bu işlem yalnızca bir kez yapılır.</string>
+    <string name="onboardDescLanguage">Uygulamayı kendi dilinizde kullanın. Bunu daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
+    <string name="onboardDescTheme">Uygulamanın görünümünü seçin. Bunu daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
+    <string name="onboardDescTranslation">Hadis çeviri dilinizi seçin. Kurulumdan sonra indirilecektir.</string>
+    <string name="onboardTranslationWillDownload">Kurulumdan sonra indirilecek</string>
+    <string name="noInternetConnection">İnternet bağlantısı yok</string>
+    <string name="selectABook">Önce bir kitap seçin.</string>
+    <string name="chapter">Bölüm</string>
+    <string name="workInProgress">Hazırlanıyor</string>
+    <string name="selectTranslation">Çeviri seç</string>
+    <string name="info">Bilgi</string>
+    <string name="book_info">Kitap bilgisi</string>
+    <string name="book_section_preamble">Ön söz</string>
+    <string name="book_section_intro">Giriş</string>
+    <string name="book_section_notes">Notlar</string>
+    <string name="book_no_details">Bu kitap için ek bilgi bulunmuyor.</string>
+    <string name="deleteTranslation">Çeviri Silinsin mi?</string>
+    <string name="updateAvailable">Güncelleme mevcut</string>
+    <string name="updateApp">İndirmek için uygulamayı güncelleyin</string>
+    <string name="comingSoon">Yakında</string>
+    <string name="msgTranslationUpdateAvailable">Çevirinizin daha yeni bir sürümü mevcut.</string>
+
+    <string name="primaryCollections">Temel Koleksiyonlar</string>
+    <string name="selection">Seçki</string>
+
+    <string name="no_translation_available">Bu öğe için %1$s çeviri mevcut değil.</string>
+
+    <string name="hadith_grade_label_format">Derece: %1$s</string>
+
+    <string name="hadith_grade_sahih">Sahih</string>
+    <string name="hadith_grade_sahih_desc">Sağlam ve güvenilir hadis</string>
+
+    <string name="hadith_grade_sahih_maqtu">Sahih Maktû</string>
+    <string name="hadith_grade_sahih_maqtu_desc">Bir Tâbiîden gelen sahih rivayet</string>
+
+    <string name="hadith_grade_sahih_marfu">Sahih Merfû</string>
+    <string name="hadith_grade_sahih_marfu_desc">Peygamber ﷺ\'e isnat edilen sahih rivayet</string>
+
+    <string name="hadith_grade_sahih_mauquf">Sahih Mevkuf</string>
+    <string name="hadith_grade_sahih_mauquf_desc">Bir Sahâbîden gelen sahih rivayet</string>
+
+    <string name="hadith_grade_sahih_mauquf_marfu">Hükmen Merfû Sahih Mevkuf</string>
+    <string name="hadith_grade_sahih_mauquf_marfu_desc">Hükmen merfû sayılan sahih sahâbî rivayeti</string>
+
+    <string name="hadith_grade_sahih_mutawatir">Sahih Mütevatir</string>
+    <string name="hadith_grade_sahih_mutawatir_desc">Çok sayıda râvi tarafından aktarılan sahih hadis</string>
+
+    <string name="hadith_grade_hasan">Hasen</string>
+    <string name="hadith_grade_hasan_desc">İyi ve güvenilir hadis</string>
+
+    <string name="hadith_grade_hasan_sahih">Hasen Sahih</string>
+    <string name="hadith_grade_hasan_sahih_desc">Hasen ile Sahih arasında değerlendirilen hadis</string>
+
+    <string name="hadith_grade_hasan_maqtu">Hasen Maktû</string>
+    <string name="hadith_grade_hasan_maqtu_desc">Bir Tâbiîden gelen hasen rivayet</string>
+
+    <string name="hadith_grade_hasan_mauquf">Hasen Mevkuf</string>
+    <string name="hadith_grade_hasan_mauquf_desc">Bir Sahâbîden gelen hasen rivayet</string>
+
+    <string name="hadith_grade_hasan_li_ghairih">Hasen li-Gayrih</string>
+    <string name="hadith_grade_hasan_li_ghairih_desc">Destekleyici senedlerle güçlenen zayıf rivayet</string>
+
+    <string name="hadith_grade_daif">Zayıf</string>
+    <string name="hadith_grade_daif_desc">Zayıf hadis</string>
+
+    <string name="hadith_grade_daif_jiddan">Çok Zayıf</string>
+    <string name="hadith_grade_daif_jiddan_desc">Şiddetli derecede zayıf hadis</string>
+
+    <string name="hadith_grade_daif_maqtu">Zayıf Maktû</string>
+    <string name="hadith_grade_daif_maqtu_desc">Bir Tâbiîden gelen zayıf rivayet</string>
+
+    <string name="hadith_grade_daif_maqtu_munkar">Zayıf Münker Maktû</string>
+    <string name="hadith_grade_daif_maqtu_munkar_desc">Bir Tâbiîden gelen reddedilmiş zayıf rivayet</string>
+
+    <string name="hadith_grade_daif_marfu">Zayıf Merfû</string>
+    <string name="hadith_grade_daif_marfu_desc">Peygamber ﷺ\'e isnat edilen zayıf rivayet</string>
+
+    <string name="hadith_grade_daif_mauquf">Zayıf Mevkuf</string>
+    <string name="hadith_grade_daif_mauquf_desc">Bir Sahâbîden gelen zayıf rivayet</string>
+
+    <string name="hadith_grade_daif_munkar">Zayıf Münker</string>
+    <string name="hadith_grade_daif_munkar_desc">Güvenilir râvilere aykırı düşen zayıf rivayet</string>
+
+    <string name="hadith_grade_daif_mursal">Zayıf Mürsel</string>
+    <string name="hadith_grade_daif_mursal_desc">Zincirde sahâbînin eksik olduğu rivayet</string>
+
+    <string name="hadith_grade_maqtu">Maktû</string>
+    <string name="hadith_grade_maqtu_desc">Bir Tâbiîden gelen rivayet</string>
+
+    <string name="hadith_grade_mauquf">Mevkuf</string>
+    <string name="hadith_grade_mauquf_desc">Bir Sahâbîden gelen rivayet</string>
+
+    <string name="hadith_grade_munkar">Münker</string>
+    <string name="hadith_grade_munkar_desc">Çelişki veya zayıflık nedeniyle reddedilen rivayet</string>
+
+    <string name="hadith_grade_mawdu">Mevzû</string>
+    <string name="hadith_grade_mawdu_desc">Uydurma hadis</string>
+
+    <string name="hadith_grade_shadh">Şâz</string>
+    <string name="hadith_grade_shadh_desc">Daha güçlü rivayetlere aykırı düşen rivayet</string>
+
+    <string name="hadith_grade_shadh_anha">Şâz Anhâ</string>
+    <string name="hadith_grade_shadh_anha_desc">Aykırı rivayet varyantı</string>
+
+    <string name="hadith_grade_shadh_maqtu">Şâz Maktû</string>
+    <string name="hadith_grade_shadh_maqtu_desc">Bir Tâbiîden gelen aykırı rivayet</string>
+
+    <string name="hadith_grade_other">Diğer</string>
+    <string name="hadith_grade_ungraded">Derecelendirilmemiş</string>
+    <string name="reader_grade_filter_title">Dereceye göre filtrele</string>
+    <string name="reader_grade_filter_note">Seçilen kategorilerde en az bir âlim değerlendirmesi bulunan hadisleri eşleştirir. Âlimler bir rivayet hakkında farklı görüşte olabilir.</string>
+    <string name="reader_grade_filter_empty">Bu kitapta seçilen derece filtreleriyle eşleşen hadis yok.</string>
+    <string name="clear_filter">Filtreyi temizle</string>
+
+    <string name="msgUpdateAvailable">GÜNCELLEME MEVCUT! En yeni özelliklere ulaşmak için lütfen uygulamayı güncelleyin.</string>
+    <string name="msgUpdateAvailable4Dialog">GÜNCELLEME MEVCUT!\nLütfen uygulamayı güncelleyin.</string>
+    <string name="msgUpdateAvailable2Continue">GÜNCELLEME GEREKLİ!\nDevam etmek için lütfen uygulamayı güncelleyin.</string>
+
+    <string name="searchTips">Hadis, kitap veya âlim arayın</string>
+    <string name="searchIndexingInProgress">Hadis araması hazırlanıyor. Dizin oluşturma tamamlanana kadar sonuçlar eksik olabilir.</string>
+    <string name="more_options">Daha fazla seçenek</string>
+    <string name="related_hadiths">İlgili hadisler</string>
+    <string name="hadithComparison">Hadis karşılaştırması</string>
+    <string name="hadith_number">Hadis %1$s</string>
+    <string name="compare_hadiths">Hadisleri Karşılaştır</string>
+    <string name="no_related_hadiths">İlgili hadis bulunamadı</string>
+    <string name="no_narrators_found">Râvi bulunamadı</string>
+    <string name="hadith_not_found">Hadis bulunamadı</string>
+    <string name="no_hadith_text">Metin mevcut değil</string>
+    <string name="select_for_comparison">Karşılaştırma için seç</string>
+    <string name="selected_for_comparison">Karşılaştırma için seçildi</string>
+    <string name="read_hadith">Oku »</string>
+    <string name="select_two_hadiths_to_compare">Karşılaştırmak için iki hadis seçin</string>
+    <string name="collapse">Daralt</string>
+    <string name="expand">Genişlet</string>
+
+    <string name="updated_just_now">Az önce güncellendi</string>
+    <plurals name="updated_minutes">
+        <item quantity="one">%1$d dakika önce güncellendi</item>
+        <item quantity="other">%1$d dakika önce güncellendi</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">%1$d saat önce güncellendi</item>
+        <item quantity="other">%1$d saat önce güncellendi</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">%1$d gün önce güncellendi</item>
+        <item quantity="other">%1$d gün önce güncellendi</item>
+    </plurals>
+    <plurals name="item_count">
+        <item quantity="one">%1$d öğe</item>
+        <item quantity="other">%1$d öğe</item>
+    </plurals>
+
+    <string name="interests">İlgi Alanları</string>
+
+    <!-- Localized UI and system labels -->
+    <string name="share_via">Şununla paylaş</string>
+    <string name="indexing_hadith_data">Hadis verileri dizine ekleniyor</string>
+    <string name="reader_book_number">Kitap %1$s</string>
+    <string name="organizing_collection">%1$s düzenleniyor…</string>
+    <string name="hadith_setup_storage_full">Hadis veritabanını kurmak için yeterli depolama alanı yok.</string>
+
+    <string name="explore">Keşfet</string>
+    <string name="explanations">Şerhler</string>
+    <string name="explanation">Hadis</string>
+    <string name="explanations_subtitle">Kategoriye göre hadis ve şerhlere göz atın</string>
+    <string name="no_explanations_found">Hadis bulunamadı</string>
+    <string name="explore_search_placeholder">Hadis ara…</string>
+    <string name="explore_open_global_search">Genel Arama\'da ara</string>
+    <string name="explore_featured_label">Öne Çıkan Hadis</string>
+    <string name="explore_continue_reading">Okumaya devam et</string>
+    <string name="explore_filter_all">Tümü</string>
+    <string name="explore_filter_sahih">Sahih</string>
+    <string name="explore_categories">Kategoriler</string>
+    <string name="explore_subcategories">Alt Kategoriler</string>
+    <string name="explore_loading_more">Daha fazla hadis yükleniyor</string>
+    <string name="explore_section_explanation">Şerh</string>
+    <string name="explore_section_benefits">Önemli Noktalar</string>
+    <string name="explore_section_related">İlgili</string>
+    <string name="explore_section_references">Kaynaklar</string>
+    <string name="explore_share_explanation">Hadisi paylaş</string>
+    <string name="explore_copy_explanation">Hadisi kopyala</string>
+    <string name="explore_explanations_for_hadith">Bu hadis için şerhler</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$d alt kategori</item>
+        <item quantity="other">%1$d alt kategori</item>
+    </plurals>
+    <string name="all_collections">Tüm koleksiyonlar</string>
+    <string name="reference_not_found">Referans öğeleri yüklenemedi.</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$d hadis</item>
+        <item quantity="other">%1$d hadis</item>
+    </plurals>
+</resources>

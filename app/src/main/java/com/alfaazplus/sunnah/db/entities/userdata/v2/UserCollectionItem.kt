@@ -26,7 +26,7 @@ data class UserCollectionItem(
     @ColumnInfo(name = "collection_id")
     val userCollectionId: Long,
     @ColumnInfo(name = "hadith_id")
-    val hadithId: String,
+    val hadithId: Int,
     @ColumnInfo(name = "remark")
     val remark: String,
     @ColumnInfo(name = "created_at")

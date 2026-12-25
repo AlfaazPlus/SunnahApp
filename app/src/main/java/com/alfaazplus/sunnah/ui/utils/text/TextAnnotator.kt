@@ -1,5 +1,6 @@
 package com.alfaazplus.sunnah.ui.utils.text
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -12,79 +13,158 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.models.QuranReference
+import com.alfaazplus.sunnah.ui.utils.StringUtils
+
+/**
+ * Semantic inline colors used by [buildHadithAnnotatedString].
+ * Add new semantic tag colors here and in [ColorScheme.toHadithRichTextColors]
+ * so callers never need signature changes.
+ */
+data class HadithRichTextColors(
+    val link: Color,
+    val muted: Color = Color.Unspecified,
+    val speaker: Color = Color.Unspecified,
+    val quranVerse: Color = Color.Unspecified,
+)
+
+fun ColorScheme.toHadithRichTextColors(): HadithRichTextColors = HadithRichTextColors(
+    link = primary,
+    muted = onSurfaceVariant.copy(0.75f),
+    speaker = secondary,
+    quranVerse = Color.Unspecified,
+)
+
+private val EMPTY_ANNOTATED_STRING = AnnotatedString("")
+private val HONORIFIC_FONT_SIZE = 0.92.em
+private val QURAN_VERSE_BASE_WEIGHT = FontWeight.Bold
+private val SPEAKER_BASE_WEIGHT = FontWeight.SemiBold
 
 fun buildHadithAnnotatedString(
     text: String,
-    linkColor: Color,
+    colors: HadithRichTextColors,
     actions: HadithActions,
-): AnnotatedString {
-    return buildHadithAnnotatedString(
-        parts = parseHadithText(text),
-        linkColor = linkColor,
-        actions = actions,
-    )
-}
+    stripTashkeel: Boolean = false,
+): AnnotatedString = buildHadithAnnotatedString(
+    parts = parseHadithText(text),
+    colors = colors,
+    actions = actions,
+    stripTashkeel = stripTashkeel,
+)
 
 fun buildHadithAnnotatedString(
     parts: List<HadithRichTextPart>,
-    linkColor: Color,
+    colors: HadithRichTextColors,
     actions: HadithActions,
+    stripTashkeel: Boolean = false,
 ): AnnotatedString {
-    val linkStyles = TextLinkStyles(
+    if (parts.isEmpty()) return EMPTY_ANNOTATED_STRING
+
+    fun maybeStrip(text: String): String =
+        if (stripTashkeel) StringUtils.stripArabicTashkeel(text) else text
+
+    // Fast path: single unstyled plain chunk skips AnnotatedString.Builder completely.
+    if (parts.size == 1) {
+        val only = parts[0]
+        if (only is HadithRichTextPart.Plain && only.styles == 0) {
+            return AnnotatedString(maybeStrip(only.text))
+        }
+    }
+
+    // Lazily allocated only if the text actually contains a clickable ref/qref.
+    var linkStyles: TextLinkStyles? = null
+    fun ensureLinkStyles(): TextLinkStyles = linkStyles ?: TextLinkStyles(
         style = SpanStyle(
-            color = linkColor,
+            color = colors.link,
             fontWeight = FontWeight.Medium,
             textDecoration = TextDecoration.Underline,
         ),
-    )
+    ).also { linkStyles = it }
 
     return buildAnnotatedString {
-        parts.forEach { part ->
+        for (part in parts) {
             when (part) {
-                is HadithRichTextPart.Plain -> {
-                    withStyle(
-                        SpanStyle(
-                            fontWeight = if (part.bold) FontWeight.Bold else null,
-                            fontStyle = if (part.italic) FontStyle.Italic else null,
-                            textDecoration = if (part.underline) TextDecoration.Underline else TextDecoration.None,
-                            baselineShift = if (part.superscript) BaselineShift.Superscript else null,
-                        )
-                    ) {
-                        append(part.text)
-                    }
-                }
+                is HadithRichTextPart.Plain -> appendPlainPart(part, colors, stripTashkeel)
 
-                is HadithRichTextPart.HadithRef -> {
-                    withLink(
-                        LinkAnnotation.Clickable(
-                            tag = "ref:${part.id}",
-                            styles = linkStyles,
-                            linkInteractionListener = {
-                                actions.onQuickReferenceRequest(part.id)
-                            },
-                        )
-                    ) {
-                        append(part.text)
-                    }
-                }
+                is HadithRichTextPart.HadithRef -> appendClickablePart(
+                    tag = "ref:${part.id}",
+                    text = maybeStrip(part.text),
+                    styles = ensureLinkStyles(),
+                    onClick = { part.id.toIntOrNull()?.let(actions.onQuickReferenceRequest) },
+                )
 
-                is HadithRichTextPart.QuranRef -> {
-                    withLink(
-                        LinkAnnotation.Clickable(
-                            tag = "qref:${part.chapter}:${part.verses}",
-                            styles = linkStyles,
-                            linkInteractionListener = {
-                                QuranReference.parse(part.chapter, part.verses)
-                                    ?.let(actions.onQuranReferenceRequest)
-                            },
-                        )
-                    ) {
-                        append(part.text)
-                    }
-                }
+                is HadithRichTextPart.QuranRef -> appendClickablePart(
+                    tag = "qref:${part.chapter}:${part.verses}",
+                    text = maybeStrip(part.text),
+                    styles = ensureLinkStyles(),
+                    onClick = {
+                        QuranReference.parse(part.chapter, part.verses)
+                            ?.let(actions.onQuranReferenceRequest)
+                    },
+                )
             }
         }
+    }
+}
+
+private fun AnnotatedString.Builder.appendPlainPart(
+    part: HadithRichTextPart.Plain,
+    colors: HadithRichTextColors,
+    stripTashkeel: Boolean,
+) {
+    val text = if (stripTashkeel) StringUtils.stripArabicTashkeel(part.text) else part.text
+
+    if (part.styles == 0) {
+        append(text)
+        return
+    }
+
+    val color = when {
+        part.quranVerse -> colors.quranVerse
+        part.speaker -> colors.speaker
+        part.honorific || part.note -> colors.muted
+        else -> Color.Unspecified
+    }
+
+    val fontWeight = when {
+        part.bold -> FontWeight.Bold
+        part.speaker -> SPEAKER_BASE_WEIGHT
+        part.quranVerse -> QURAN_VERSE_BASE_WEIGHT
+        else -> null
+    }
+
+    val fontStyle = if (part.italic) FontStyle.Italic else null
+
+    withStyle(
+        SpanStyle(
+            color = color,
+            fontSize = if (part.honorific) HONORIFIC_FONT_SIZE else TextUnit.Unspecified,
+            fontWeight = fontWeight,
+            fontStyle = fontStyle,
+            textDecoration = if (part.underline) TextDecoration.Underline else TextDecoration.None,
+            baselineShift = if (part.superscript) BaselineShift.Superscript else null,
+        ),
+    ) {
+        append(text)
+    }
+}
+
+private fun AnnotatedString.Builder.appendClickablePart(
+    tag: String,
+    text: String,
+    styles: TextLinkStyles,
+    onClick: () -> Unit,
+) {
+    withLink(
+        LinkAnnotation.Clickable(
+            tag = tag,
+            styles = styles,
+            linkInteractionListener = { onClick() },
+        ),
+    ) {
+        append(text)
     }
 }

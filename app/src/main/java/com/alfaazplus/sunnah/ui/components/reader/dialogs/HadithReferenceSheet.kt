@@ -84,7 +84,7 @@ fun HadithReferenceSheet(
 
 @Composable
 private fun Content(
-    hadithId: String,
+    hadithId: Int,
     gradeInfo: HadithGradeText?,
     appVm: AppViewModel = hiltViewModel(),
 ) {

@@ -43,7 +43,7 @@ private data class HadithMenuData(
 
 @Composable
 fun HadithMenu(
-    hadithId: String?,
+    hadithId: Int?,
     onClose: () -> Unit,
 ) {
     if (hadithId != null) {
@@ -56,7 +56,7 @@ fun HadithMenu(
 
 @Composable
 private fun Content(
-    hadithId: String,
+    hadithId: Int,
     onClose: () -> Unit,
     appVm: AppViewModel = hiltViewModel(),
     viewModel: UserDataViewModel = hiltViewModel(),
@@ -176,7 +176,7 @@ private fun Content(
                         text = stringResource(R.string.report_issue),
                         icon = R.drawable.ic_flag,
                     ) {
-                        context.copyToClipboard(data.hwc.hadithId)
+                        context.copyToClipboard(data.hwc.hadithId.toString())
                         MessageUtils.showClipboardMessage(
                             context,
                             resources.getString(R.string.paste_reference_github_issue)

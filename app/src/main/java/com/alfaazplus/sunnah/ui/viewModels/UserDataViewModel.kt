@@ -16,6 +16,7 @@ import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.models.userdata.ReadHistoryNormalized
@@ -48,7 +49,7 @@ class UserDataViewModel @Inject constructor(
     private val hadithRepo: HadithRepository,
 ) : AndroidViewModel(application) {
     private val ctx get() = application.applicationContext
-    private val bookmarkCache = mutableMapOf<String, StateFlow<Boolean>>()
+    private val bookmarkCache = mutableMapOf<Int, StateFlow<Boolean>>()
 
     val allReadHistory: StateFlow<List<ReadHistoryNormalized>?> = repo.dao
         .observeReadHistory()
@@ -124,7 +125,7 @@ class UserDataViewModel @Inject constructor(
     private val _collectionItems = MutableStateFlow<List<UserCollectionItemNormalized>>(emptyList())
     val collectionItems: StateFlow<List<UserCollectionItemNormalized>> = _collectionItems
 
-    fun isBookmarked(hadithId: String): StateFlow<Boolean> {
+    fun isBookmarked(hadithId: Int): StateFlow<Boolean> {
         return bookmarkCache.getOrPut(hadithId) {
             repo
                 .observeUserBookmark(hadithId)
@@ -187,14 +188,14 @@ class UserDataViewModel @Inject constructor(
         }
     }
 
-    suspend fun getBookmarkViewerItem(hadithId: String): UserDataUserItem? = normalizeItems(
+    suspend fun getBookmarkViewerItem(hadithId: Int): UserDataUserItem? = normalizeItems(
         hadithIds = listOf(hadithId),
         withText = true,
         truncateText = false,
     ) { _, item -> item }.firstOrNull()
 
     private suspend fun <RESULT : Any> normalizeItems(
-        hadithIds: List<String>,
+        hadithIds: List<Int>,
         withText: Boolean,
         truncateText: Boolean = true,
         transform: (Int, UserDataUserItem) -> RESULT,
@@ -260,7 +261,8 @@ class UserDataViewModel @Inject constructor(
             val collectionName = collectionNamesMap[hwc.collectionId]
 
             val hadithText = if (withText) {
-                val content = hwc.contents.firstOrNull { content -> content.lang == langCode }
+                val langId = IdCodes.langCode(langCode)
+                val content = hwc.contents.firstOrNull { content -> content.lang == langId }
 
                 content?.let { content ->
                     val text = buildString {

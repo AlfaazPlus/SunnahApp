@@ -3,13 +3,13 @@ package com.alfaazplus.sunnah.ui.components.common
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppBar(
     title: String? = null,
@@ -41,12 +40,12 @@ fun AppBar(
     searchPlaceholder: String? = null,
     shadowElevation: Dp = 4.dp,
     showNavigationIcon: Boolean = true,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val backPressedDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
-    val onSearch = onSearchQueryChange
 
     LaunchedEffect(searchExpanded) {
         if (searchExpanded) {
@@ -54,7 +53,7 @@ fun AppBar(
         }
     }
 
-    val searchEnabled = onSearch != null
+    val searchEnabled = onSearchQueryChange != null
     if (searchEnabled) {
         BackHandler(enabled = searchExpanded) {
             searchExpanded = false
@@ -63,6 +62,7 @@ fun AppBar(
 
     TopAppBar(
         modifier = Modifier.shadow(shadowElevation),
+        scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = containerColor,
             scrolledContainerColor = containerColor,
@@ -74,7 +74,7 @@ fun AppBar(
             if (searchEnabled && searchExpanded) {
                 SearchTextField(
                     value = searchQuery,
-                    onValueChange = onSearch,
+                    onValueChange = onSearchQueryChange,
                     placeholder = searchPlaceholder ?: stringResource(R.string.search_hint),
                     modifier = Modifier.focusRequester(searchFocusRequester),
                 )

@@ -105,7 +105,7 @@ fun SettingsScreen(
             ) { navController.navigate(Routes.SETTINGS_TRANSLATIONS) }
 
             SettingsItem(
-                title = R.string.hadith_layout,
+                title = R.string.reader_layout,
                 icon = R.drawable.ic_square_menu,
                 subtitle = ReaderPreferences.resolveHadithLayoutLabel(),
             ) { showLayoutOptionSheet = true }

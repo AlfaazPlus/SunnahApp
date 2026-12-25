@@ -30,7 +30,7 @@ class UserRepository(
             }
     }
 
-    fun loadCollectionsForHadith(hadithId: String): Flow<List<UserCollection>> {
+    fun loadCollectionsForHadith(hadithId: Int): Flow<List<UserCollection>> {
         return dao.getUserCollectionsForHadith(hadithId)
     }
 
@@ -76,7 +76,7 @@ class UserRepository(
 
     suspend fun removeItemFromUserCollections(
         userCollectionIds: List<Long>,
-        hadithId: String,
+        hadithId: Int,
     ) {
         val uCollectionIds = userCollectionIds
             .distinct()
@@ -89,7 +89,7 @@ class UserRepository(
         dao.clearUserCollectionItems(collectionId)
     }
 
-    fun observeUserBookmark(hadithId: String): Flow<UserBookmark?> {
+    fun observeUserBookmark(hadithId: Int): Flow<UserBookmark?> {
         return dao.observeUserBookmark(hadithId)
     }
 
@@ -110,7 +110,7 @@ class UserRepository(
         dao.clearUserBookmarks()
     }
 
-    suspend fun saveReadHistoryItem(hadithId: String) {
+    suspend fun saveReadHistoryItem(hadithId: Int) {
         dao.upsertReadHistory(
             ReadHistory(
                 hadithId = hadithId,
@@ -121,7 +121,7 @@ class UserRepository(
         dao.deleteOldReadHistory(100)
     }
 
-    suspend fun deleteReadHistoryItem(hadithId: String) {
+    suspend fun deleteReadHistoryItem(hadithId: Int) {
         dao.deleteReadHistoryForHadithIds(listOf(hadithId))
     }
 

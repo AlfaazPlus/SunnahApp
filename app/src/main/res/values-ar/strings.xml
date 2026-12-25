@@ -23,15 +23,12 @@
     <string name="downloaded">تم التنزيل</string>
     <string name="viewAll">عرض الكل</string>
 
-    <string name="hadithNumber">حديث %s</string>
-    <string name="hadithNumberFull">رقم الحديث %s</string>
     <string name="bookNumberTitle">كتاب %1$s: %2$s</string>
 
     <string name="books">الكتب</string>
     <string name="hadiths">الأحاديث</string>
-    <string name="hadithRangeValue" formatted="false">%d إلى %d</string>
-    <string name="totalBooks" formatted="false">إجمالي الكتب: %d</string>
-    <string name="totalHadiths" formatted="false">إجمالي الأحاديث: %d</string>
+    <string name="totalBooks">إجمالي الكتب: %1$d</string>
+    <string name="totalHadiths">إجمالي الأحاديث: %1$d</string>
     <string name="previousHadith">الحديث السابق</string>
     <string name="nextHadith">الحديث التالي</string>
     <string name="previousBook">الكتاب السابق</string>
@@ -55,11 +52,12 @@
     <string name="search_match_exact_phrase_desc">اعثر على الكلمات بنفس الترتيب، مثل «مَا تَقَدَّمَ مِنْ ذَنْبِهِ».</string>
     <string name="apply_filter">تطبيق التصفية</string>
     <string name="no_results_found">لم يُعثر على نتائج</string>
-    <string name="one_result_found">نتيجة واحدة</string>
-    <string name="n_results_found" formatted="false">%d نتائج</string>
+    <plurals name="results_found">
+        <item quantity="one">نتيجة واحدة</item>
+        <item quantity="other">%1$d نتائج</item>
+    </plurals>
     <string name="search_result_menu">قائمة نتائج البحث</string>
     <string name="clear_search">مسح البحث</string>
-    <string name="noResults">لم يُعثر على نتائج</string>
     <string name="searchTips">ابحث عن الأحاديث أو الكتب أو العلماء</string>
     <string name="searchIndexingInProgress">جارٍ تجهيز بحث الأحاديث. قد تكون النتائج غير مكتملة حتى تنتهي الفهرسة.</string>
 
@@ -100,7 +98,7 @@
     <string name="rate_app">تقييم التطبيق</string>
     <string name="share_app">مشاركة التطبيق</string>
 
-    <string name="share_app_msg">SunnahApp تطبيق مجاني ومفتوح المصدر لقراءة سُنّة النبي ﷺ واستكشافها. واجهة جميلة وسهلة مع ميزات الترجمة والبحث المتقدّم والتذكير وغيرها.\n\nحمّله الآن:\n%s</string>
+    <string name="share_app_msg">SunnahApp تطبيق مجاني ومفتوح المصدر لقراءة سُنّة النبي ﷺ واستكشافها. واجهة جميلة وسهلة مع ميزات الترجمة والبحث المتقدّم والتذكير وغيرها.\n\nحمّله الآن:\n%1$s</string>
 
     <string name="install_quranapp">تثبيت QuranApp</string>
     <string name="install_quranapp_description">اقرأ مرجع القرآن مع الترجمة ومعاني الكلمات والتلاوة والمزيد. QuranApp مجاني وآمن ومفتوح المصدر</string>
@@ -110,7 +108,7 @@
     <string name="install_from_github">التثبيت من GitHub</string>
     <string name="donate">تبرّع لنا</string>
 
-    <string name="hadith_layout">طريقة عرض الأحاديث</string>
+    <string name="reader_layout">طريقة عرض الأحاديث</string>
     <string name="hadith_layout_description">أفقي — التمرير يميناً ويساراً.\nعمودي — التمرير لأعلى وأسفل.</string>
 
     <string name="horizontal">أفقي</string>
@@ -170,7 +168,6 @@
     <string name="scholar_rank_4th_century">القرن الرابع الهجري</string>
     <string name="scholar_rank_5th_century">القرن الخامس الهجري</string>
     <string name="scholar_kunya">الكنية: %1$s</string>
-    <string name="scholar_interests">الاهتمامات</string>
     <string name="scholar_lifespan_places">الحياة والأماكن</string>
     <string name="scholar_academic_lineage">السلسلة العلمية</string>
     <string name="scholar_family">العائلة</string>
@@ -240,7 +237,6 @@
 
     <string name="open_in_reader">فتح في القارئ</string>
 
-    <string name="quick_reference_n_hadiths">%1$d أحاديث</string>
 
     <string name="quick_reference_not_found">تعذّر تحميل الحديث المشار إليه.</string>
 
@@ -334,12 +330,9 @@
     <string name="primaryCollections">المجموعات الأساسية</string>
     <string name="selection">مجموعات مختارة</string>
 
-    <string name="noUrduTranslation">ترجمة الأردية غير متوفرة لهذا الحديث حالياً.</string>
-    <string name="noBanglaTranslation">ترجمة البنغالية غير متوفرة لهذا الحديث حالياً.</string>
-    <string name="noFrenchTranslation">ترجمة الفرنسية غير متوفرة لهذا الحديث حالياً.</string>
-    <string name="noIndonesianTranslation">ترجمة الإندونيسية غير متوفرة لهذا الحديث حالياً.</string>
+    <string name="no_translation_available">الترجمة (%1$s) غير متوفرة لهذا العنصر حالياً.</string>
 
-    <string name="hadith_grade_label_format">الحكم: %s</string>
+    <string name="hadith_grade_label_format">الحكم: %1$s</string>
 
     <string name="hadith_grade_sahih">صحيح</string>
     <string name="hadith_grade_sahih_desc">حديث صحيح</string>
@@ -477,6 +470,43 @@
     <string name="reader_book_number">الكتاب %1$s</string>
     <string name="organizing_collection">جارٍ تنظيم %1$s…</string>
     <string name="hadith_setup_storage_full">لا توجد مساحة تخزين كافية لإعداد قاعدة بيانات الحديث.</string>
+
+    <string name="download_fonts_pending">تنزيل الخط قيد الانتظار</string>
+    <string name="justify_text">ضبط النص</string>
+    <string name="hide_tashkeel">إخفاء التشكيل</string>
+    <string name="updateApp">حدّث التطبيق للتنزيل</string>
+
+    <string name="explore">استكشاف</string>
+    <string name="explanations">الشروحات</string>
+    <string name="explanation">حديث</string>
+    <string name="explanations_subtitle">تصفح الأحاديث والشروحات حسب التصنيف</string>
+    <string name="no_explanations_found">لم يتم العثور على أحاديث</string>
+    <string name="explore_search_placeholder">ابحث في الأحاديث…</string>
+    <string name="explore_open_global_search">ابحث في البحث الشامل</string>
+    <string name="explore_featured_label">حديث مختار</string>
+    <string name="explore_continue_reading">متابعة القراءة</string>
+    <string name="explore_filter_all">الكل</string>
+    <string name="explore_filter_sahih">صحيح</string>
+    <string name="explore_categories">التصنيفات</string>
+    <string name="explore_subcategories">التصنيفات الفرعية</string>
+    <string name="explore_loading_more">جارٍ تحميل المزيد من الأحاديث</string>
+    <string name="explore_section_explanation">الشرح</string>
+    <string name="explore_section_benefits">الفوائد</string>
+    <string name="explore_section_related">ذات صلة</string>
+    <string name="explore_section_references">المراجع</string>
+    <string name="explore_share_explanation">مشاركة الحديث</string>
+    <string name="explore_copy_explanation">نسخ الحديث</string>
+    <string name="explore_explanations_for_hadith">شروحات هذا الحديث</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">تصنيف فرعي واحد</item>
+        <item quantity="other">%1$d تصنيفات فرعية</item>
+    </plurals>
+    <string name="all_collections">جميع المجموعات</string>
+    <string name="reference_not_found">تعذّر تحميل عناصر المرجع.</string>
+    <plurals name="hadith_count">
+        <item quantity="one">حديث واحد</item>
+        <item quantity="other">%1$d أحاديث</item>
+    </plurals>
 
     <!-- Notification channel labels -->
 </resources>

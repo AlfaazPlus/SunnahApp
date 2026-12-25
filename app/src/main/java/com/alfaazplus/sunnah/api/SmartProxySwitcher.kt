@@ -1,11 +1,12 @@
 package com.alfaazplus.sunnah.api
 
-import com.alfaazplus.sunnah.BuildConfig
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
@@ -23,6 +25,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import retrofit2.HttpException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -89,8 +92,7 @@ private class OkHttpProxyProber(private val clientProvider: () -> OkHttpClient) 
 
         val request = Request.Builder()
             .url(url)
-            .header("X-SunnahApp-Version", BuildConfig.VERSION_CODE.toString())
-            .get()
+            .head()
             .build()
 
         client.newCall(request).execute().use { response ->
@@ -111,6 +113,8 @@ class SmartProxyEngine(
     private val log: (String) -> Unit = { Logger.d(it) },
 ) {
     private val switchMutex = Mutex()
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val isBackgroundSwitchRunning = AtomicBoolean(false)
     private var selectionGeneration: Long = 0L
 
     private val _probeResults = MutableStateFlow<Map<ResourceDownloadProxy, ProxyProbeResult>>(emptyMap())
@@ -246,8 +250,14 @@ class SmartProxyEngine(
             )
         }
 
-        if (slowTriggerFired) {
-            maybeSwitchToFasterMirror(currentProxy, target, generationAtStart)
+        if (slowTriggerFired && isBackgroundSwitchRunning.compareAndSet(false, true)) {
+            backgroundScope.launch {
+                try {
+                    maybeSwitchToFasterMirror(currentProxy, target, generationAtStart)
+                } finally {
+                    isBackgroundSwitchRunning.set(false)
+                }
+            }
         }
 
         return result
@@ -465,7 +475,7 @@ class SmartProxyEngine(
 object SmartProxySwitcher {
     private val engine = SmartProxyEngine(
         store = AppPreferencesProxyStateStore,
-        prober = OkHttpProxyProber { OkHttpClient() },
+        prober = OkHttpProxyProber { RetrofitInstance.client },
     )
 
     val probeResults: StateFlow<Map<ResourceDownloadProxy, ProxyProbeResult>> = engine.probeResults

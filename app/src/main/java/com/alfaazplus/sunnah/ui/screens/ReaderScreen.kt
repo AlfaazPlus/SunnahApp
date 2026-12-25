@@ -4,16 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -22,12 +25,22 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -89,11 +102,14 @@ fun ReaderScreen(
     }
 
     ReaderProvider {
+        val scaffoldController = remember { ReaderScaffoldController() }
+
         CompositionLocalProvider(
-            LocalReaderScaffoldController provides ReaderScaffoldController()
+            LocalReaderScaffoldController provides scaffoldController
         ) {
             val reader = LocalReader.current
             val hadithActions = LocalHadithActions.current
+            val density = LocalDensity.current
 
             LaunchedEffect(lifecycleOwner, colors) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -108,52 +124,119 @@ fun ReaderScreen(
             }
 
             val readerTopBarState = rememberTopAppBarState()
-            val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(readerTopBarState)
 
-            val scaffoldController = LocalReaderScaffoldController.current
+            LaunchedEffect(bookId) {
+                readerTopBarState.heightOffset = 0f
+            }
+
+            val headerScrollConnection = remember(readerTopBarState) {
+                object : NestedScrollConnection {
+                    override fun onPostScroll(
+                        consumed: Offset,
+                        available: Offset,
+                        source: NestedScrollSource,
+                    ): Offset {
+                        if (consumed.y != 0f) {
+                            readerTopBarState.heightOffset = (readerTopBarState.heightOffset + consumed.y).coerceIn(
+                                    readerTopBarState.heightOffsetLimit, 0f
+                                )
+                        }
+
+                        return Offset.Zero
+                    }
+                }
+            }
+            val statusBarTopPadding = WindowInsets.statusBars
+                .asPaddingValues()
+                .calculateTopPadding()
+            var collapsingBarHeightPx by remember { mutableIntStateOf(0) }
+            val topBarHeight = statusBarTopPadding + with(density) { collapsingBarHeightPx.toDp() }
 
             Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        .nestedScroll(headerScrollConnection),
                     containerColor = reader.containerColor,
                     contentColor = reader.contentColor,
-                    topBar = {
-                        ReaderAppBar(
-                            readerVm = readerVm,
-                            isWideScreen = showTwoPane,
-                            scrollBehavior = scrollBehavior,
-                        )
-                    },
                     bottomBar = {
                         scaffoldController.bottomBar?.invoke()
                     },
                 ) { padding ->
-                    val contentModifier = Modifier.padding(padding)
+                    val contentModifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = padding.calculateBottomPadding())
 
-                    if (showTwoPane) {
-                        Row(
-                            modifier = contentModifier.fillMaxSize(),
+                    Box(modifier = contentModifier) {
+                        if (collapsingBarHeightPx > 0) {
+                            if (showTwoPane) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    ReaderWideSidebar(
+                                        readerVm = readerVm,
+                                        modifier = Modifier.padding(top = topBarHeight),
+                                    )
+
+                                    VerticalDivider(
+                                        modifier = Modifier.padding(top = topBarHeight),
+                                        color = colors.outlineVariant.alpha(0.6f),
+                                    )
+
+                                    ReaderLayout(
+                                        readerVm = readerVm,
+                                        topContentPadding = topBarHeight,
+                                    )
+                                }
+                            } else {
+                                ReaderLayout(
+                                    readerVm = readerVm,
+                                    topContentPadding = topBarHeight,
+                                )
+                            }
+                        }
+
+                        // Clip only below the pinned status bar so the header glides behind it
+                        // without exposing scrolled text under the status bar icons.
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .clipToBounds(),
                         ) {
-                            ReaderWideSidebar(
+                            ReaderAppBar(
                                 readerVm = readerVm,
-                            )
+                                isWideScreen = showTwoPane,
+                                modifier = Modifier
+                                    .onSizeChanged { size ->
+                                        val newHeight = size.height
 
-                            VerticalDivider(color = colors.outlineVariant.alpha(0.6f))
+                                        if (collapsingBarHeightPx != newHeight) {
+                                            collapsingBarHeightPx = newHeight
+                                        }
 
-                            ReaderLayout(
-                                readerVm = readerVm,
-                                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                                        val limit = -newHeight.toFloat()
+
+                                        if (readerTopBarState.heightOffsetLimit != limit) {
+                                            readerTopBarState.heightOffsetLimit = limit
+                                        }
+                                    }
+                                    .graphicsLayer {
+                                        val offset = readerTopBarState.heightOffset
+                                        val limit = readerTopBarState.heightOffsetLimit
+                                        translationY = offset.coerceIn(limit, 0f)
+                                    },
                             )
                         }
-                    } else {
-                        Box(contentModifier) {
-                            ReaderLayout(
-                                readerVm = readerVm,
-                                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
-                            )
-                        }
+
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .windowInsetsTopHeight(WindowInsets.statusBars)
+                                .background(colors.surfaceContainer),
+                        )
                     }
                 }
             }
@@ -164,9 +247,10 @@ fun ReaderScreen(
 @Composable
 private fun ReaderWideSidebar(
     readerVm: ReaderViewModel,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxHeight()
             .width(360.dp)
             .background(colorScheme.surfaceContainerLow),

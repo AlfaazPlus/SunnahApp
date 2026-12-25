@@ -6,8 +6,12 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.alfaazplus.sunnah.api.fetchInventoryStreamingResponse
+import com.alfaazplus.sunnah.helpers.DeviceProfile
+import com.alfaazplus.sunnah.helpers.bytesToHex
+import com.alfaazplus.sunnah.helpers.copyStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.BufferedOutputStream
 import java.io.File
 import java.security.MessageDigest
 
@@ -15,7 +19,13 @@ object TopicImageLoader {
     private const val CACHE_DIR_NAME = "topic_images"
     private const val MAX_DECODE_DIMENSION_PX = 640
 
-    private val memoryCache = LruCache<String, ImageBitmap>(16)
+    private val memoryCache = LruCache<String, ImageBitmap>(DeviceProfile.DEFAULT_CACHES.topicImages)
+
+    fun configureCache(maxEntries: Int) {
+        if (maxEntries > 0) {
+            memoryCache.resize(maxEntries)
+        }
+    }
 
     fun getCached(url: String): ImageBitmap? {
         return memoryCache.get(url)
@@ -44,9 +54,11 @@ object TopicImageLoader {
                 val body = response.body() ?: return@withContext null
                 val tmpFile = File(cacheDir, "$cacheKey.tmp")
 
+                val ioBufferBytes = DeviceProfile.of(context).ioBufferBytes
+
                 body.byteStream().use { input ->
-                    tmpFile.outputStream().use { output ->
-                        input.copyTo(output)
+                    BufferedOutputStream(tmpFile.outputStream(), ioBufferBytes).use { output ->
+                        copyStream(input, output, ioBufferBytes)
                     }
                 }
 
@@ -64,11 +76,7 @@ object TopicImageLoader {
 
     private fun cacheKeyFor(url: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
-        val hex = buildString(24) {
-            for (i in 0 until 12) {
-                append(String.format("%02x", digest[i]))
-            }
-        }
+        val hex = bytesToHex(digest, byteLimit = 12)
         val ext = url.substringAfterLast('/', "").substringAfterLast('.', "").takeIf {
             it.isNotEmpty() && it.length <= 5
         } ?: "img"

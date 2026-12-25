@@ -1,5 +1,6 @@
 package com.alfaazplus.sunnah.ui.screens.settings
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
@@ -35,7 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.AppBar
-import com.alfaazplus.sunnah.ui.components.common.Loader
+import com.alfaazplus.sunnah.ui.components.common.rememberWavyStroke
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogAction
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogActionStyle
@@ -179,6 +181,7 @@ private fun ItemRow(
                     downloadStatus is ResourceDownloadStatus.Started -> stringResource(R.string.downloading)
                     row.requiresAppUpdate -> stringResource(R.string.updateApp)
                     row.hasUpdate -> stringResource(R.string.updateAvailable)
+                    row.hasMissingFonts -> stringResource(R.string.download_fonts_pending)
                     isDownloaded -> stringResource(R.string.downloaded)
                     else -> null
                 }
@@ -201,14 +204,25 @@ private fun ItemRow(
             ComingSoonBadge()
         } else if (!TranslationUtils.isBuiltInTranslation(row.id)) when (downloadStatus) {
             is ResourceDownloadStatus.InProgress -> {
+                val animatedProgress = animateFloatAsState(
+                    targetValue = (downloadStatus.progress / 100f).coerceIn(0f, 1f),
+                    animationSpec = WavyProgressIndicatorDefaults.ProgressAnimationSpec,
+                    label = "download_progress",
+                )
+                val progressStroke = rememberWavyStroke(2.dp)
+                val progressScale = 36.dp / WavyProgressIndicatorDefaults.CircularContainerSize
+
                 Box(
                     modifier = Modifier.size(48.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
-                        progress = { downloadStatus.progress / 100f },
+                    CircularWavyProgressIndicator(
+                        progress = { animatedProgress.value },
                         modifier = Modifier.size(36.dp),
-                        strokeWidth = 2.dp,
+                        stroke = progressStroke,
+                        trackStroke = progressStroke,
+                        wavelength = WavyProgressIndicatorDefaults.CircularWavelength * progressScale,
+                        gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize * progressScale,
                     )
 
                     AppIconButton(
@@ -222,7 +236,16 @@ private fun ItemRow(
             }
 
             is ResourceDownloadStatus.Started -> {
-                Loader(size = 24.dp)
+                val stroke = rememberWavyStroke(2.dp)
+                val scale = 24.dp / WavyProgressIndicatorDefaults.CircularContainerSize
+
+                CircularWavyProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    stroke = stroke,
+                    trackStroke = stroke,
+                    wavelength = WavyProgressIndicatorDefaults.CircularWavelength * scale,
+                    gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize * scale,
+                )
             }
 
             is ResourceDownloadStatus.Failed -> {
@@ -246,6 +269,13 @@ private fun ItemRow(
                             enabled = !isAnyDownloading,
                             contentDescription = stringResource(R.string.update),
                             onClick = onDownloadOrUpdate,
+                        )
+                    } else if (row.hasMissingFonts) {
+                        AppIconButton(
+                            painter = painterResource(R.drawable.ic_download),
+                            enabled = !isAnyDownloading,
+                            contentDescription = stringResource(R.string.download_fonts_pending),
+                            onClick = { downloadVm.retryFonts(row.id) },
                         )
                     }
 

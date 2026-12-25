@@ -1,0 +1,431 @@
+<resources>
+    <string name="app_version">Versi aplikasi</string>
+
+    <string name="next">Berikutnya</string>
+    <string name="skip">Lewati</string>
+    <string name="back">Kembali</string>
+    <string name="getStarted">Mulai</string>
+    <string name="previous">Sebelumnya</string>
+    <string name="top">Atas</string>
+    <string name="cancel">Batal</string>
+    <string name="close">Tutup</string>
+    <string name="clear">Hapus</string>
+    <string name="delete">Hapus</string>
+    <string name="create">Buat</string>
+    <string name="goBack">Kembali</string>
+    <string name="copy">Salin</string>
+    <string name="selectAll">Pilih semua</string>
+    <string name="enable">Aktifkan</string>
+    <string name="disable">Nonaktifkan</string>
+    <string name="enabled">Aktif</string>
+    <string name="disabled">Nonaktif</string>
+    <string name="allow">Izinkan</string>
+    <string name="downloading">Mengunduh…</string>
+    <string name="downloaded">Terunduh</string>
+    <string name="viewAll">Lihat semua</string>
+
+    <string name="bookNumberTitle">Kitab %1$s: %2$s</string>
+
+    <string name="books">Kitab</string>
+    <string name="hadiths">Hadis</string>
+    <string name="totalBooks">Total kitab: %1$d</string>
+    <string name="totalHadiths">Total hadis: %1$d</string>
+    <string name="previousHadith">Hadis Sebelumnya</string>
+    <string name="nextHadith">Hadis Berikutnya</string>
+    <string name="previousBook">Kitab Sebelumnya</string>
+    <string name="nextBook">Kitab Berikutnya</string>
+
+    <string name="search">Cari</string>
+    <string name="global_search">Pencarian Global</string>
+    <string name="search_placeholder">Masukkan kata kunci…</string>
+    <string name="search_book">Cari kitab…</string>
+    <string name="search_hadith">Cari hadis…</string>
+    <string name="search_filter">Filter pencarian</string>
+    <string name="search_in">Cari di…</string>
+    <string name="search_for">Cari…</string>
+    <string name="search_hint">Cari…</string>
+    <string name="search_match">Kecocokan</string>
+    <string name="search_match_any_words">Salah satu kata</string>
+    <string name="search_match_any_words_desc">Temukan hasil yang memuat satu atau lebih kata pencarian.</string>
+    <string name="search_match_all_words">Semua kata</string>
+    <string name="search_match_all_words_desc">Temukan hasil yang memuat semua kata pencarian.</string>
+    <string name="search_match_exact_phrase">Frasa persis</string>
+    <string name="search_match_exact_phrase_desc">Temukan kata dengan urutan yang sama, seperti “dosa yang telah lalu”.</string>
+    <string name="apply_filter">Terapkan filter</string>
+    <string name="no_results_found">Tidak ada hasil ditemukan</string>
+    <plurals name="results_found">
+        <item quantity="one">%1$d hasil ditemukan</item>
+        <item quantity="other">%1$d hasil ditemukan</item>
+    </plurals>
+    <string name="search_result_menu">Menu hasil pencarian</string>
+    <string name="clear_search">Hapus pencarian</string>
+
+    <string name="menu">Menu</string>
+    <string name="settings">Pengaturan</string>
+    <string name="app_settings">Pengaturan Aplikasi</string>
+    <string name="reader_settings">Pengaturan Pembaca</string>
+    <string name="other_settings">Lainnya</string>
+    <string name="advanced_settings">Pengaturan lanjutan</string>
+
+    <string name="home">Beranda</string>
+    <string name="history">Riwayat</string>
+    <string name="library">Pustaka</string>
+    <string name="theme_default">Bawaan</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_blue">Biru</string>
+    <string name="theme_red">Merah</string>
+    <string name="theme_purple">Ungu</string>
+    <string name="theme_violet">Violet</string>
+    <string name="theme_yellow">Kuning</string>
+    <string name="theme_mono">Mono</string>
+    <string name="app_langauge">Bahasa Aplikasi</string>
+    <string name="app_theme">Tema</string>
+    <string name="theme_colors">Warna Tema</string>
+    <string name="theme_mode">Mode Tema</string>
+    <string name="light">Terang</string>
+    <string name="dark">Gelap</string>
+    <string name="system_default">Bawaan Sistem</string>
+    <string name="theme_dark_description">Tema gelap menghemat daya dan lebih nyaman bagi mata</string>
+    <string name="theme_default_description">Sesuaikan dengan pengaturan sistem</string>
+    <string name="dynamic_color">Warna Dinamis</string>
+    <string name="dynamic_color_description">Ubah warna tema berdasarkan wallpaper</string>
+    <string name="github">GitHub</string>
+    <string name="github_description">Kunjungi repositori GitHub aplikasi untuk melaporkan masalah atau berkontribusi</string>
+    <string name="privacy_policy">Kebijakan Privasi</string>
+    <string name="about_us">Tentang Kami</string>
+    <string name="rate_app">Beri Nilai Aplikasi</string>
+    <string name="share_app">Bagikan Aplikasi</string>
+    <string name="share_app_msg">SunnahApp adalah aplikasi gratis dan sumber terbuka untuk membaca dan menjelajahi Sunnah Nabi ﷺ. Aplikasi ini memiliki antarmuka yang bersih dengan fitur terjemahan, pencarian lanjutan, pengingat harian, dan banyak lagi.\n\nUNDUH SEKARANG:\n%1$s</string>
+    <string name="install_quranapp">Pasang QuranApp</string>
+    <string name="install_quranapp_description">Baca referensi Al-Qur\'an ini lengkap dengan terjemahan, makna kata per kata, murottal, dan lainnya. QuranApp gratis, aman &amp; sumber terbuka</string>
+    <string name="install_quranapp_description_short">Gratis, aman &amp; sumber terbuka</string>
+    <string name="install_from_google_play">Pasang dari Google Play</string>
+    <string name="install_from_github">Pasang dari GitHub</string>
+    <string name="donate">Donasi untuk Kami</string>
+    <string name="reader_layout">Tata Letak Pembaca</string>
+    <string name="hadith_layout_description">Horizontal — Hadis digeser ke kiri dan kanan.\nVertikal — Hadis digulir ke atas dan bawah.</string>
+    <string name="horizontal">Horizontal</string>
+    <string name="vertical">Vertikal</string>
+    <string name="add">Tambah</string>
+    <string name="label_new">Baru</string>
+    <string name="remove">Hapus</string>
+    <string name="update">Perbarui</string>
+    <string name="edit">Edit</string>
+    <string name="done">Selesai</string>
+    <string name="reset">Atur Ulang</string>
+    <string name="select_color">Pilih Warna</string>
+    <string name="select_icon">Pilih Ikon</string>
+    <string name="change_to_horizontal_layout">Ubah ke tata letak horizontal</string>
+    <string name="change_to_vertical_layout">Ubah ke tata letak vertikal</string>
+    <string name="text_size_and_style">Ukuran &amp; Gaya Teks</string>
+    <string name="serif_font_style">Gaya Huruf Serif</string>
+    <string name="download_fonts_pending">Unduhan huruf tertunda</string>
+    <string name="justify_text">Rata Kiri-Kanan</string>
+    <string name="hide_tashkeel">Sembunyikan harakat</string>
+    <string name="arabic_text_size">Ukuran Teks Arab</string>
+    <string name="translation_text_size">Ukuran Teks Terjemahan</string>
+    <string name="hadith_text_option">Opsi Teks Hadis</string>
+    <string name="show_arabic_and_translation">Tampilkan Arab dan terjemahan</string>
+    <string name="show_only_arabic">Tampilkan Arab saja</string>
+    <string name="show_only_translation">Tampilkan terjemahan saja</string>
+    <string name="show_sanad">Tampilkan Sanad</string>
+    <string name="show_sanad_description">Tampilkan rangkaian perawi dalam teks hadis</string>
+    <string name="show_chapter">Tampilkan Bab</string>
+    <string name="manage_collections">Kelola Koleksi</string>
+    <string name="about_collection">Tentang koleksi ini</string>
+    <string name="delete_collection">Hapus Koleksi?</string>
+    <string name="collection_name">Nama Koleksi</string>
+    <string name="collection_name_hint">Masukkan nama koleksi</string>
+    <string name="description">Deskripsi</string>
+    <string name="collection_description_hint">Masukkan deskripsi koleksi</string>
+    <string name="msg_delete_collection">Apakah Anda yakin ingin menghapus koleksi ini?</string>
+    <string name="msg_collection_deleted">Koleksi berhasil dihapus.</string>
+    <string name="narrators_chain">Rangkaian Perawi</string>
+    <string name="desc_narrators_chain">Lihat rangkaian perawi</string>
+    <string name="scholar_info">Informasi Ulama</string>
+    <string name="scholars">Ulama</string>
+    <string name="scholar_rank_prophet">Nabi</string>
+    <string name="scholar_rank_companion">Sahabat (Ṣaḥābah)</string>
+    <string name="scholar_rank_follower">Tabi\'in (Tābiʿūn)</string>
+    <string name="scholar_rank_successor">Tabi\'ut Tabi\'in (Tābiʿ al-Tābiʿīn)</string>
+    <string name="scholar_rank_3rd_century">Ulama Abad ke-3 H</string>
+    <string name="scholar_rank_4th_century">Ulama Abad ke-4 H</string>
+    <string name="scholar_rank_5th_century">Ulama Abad ke-5 H</string>
+    <string name="scholar_kunya">Kunyah: %1$s</string>
+    <string name="scholar_lifespan_places">Masa Hidup &amp; Tempat</string>
+    <string name="scholar_academic_lineage">Silsilah Keilmuan</string>
+    <string name="scholar_family">Keluarga</string>
+    <string name="scholar_biography">Biografi</string>
+    <string name="scholar_teachers">Guru</string>
+    <string name="scholar_students">Murid</string>
+    <string name="scholar_birth">Kelahiran</string>
+    <string name="scholar_death">Wafat</string>
+    <string name="scholar_death_cause">Penyebab wafat</string>
+    <string name="scholar_places_of_stay">Tempat tinggal</string>
+    <string name="scholar_parents">Orang tua</string>
+    <string name="scholar_siblings">Saudara</string>
+    <string name="scholar_spouses">Pasangan</string>
+    <string name="scholar_children">Anak</string>
+    <string name="read_more">Baca selengkapnya</string>
+    <string name="show_less">Tampilkan lebih sedikit</string>
+    <string name="copy_hadith_number">Salin nomor hadis</string>
+    <string name="add_to_bookmarks">Tambahkan ke Penanda</string>
+    <string name="added_to_bookmarks">Ditambahkan ke Penanda</string>
+    <string name="remove_from_bookmarks">Hapus dari Penanda</string>
+    <string name="add_to_collection">Tambahkan ke Koleksi</string>
+    <string name="remove_from_collection">Hapus dari Koleksi</string>
+    <string name="confirm_remove_hadith_from_collection">Hapus hadis ini dari koleksi?</string>
+    <string name="select_collections">Pilih Koleksi</string>
+    <string name="bookmarks">Penanda</string>
+    <string name="delete_all_bookmarks">Hapus semua penanda?</string>
+    <string name="delete_bookmark_confirmation">Hapus penanda?</string>
+    <string name="all_bookmarks_deleted">Semua penanda telah dihapus.</string>
+    <string name="collections">Koleksi</string>
+    <string name="no_collections">Belum ada koleksi yang dibuat.</string>
+    <string name="no_collection_items">Belum ada hadis dalam koleksi ini. Anda dapat mengelompokkan hadis favorit ke dalam koleksi agar mudah diakses.</string>
+    <string name="create_collection">Buat Koleksi</string>
+    <string name="update_collection">Perbarui Koleksi</string>
+    <string name="msg_delete_user_collection">Apakah Anda yakin ingin menghapus koleksi ini? Semua hadis yang Anda simpan dalam koleksi ini akan dihapus.</string>
+    <string name="copied_to_clipboard">Disalin ke papan klip</string>
+    <string name="paste_log_github_issue">Log telah disalin ke papan klip. Silakan tempel di isu GitHub.</string>
+    <string name="paste_reference_github_issue">Referensi hadis telah disalin ke papan klip. Silakan tempel di isu GitHub.</string>
+    <string name="hadith_of_the_day">Hadis Hari Ini</string>
+    <string name="hadith_options">Opsi Hadis</string>
+    <string name="share_this_hadith">Bagikan Hadis Ini</string>
+    <string name="copy_hadith_text">Salin Teks Hadis</string>
+    <string name="report_issue">Laporkan Masalah</string>
+    <string name="note">Catatan</string>
+    <string name="optional_note">Catatan Opsional</string>
+    <string name="no_hadith_content">Teks hadis tidak tersedia.</string>
+    <string name="no_note">Tidak ada catatan</string>
+    <string name="open_in_reader">Buka di Pembaca</string>
+    <string name="quick_reference_not_found">Tidak dapat memuat hadis rujukan.</string>
+    <string name="hadith_references">Referensi Hadis</string>
+    <string name="ref_type_sunnahcom">Referensi</string>
+    <string name="ref_type_app">Referensi aplikasi</string>
+    <string name="ref_type_in_book">Referensi dalam kitab</string>
+    <string name="ref_type_english_translation">Referensi bahasa Inggris</string>
+    <string name="ref_type_arabic_english_book">Referensi kitab Arab/Inggris</string>
+    <string name="ref_type_arabic">Referensi Arab</string>
+    <string name="ref_type_us_msa">Referensi web USC-MSA (Inggris)</string>
+    <string name="ref_deprecated">(usang)</string>
+    <string name="no_references">Tidak ada referensi tersedia.</string>
+    <string name="no_bookmarks">Belum ada penanda.</string>
+    <string name="reading_history">Riwayat Bacaan</string>
+    <string name="no_reading_history">Riwayat bacaan Anda akan muncul di sini.</string>
+    <string name="clear_reading_history">Hapus Riwayat Bacaan?</string>
+    <string name="reading_history_cleared">Riwayat bacaan telah dihapus.</string>
+    <string name="action_cannot_be_undone">Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="last_crash_log">Log kerusakan terakhir</string>
+    <string name="app_logs">Log aplikasi</string>
+    <string name="app_logs_desc">Log kerusakan, log tersembunyi</string>
+    <string name="crash_logs">Log kerusakan</string>
+    <string name="suppressed_logs">Log tersembunyi</string>
+    <string name="log_removed">Log dihapus</string>
+    <string name="create_issue">Buat isu</string>
+    <string name="no_logs_found">Tidak ada log ditemukan</string>
+    <string name="resource_download_source">Sumber Unduhan Data</string>
+    <string name="resource_download_source_desc">Gunakan opsi ini untuk mengunduh data hadis dari sumber lain jika salah satu tidak berfungsi.</string>
+    <string name="open_github_issues">Buka isu GitHub</string>
+    <string name="daily_reminder">Pengingat Harian</string>
+    <string name="daily_reminder_desc">Dapatkan pengingat hadis setiap hari.</string>
+    <string name="notification_permission">Izin Notifikasi</string>
+    <string name="notification_permission_desc">Harap izinkan notifikasi untuk menerima pengingat hadis harian.</string>
+    <string name="download_collection_first">Untuk menggunakan fitur ini, silakan unduh setidaknya satu koleksi hadis terlebih dahulu.</string>
+    <string name="setting_up">Menyiapkan pustaka hadis Anda</string>
+    <string name="downloadingTranslationProgress">Mengunduh terjemahan… %1$d%%</string>
+    <string name="setupDontClose">Proses ini hanya dilakukan sekali.</string>
+    <string name="onboardDescLanguage">Sesuaikan aplikasi dengan bahasa Anda. Anda dapat mengubahnya nanti di Pengaturan.</string>
+    <string name="onboardDescTheme">Pilih tampilan aplikasi. Anda dapat mengubahnya nanti di Pengaturan.</string>
+    <string name="onboardDescTranslation">Pilih bahasa terjemahan hadis Anda. Terjemahan akan diunduh setelah penyiapan selesai.</string>
+    <string name="onboardTranslationWillDownload">Akan diunduh setelah penyiapan</string>
+    <string name="noInternetConnection">Tidak ada koneksi internet</string>
+    <string name="selectABook">Pilih kitab terlebih dahulu.</string>
+    <string name="chapter">Bab</string>
+    <string name="workInProgress">Sedang dikerjakan</string>
+    <string name="selectTranslation">Pilih terjemahan</string>
+    <string name="info">Info</string>
+    <string name="book_info">Informasi kitab</string>
+    <string name="book_section_preamble">Muqaddimah</string>
+    <string name="book_section_intro">Pendahuluan</string>
+    <string name="book_section_notes">Catatan</string>
+    <string name="book_no_details">Tidak ada informasi tambahan untuk kitab ini.</string>
+    <string name="deleteTranslation">Hapus Terjemahan?</string>
+    <string name="updateAvailable">Pembaruan tersedia</string>
+    <string name="updateApp">Perbarui aplikasi untuk mengunduh</string>
+    <string name="comingSoon">Segera hadir</string>
+    <string name="msgTranslationUpdateAvailable">Versi terbaru dari terjemahan Anda telah tersedia.</string>
+
+    <string name="primaryCollections">Koleksi Utama</string>
+    <string name="selection">Pilihan</string>
+
+    <string name="no_translation_available">Terjemahan bahasa %1$s tidak tersedia untuk item ini.</string>
+
+    <string name="hadith_grade_label_format">Derajat: %1$s</string>
+
+    <string name="hadith_grade_sahih">Shahih</string>
+    <string name="hadith_grade_sahih_desc">Hadis yang otentik dan tepercaya</string>
+
+    <string name="hadith_grade_sahih_maqtu">Shahih Maqthu\'</string>
+    <string name="hadith_grade_sahih_maqtu_desc">Riwayat shahih dari seorang Tabi\'in</string>
+
+    <string name="hadith_grade_sahih_marfu">Shahih Marfu\'</string>
+    <string name="hadith_grade_sahih_marfu_desc">Riwayat shahih yang disandarkan kepada Nabi ﷺ</string>
+
+    <string name="hadith_grade_sahih_mauquf">Shahih Mauquf</string>
+    <string name="hadith_grade_sahih_mauquf_desc">Riwayat shahih dari seorang Sahabat</string>
+
+    <string name="hadith_grade_sahih_mauquf_marfu">Shahih Mauquf berhukum Marfu\'</string>
+    <string name="hadith_grade_sahih_mauquf_marfu_desc">Riwayat Sahabat yang dihukumi sebagai marfu\'</string>
+
+    <string name="hadith_grade_sahih_mutawatir">Shahih Mutawatir</string>
+    <string name="hadith_grade_sahih_mutawatir_desc">Hadis shahih yang diriwayatkan oleh banyak jalur</string>
+
+    <string name="hadith_grade_hasan">Hasan</string>
+    <string name="hadith_grade_hasan_desc">Hadis yang baik dan dapat diterima</string>
+
+    <string name="hadith_grade_hasan_sahih">Hasan Shahih</string>
+    <string name="hadith_grade_hasan_sahih_desc">Hadis yang dinilai antara Hasan dan Shahih</string>
+
+    <string name="hadith_grade_hasan_maqtu">Hasan Maqthu\'</string>
+    <string name="hadith_grade_hasan_maqtu_desc">Riwayat hasan dari seorang Tabi\'in</string>
+
+    <string name="hadith_grade_hasan_mauquf">Hasan Mauquf</string>
+    <string name="hadith_grade_hasan_mauquf_desc">Riwayat hasan dari seorang Sahabat</string>
+
+    <string name="hadith_grade_hasan_li_ghairih">Hasan li-Ghairih</string>
+    <string name="hadith_grade_hasan_li_ghairih_desc">Riwayat lemah yang dikuatkan oleh jalur lain</string>
+
+    <string name="hadith_grade_daif">Dhaif</string>
+    <string name="hadith_grade_daif_desc">Hadis lemah</string>
+
+    <string name="hadith_grade_daif_jiddan">Sangat Lemah</string>
+    <string name="hadith_grade_daif_jiddan_desc">Hadis yang sangat lemah</string>
+
+    <string name="hadith_grade_daif_maqtu">Dhaif Maqthu\'</string>
+    <string name="hadith_grade_daif_maqtu_desc">Riwayat lemah dari seorang Tabi\'in</string>
+
+    <string name="hadith_grade_daif_maqtu_munkar">Dhaif Munkar Maqthu\'</string>
+    <string name="hadith_grade_daif_maqtu_munkar_desc">Riwayat lemah yang tertolak dari seorang Tabi\'in</string>
+
+    <string name="hadith_grade_daif_marfu">Dhaif Marfu\'</string>
+    <string name="hadith_grade_daif_marfu_desc">Riwayat lemah yang disandarkan kepada Nabi ﷺ</string>
+
+    <string name="hadith_grade_daif_mauquf">Dhaif Mauquf</string>
+    <string name="hadith_grade_daif_mauquf_desc">Riwayat lemah dari seorang Sahabat</string>
+
+    <string name="hadith_grade_daif_munkar">Dhaif Munkar</string>
+    <string name="hadith_grade_daif_munkar_desc">Riwayat lemah yang menyelisihi perawi tepercaya</string>
+
+    <string name="hadith_grade_daif_mursal">Dhaif Mursal</string>
+    <string name="hadith_grade_daif_mursal_desc">Riwayat dengan perawi Sahabat yang terputus pada sanad</string>
+
+    <string name="hadith_grade_maqtu">Maqthu\'</string>
+    <string name="hadith_grade_maqtu_desc">Riwayat dari seorang Tabi\'in</string>
+
+    <string name="hadith_grade_mauquf">Mauquf</string>
+    <string name="hadith_grade_mauquf_desc">Riwayat dari seorang Sahabat</string>
+
+    <string name="hadith_grade_munkar">Munkar</string>
+    <string name="hadith_grade_munkar_desc">Riwayat yang tertolak karena pertentangan atau kelemahan</string>
+
+    <string name="hadith_grade_mawdu">Maudhu\'</string>
+    <string name="hadith_grade_mawdu_desc">Hadis palsu</string>
+
+    <string name="hadith_grade_shadh">Syadz</string>
+    <string name="hadith_grade_shadh_desc">Riwayat janggal yang menyelisihi riwayat lebih kuat</string>
+
+    <string name="hadith_grade_shadh_anha">Syadz Anha</string>
+    <string name="hadith_grade_shadh_anha_desc">Varian riwayat yang menyimpang</string>
+
+    <string name="hadith_grade_shadh_maqtu">Syadz Maqthu\'</string>
+    <string name="hadith_grade_shadh_maqtu_desc">Riwayat janggal dari seorang Tabi\'in</string>
+
+    <string name="hadith_grade_other">Lainnya</string>
+    <string name="hadith_grade_ungraded">Belum dinilai</string>
+    <string name="reader_grade_filter_title">Filter berdasarkan derajat</string>
+    <string name="reader_grade_filter_note">Menampilkan hadis dengan setidaknya satu penilaian ulama dalam kategori yang dipilih. Para ulama dapat berbeda pendapat tentang suatu riwayat.</string>
+    <string name="reader_grade_filter_empty">Tidak ada hadis yang cocok dengan filter derajat yang dipilih dalam kitab ini.</string>
+    <string name="clear_filter">Hapus filter</string>
+
+    <string name="msgUpdateAvailable">PEMBARUAN TERSEDIA! Silakan perbarui aplikasi untuk mendapatkan fitur terbaru.</string>
+    <string name="msgUpdateAvailable4Dialog">PEMBARUAN TERSEDIA!\nSilakan perbarui aplikasi.</string>
+    <string name="msgUpdateAvailable2Continue">PEMBARUAN DIPERLUKAN!\nSilakan perbarui aplikasi untuk melanjutkan.</string>
+
+    <string name="searchTips">Cari hadis, kitab, atau ulama</string>
+    <string name="searchIndexingInProgress">Menyiapkan pencarian hadis. Hasil mungkin belum lengkap hingga pengindeksan selesai.</string>
+    <string name="more_options">Opsi lainnya</string>
+    <string name="related_hadiths">Hadis terkait</string>
+    <string name="hadithComparison">Perbandingan hadis</string>
+    <string name="hadith_number">Hadis %1$s</string>
+    <string name="compare_hadiths">Bandingkan Hadis</string>
+    <string name="no_related_hadiths">Tidak ada hadis terkait ditemukan</string>
+    <string name="no_narrators_found">Tidak ada perawi ditemukan</string>
+    <string name="hadith_not_found">Hadis tidak ditemukan</string>
+    <string name="no_hadith_text">Teks tidak tersedia</string>
+    <string name="select_for_comparison">Pilih untuk perbandingan</string>
+    <string name="selected_for_comparison">Dipilih untuk perbandingan</string>
+    <string name="read_hadith">Baca »</string>
+    <string name="select_two_hadiths_to_compare">Pilih dua hadis untuk dibandingkan</string>
+    <string name="collapse">Ciutkan</string>
+    <string name="expand">Perluas</string>
+
+    <string name="updated_just_now">Baru saja diperbarui</string>
+    <plurals name="updated_minutes">
+        <item quantity="one">Diperbarui %1$d menit yang lalu</item>
+        <item quantity="other">Diperbarui %1$d menit yang lalu</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">Diperbarui %1$d jam yang lalu</item>
+        <item quantity="other">Diperbarui %1$d jam yang lalu</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">Diperbarui %1$d hari yang lalu</item>
+        <item quantity="other">Diperbarui %1$d hari yang lalu</item>
+    </plurals>
+    <plurals name="item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d item</item>
+    </plurals>
+
+    <string name="interests">Minat</string>
+
+    <!-- Localized UI and system labels -->
+    <string name="share_via">Bagikan melalui</string>
+    <string name="indexing_hadith_data">Mengindeks data hadis</string>
+    <string name="reader_book_number">Kitab %1$s</string>
+    <string name="organizing_collection">Menata %1$s…</string>
+    <string name="hadith_setup_storage_full">Ruang penyimpanan tidak cukup untuk menyiapkan basis data hadis.</string>
+
+    <string name="explore">Jelajahi</string>
+    <string name="explanations">Penjelasan</string>
+    <string name="explanation">Hadis</string>
+    <string name="explanations_subtitle">Telusuri hadis dan penjelasan berdasarkan kategori</string>
+    <string name="no_explanations_found">Tidak ada hadis ditemukan</string>
+    <string name="explore_search_placeholder">Cari hadis…</string>
+    <string name="explore_open_global_search">Cari di Pencarian Global</string>
+    <string name="explore_featured_label">Hadis Pilihan</string>
+    <string name="explore_continue_reading">Lanjutkan membaca</string>
+    <string name="explore_filter_all">Semua</string>
+    <string name="explore_filter_sahih">Shahih</string>
+    <string name="explore_categories">Kategori</string>
+    <string name="explore_subcategories">Subkategori</string>
+    <string name="explore_loading_more">Memuat lebih banyak hadis</string>
+    <string name="explore_section_explanation">Penjelasan</string>
+    <string name="explore_section_benefits">Poin Penting</string>
+    <string name="explore_section_related">Terkait</string>
+    <string name="explore_section_references">Referensi</string>
+    <string name="explore_share_explanation">Bagikan hadis</string>
+    <string name="explore_copy_explanation">Salin hadis</string>
+    <string name="explore_explanations_for_hadith">Penjelasan untuk hadis ini</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$d subkategori</item>
+        <item quantity="other">%1$d subkategori</item>
+    </plurals>
+    <string name="all_collections">Semua koleksi</string>
+    <string name="reference_not_found">Item referensi tidak dapat dimuat.</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$d hadis</item>
+        <item quantity="other">%1$d hadis</item>
+    </plurals>
+</resources>

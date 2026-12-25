@@ -23,15 +23,12 @@
     <string name="downloaded">Téléchargé</string>
     <string name="viewAll">Tout voir</string>
 
-    <string name="hadithNumber">Hadith %s</string>
-    <string name="hadithNumberFull">Hadith n° %s</string>
     <string name="bookNumberTitle">Livre %1$s : %2$s</string>
 
     <string name="books">Livres</string>
     <string name="hadiths">Hadiths</string>
-    <string name="hadithRangeValue" formatted="false">%d à %d</string>
-    <string name="totalBooks" formatted="false">Total des livres : %d</string>
-    <string name="totalHadiths" formatted="false">Total des hadiths : %d</string>
+    <string name="totalBooks">Total des livres : %1$d</string>
+    <string name="totalHadiths">Total des hadiths : %1$d</string>
     <string name="previousHadith">Hadith précédent</string>
     <string name="nextHadith">Hadith suivant</string>
     <string name="previousBook">Livre précédent</string>
@@ -55,11 +52,12 @@
     <string name="search_match_exact_phrase_desc">Trouver les mots dans le même ordre, par exemple « péchés antérieurs ».</string>
     <string name="apply_filter">Appliquer le filtre</string>
     <string name="no_results_found">Aucun résultat</string>
-    <string name="one_result_found">1 résultat</string>
-    <string name="n_results_found" formatted="false">%d résultats</string>
+    <plurals name="results_found">
+        <item quantity="one">%1$d résultat</item>
+        <item quantity="other">%1$d résultats</item>
+    </plurals>
     <string name="search_result_menu">Menu des résultats</string>
     <string name="clear_search">Effacer la recherche</string>
-    <string name="noResults">Aucun résultat</string>
     <string name="searchTips">Recherchez des hadiths, livres ou savants</string>
     <string name="searchIndexingInProgress">Préparation de la recherche de hadiths. Les résultats peuvent être incomplets jusqu\'à la fin de l\'indexation.</string>
 
@@ -100,7 +98,7 @@
     <string name="rate_app">Noter l\'app</string>
     <string name="share_app">Partager l\'app</string>
 
-    <string name="share_app_msg">SunnahApp est une application gratuite et open source pour lire et explorer la Sunnah du Prophète ﷺ. Interface claire avec traduction, recherche avancée, rappels quotidiens et bien plus.\n\nTÉLÉCHARGER :\n%s</string>
+    <string name="share_app_msg">SunnahApp est une application gratuite et open source pour lire et explorer la Sunnah du Prophète ﷺ. Interface claire avec traduction, recherche avancée, rappels quotidiens et bien plus.\n\nTÉLÉCHARGER :\n%1$s</string>
 
     <string name="install_quranapp">Installer QuranApp</string>
     <string name="install_quranapp_description">Lisez cette référence coranique avec traduction, sens mot à mot, récitation et plus. QuranApp est gratuit, sûr et open source</string>
@@ -110,7 +108,7 @@
     <string name="install_from_github">Installer depuis GitHub</string>
     <string name="donate">Faire un don</string>
 
-    <string name="hadith_layout">Affichage des hadiths</string>
+    <string name="reader_layout">Affichage des hadiths</string>
     <string name="hadith_layout_description">Horizontal — défilement gauche/droite.\nVertical — défilement haut/bas.</string>
 
     <string name="horizontal">Horizontal</string>
@@ -170,7 +168,6 @@
     <string name="scholar_rank_4th_century">IVe siècle de l\'Hégire</string>
     <string name="scholar_rank_5th_century">Ve siècle de l\'Hégire</string>
     <string name="scholar_kunya">Kunya : %1$s</string>
-    <string name="scholar_interests">Centres d\'intérêt</string>
     <string name="scholar_lifespan_places">Vie et lieux</string>
     <string name="scholar_academic_lineage">Lignée académique</string>
     <string name="scholar_family">Famille</string>
@@ -240,7 +237,6 @@
 
     <string name="open_in_reader">Ouvrir dans le lecteur</string>
 
-    <string name="quick_reference_n_hadiths">%1$d hadiths</string>
 
     <string name="quick_reference_not_found">Impossible de charger le hadith indiqué.</string>
 
@@ -334,12 +330,9 @@
     <string name="primaryCollections">Collections principales</string>
     <string name="selection">Sélection</string>
 
-    <string name="noUrduTranslation">La traduction en ourdou n\'est pas disponible pour cet élément.</string>
-    <string name="noBanglaTranslation">La traduction en bengali n\'est pas disponible pour cet élément.</string>
-    <string name="noFrenchTranslation">La traduction en français n\'est pas disponible pour cet élément.</string>
-    <string name="noIndonesianTranslation">La traduction en indonésien n\'est pas disponible pour cet élément.</string>
+    <string name="no_translation_available">La traduction (%1$s) n\'est pas disponible pour cet élément.</string>
     
-    <string name="hadith_grade_label_format">Jugement : %s</string>
+    <string name="hadith_grade_label_format">Jugement : %1$s</string>
 
     <string name="hadith_grade_sahih">Sahih</string>
     <string name="hadith_grade_sahih_desc">Hadith authentique</string>
@@ -476,6 +469,43 @@
     <string name="reader_book_number">Livre %1$s</string>
     <string name="organizing_collection">Organisation de %1$s…</string>
     <string name="hadith_setup_storage_full">Espace de stockage insuffisant pour configurer la base de données des hadiths.</string>
+
+    <string name="download_fonts_pending">Téléchargement de la police en attente</string>
+    <string name="justify_text">Justifier le texte</string>
+    <string name="hide_tashkeel">Masquer les voyelles (tashkil)</string>
+    <string name="updateApp">Mettre à jour l’application pour télécharger</string>
+
+    <string name="explore">Explorer</string>
+    <string name="explanations">Explications</string>
+    <string name="explanation">Hadith</string>
+    <string name="explanations_subtitle">Parcourir les hadiths et explications par catégorie</string>
+    <string name="no_explanations_found">Aucun hadith trouvé</string>
+    <string name="explore_search_placeholder">Rechercher des hadiths…</string>
+    <string name="explore_open_global_search">Rechercher dans la recherche globale</string>
+    <string name="explore_featured_label">Hadith à la une</string>
+    <string name="explore_continue_reading">Continuer la lecture</string>
+    <string name="explore_filter_all">Tout</string>
+    <string name="explore_filter_sahih">Authentique (Sahih)</string>
+    <string name="explore_categories">Catégories</string>
+    <string name="explore_subcategories">Sous-catégories</string>
+    <string name="explore_loading_more">Chargement de plus de hadiths</string>
+    <string name="explore_section_explanation">Explication</string>
+    <string name="explore_section_benefits">Points clés</string>
+    <string name="explore_section_related">Associés</string>
+    <string name="explore_section_references">Références</string>
+    <string name="explore_share_explanation">Partager le hadith</string>
+    <string name="explore_copy_explanation">Copier le hadith</string>
+    <string name="explore_explanations_for_hadith">Explications pour ce hadith</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$d sous-catégorie</item>
+        <item quantity="other">%1$d sous-catégories</item>
+    </plurals>
+    <string name="all_collections">Toutes les collections</string>
+    <string name="reference_not_found">Les éléments de référence n’ont pas pu être chargés.</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$d hadith</item>
+        <item quantity="other">%1$d hadiths</item>
+    </plurals>
 
     <!-- Notification channel labels -->
 </resources>

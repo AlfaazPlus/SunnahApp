@@ -37,7 +37,7 @@ import com.alfaazplus.sunnah.db.entities.v2.HadithRelatedEntity
         HadithGradeEntity::class,
         HadithNarratorEntity::class,
     ],
-    version = 1,
+    version = 2,
 )
 @ColumnTypeConverters(HadithDbConverters::class)
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)

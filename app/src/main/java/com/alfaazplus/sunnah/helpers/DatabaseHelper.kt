@@ -4,29 +4,16 @@ import android.content.Context
 import android.content.res.AssetManager
 import androidx.room3.withWriteTransaction
 import com.alfaazplus.sunnah.Logger
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.BufferedInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
-import java.util.zip.GZIPInputStream
 
-private fun openPossiblyGzipped(raw: InputStream): InputStream {
-    val buffered = BufferedInputStream(raw)
-    buffered.mark(2)
-    val b0 = buffered.read()
-    val b1 = buffered.read()
-    buffered.reset()
-    val isGzip = b0 == 0x1f && b1 == 0x8b
-    return if (isGzip) GZIPInputStream(buffered) else buffered
-}
-
-private fun AssetManager.openCorpusAssetStream(collectionId: String): Pair<String, InputStream>? {
-    val base = "prebuilt-hadiths/$collectionId"
-
+private fun AssetManager.openPrebuiltStream(base: String): Pair<String, InputStream>? {
     for (name in listOf("corpus.pb.gz", "corpus.pb")) {
         val path = "$base/$name"
         try {
@@ -38,14 +25,19 @@ private fun AssetManager.openCorpusAssetStream(collectionId: String): Pair<Strin
     return null
 }
 
+private fun AssetManager.openCorpusAssetStream(collectionId: String): Pair<String, InputStream>? {
+    return openPrebuiltStream("prebuilt-hadiths/$collectionId")
+}
+
 object DatabaseHelper {
     suspend fun populateHadithDataFromAssets(
         context: Context,
         database: HadithDatabase,
         onProgress: ((Int) -> Unit)? = null,
     ) {
+        val deviceProfile = DeviceProfile.of(context)
         val startTime = System.currentTimeMillis()
-        Logger.d("Hadith v2 streaming corpus import started")
+        Logger.d("Hadith v2 streaming corpus import started (tier=${deviceProfile.tier})")
 
         var importedAny = false
         val assets = context.applicationContext.assets
@@ -68,8 +60,13 @@ object DatabaseHelper {
 
                     val [assetPath, rawStream] = opened
                     try {
-                        openPossiblyGzipped(rawStream).use { stream ->
-                            database.importCorpusStream(stream, collectionId)
+                        openPossiblyGzipped(rawStream, deviceProfile.gzipBufferBytes).use { stream ->
+                            database.importCorpusStream(
+                                stream = stream,
+                                collectionKey = collectionId,
+                                batchConfig = deviceProfile.importBatches,
+                                pipelineCapacity = deviceProfile.importPipelineCapacity,
+                            )
                         }
                         importedAny = true
                     } catch (e: Exception) {
@@ -82,6 +79,7 @@ object DatabaseHelper {
         }
 
         if (importedAny) {
+            database.checkpointAndOptimize("sunnahapp_db:assets")
             AppPreferences.setAssetHadithsImportedVersion(HadithHelper.PREBUILT_HADITHS_VERSION)
             Logger.d("Hadith v2 streaming corpus import finished in ${System.currentTimeMillis() - startTime} ms")
         } else {
@@ -89,6 +87,42 @@ object DatabaseHelper {
         }
 
         onProgress?.invoke(100)
+    }
+
+    suspend fun populateExplanationsDataFromAssets(
+        context: Context,
+        explanationsDatabase: ExplanationsDatabase,
+    ) {
+        val base = "prebuilt-explanations"
+        val deviceProfile = DeviceProfile.of(context)
+        val startTime = System.currentTimeMillis()
+        val assets = context.applicationContext.assets
+
+        withContext(Dispatchers.IO) {
+            val opened = assets.openPrebuiltStream(base)
+            if (opened == null) {
+                Logger.d("DatabaseHelper: no explanations asset under $base")
+                return@withContext
+            }
+
+            val [assetPath, rawStream] = opened
+            try {
+                openPossiblyGzipped(rawStream, deviceProfile.gzipBufferBytes).use { stream ->
+                    explanationsDatabase.withWriteTransaction {
+                        explanationsDatabase.importExplanationsCorpusStream(
+                            stream = stream,
+                            batchConfig = deviceProfile.importBatches,
+                            pipelineCapacity = deviceProfile.importPipelineCapacity,
+                        )
+                    }
+                }
+                explanationsDatabase.checkpointAndOptimize("explanations_db:assets")
+                AppPreferences.setAssetExplanationsImportedVersion(HadithHelper.PREBUILT_EXPLANATIONS_VERSION)
+                Logger.d("Explanations v2 corpus import finished in ${System.currentTimeMillis() - startTime} ms (tier=${deviceProfile.tier})")
+            } catch (e: Exception) {
+                Logger.saveError(e, "DatabaseHelper:$assetPath")
+            }
+        }
     }
 
     suspend fun cleanupLegacyHadithData(legacy: HadithDatabaseLegacy) {

@@ -1,7 +1,5 @@
 package com.alfaazplus.sunnah.ui.utils
 
-import java.util.Locale
-
 object StringUtils {
     const val DASH: String = "–"
     const val VERTICAL_BAR: String = "│"
@@ -59,26 +57,103 @@ object StringUtils {
         }
     }.joinToString("")
 
-    /**
-     * Title case a text.
-     * 
-     * @param text Text to be cased.
-     * @return Returns title cased text.
-     */
-    fun toTitleCase(text: String?): String? {
-        if (text.isNullOrEmpty()) return null
-
-        return text[0]
-            .titlecaseChar()
-            .toString() + text
-            .substring(1)
-            .lowercase(Locale.getDefault())
-    }
-
 
     fun isRTL(c: Char): Boolean {
         val d = Character.getDirectionality(c)
         return d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE
+    }
+
+    /**
+     * Removes only short-vowel/tanwin/sukun tashkeel marks (U+064B..U+0650, U+0652)
+     * in a single linear pass with zero allocations when none are present.
+     *
+     * Intentionally preserves marks that can alter letters, pronunciation, or meaning:
+     * - Shadda (U+0651), e.g. عَلَّمَ vs عَلِمَ
+     * - Maddah above (U+0653) and hamza above/below (U+0654, U+0655) for decomposed forms
+     * - Superscript/dagger alef (U+0670), e.g. ذَٰلِكَ, كِتَٰب
+     * - Quranic stop/waqf signs and small letters (U+06D6..U+06ED)
+     */
+    fun stripArabicTashkeel(text: String): String {
+        val len = text.length
+        var firstMarkIndex = -1
+
+        for (i in 0 until len) {
+            if (isStrippableTashkeel(text[i])) {
+                firstMarkIndex = i
+                break
+            }
+        }
+
+        if (firstMarkIndex == -1) return text
+
+        val buffer = CharArray(len - 1)
+        text.toCharArray(buffer, 0, 0, firstMarkIndex)
+        var writeIndex = firstMarkIndex
+
+        for (i in firstMarkIndex + 1 until len) {
+            val c = text[i]
+
+            if (!isStrippableTashkeel(c)) {
+                buffer[writeIndex++] = c
+            }
+        }
+
+        return String(buffer, 0, writeIndex)
+    }
+
+    private fun isStrippableTashkeel(c: Char): Boolean =
+        c in '\u064B'..'\u0652' && c != '\u0651'
+
+    /**
+     * Normalizes Arabic text for search indexing and querying:
+     * strips harakat/tashkeel, dagger alef, and tatweel, and folds hamza/alif/ya/ta-marbuta
+     * variants so queries match regardless of keyboard diacritics or spelling style.
+     *
+     * Returns the original [String] without allocating when no character needs normalization.
+     */
+    fun normalizeArabicForSearch(text: String): String {
+        val len = text.length
+        var firstChangeIndex = -1
+
+        for (i in 0 until len) {
+            if (needsArabicSearchNormalization(text[i])) {
+                firstChangeIndex = i
+                break
+            }
+        }
+
+        if (firstChangeIndex == -1) return text
+
+        val buffer = CharArray(len)
+
+        text.toCharArray(buffer, 0, 0, firstChangeIndex)
+
+        var writeIndex = firstChangeIndex
+
+        for (i in firstChangeIndex until len) {
+            val mapped = mapArabicSearchChar(text[i])
+            if (mapped != '\u0000') {
+                buffer[writeIndex++] = mapped
+            }
+        }
+
+        return String(buffer, 0, writeIndex)
+    }
+
+    private fun needsArabicSearchNormalization(c: Char): Boolean {
+        return c in '\u0622'..'\u0671' && mapArabicSearchChar(c) != c
+    }
+
+    internal fun mapArabicSearchChar(c: Char): Char = when (c) {
+        '\u0640', // Tatweel
+        in '\u064B'..'\u065F', // Tashkeel, shadda, maddah, hamza above/below
+        '\u0670', // Superscript/dagger alef
+        -> '\u0000'
+        '\u0622', '\u0623', '\u0625', '\u0671' -> '\u0627' // Alef variants -> ا
+        '\u0649', '\u0626' -> '\u064A' // Alef maqsura / ya-hamza -> ي
+        '\u0624' -> '\u0648' // Waw-hamza -> و
+        '\u0629' -> '\u0647' // Ta marbuta -> ه
+        else -> c
     }
 
     fun isRtlLanguage(langCode: String?): Boolean {

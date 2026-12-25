@@ -34,6 +34,13 @@ object Routes {
     const val EXPLORE = "explore"
     const val LIBRARY = "library"
     const val SEARCH = "search"
+    val SEARCH_WITH_QUERY = MultiArgRoute(
+        "search",
+        listOf(
+            Keys.SEARCH_QUERY,
+            Keys.SEARCH_TAB,
+        )
+    )
     val SETTINGS = SingleArgRoute(
         "settings",
         Keys.SHOW_READER_SETTINGS_ONLY
@@ -73,13 +80,20 @@ object Routes {
         "related_hadiths",
         Keys.HADITH_ID
     )
-    val TOPIC_DETAIL = SingleArgRoute(
-        "topic_detail",
-        Keys.TOPIC_ID
-    )
     val REFERENCE = SingleArgRoute(
         "reference",
         Keys.REFERENCE_KEY
+    )
+    val EXPLORE_CATEGORY = MultiArgRoute(
+        "explore_category",
+        listOf(
+            Keys.EXPLORE_CATEGORY_ID,
+            Keys.EXPLORE_FILTER_MODE,
+        )
+    )
+    val EXPLANATION_DETAIL = SingleArgRoute(
+        "explanation_detail",
+        Keys.EXPLANATION_ID
     )
     const val ABOUT_US = "about_us"
 }

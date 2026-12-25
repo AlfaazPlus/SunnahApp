@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
+import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.db.databases.UserDatabase
@@ -34,6 +35,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HadithSetupViewModel @Inject constructor(
     private val database: HadithDatabase,
+    private val explanationsDatabase: ExplanationsDatabase,
     private val legacy: HadithDatabaseLegacy,
     private val legacyUserDatabase: UserDatabaseLegacy,
     private val userDatabaseV2: UserDatabase,
@@ -56,14 +58,17 @@ class HadithSetupViewModel @Inject constructor(
 
             val currentVersion = HadithHelper.PREBUILT_HADITHS_VERSION
             val storedVersion = AppPreferences.getAssetHadithsImportedVersion()
+            val currentExplanationsVersion = HadithHelper.PREBUILT_EXPLANATIONS_VERSION
+            val storedExplanationsVersion = AppPreferences.getAssetExplanationsImportedVersion()
             val userDataMigrated = AppPreferences.getUserDataV2MigratedVersion()
 
             Logger.d("sunnahapp.db, current:$currentVersion, stored:$storedVersion")
 
             val needsHadithImport = storedVersion != currentVersion
+            val needsExplanationsImport = storedExplanationsVersion != currentExplanationsVersion
             val needsUserDataMigration = !userDataMigrated
 
-            if (needsHadithImport || needsUserDataMigration) {
+            if (needsHadithImport || needsExplanationsImport || needsUserDataMigration) {
                 updateSetupProgress(0)
                 _isSettingUp.value = true
 
@@ -73,6 +78,13 @@ class HadithSetupViewModel @Inject constructor(
                             context = context,
                             database = database,
                             onProgress = ::updateSetupProgress,
+                        )
+                    }
+
+                    if (needsExplanationsImport) {
+                        DatabaseHelper.populateExplanationsDataFromAssets(
+                            context = context,
+                            explanationsDatabase = explanationsDatabase,
                         )
                     }
 
@@ -105,6 +117,10 @@ class HadithSetupViewModel @Inject constructor(
             if (!pendingTranslationApplied) {
                 applyPendingOnboardingTranslation(context)
                 pendingTranslationApplied = SPAppActions.getPendingHadithTranslation(context).isNullOrBlank()
+            }
+
+            if (needsHadithImport) {
+                redownloadSelectedTranslationIfNeeded(context)
             }
 
             SearchIndexScheduler.scheduleSearchIndexIfNeeded(
@@ -168,6 +184,42 @@ class HadithSetupViewModel @Inject constructor(
                 Logger.d("Onboarding translation download failed for $pendingId: $status")
                 ReaderPreferences.setHadithTranslation(TranslationUtils.DEFAULT_TRANSLATION.langCode)
                 SPAppActions.clearPendingHadithTranslation(context)
+            }
+        } finally {
+            _isSettingUp.value = false
+            _setupOverlay.value = null
+        }
+    }
+
+    private suspend fun redownloadSelectedTranslationIfNeeded(context: Context) {
+        val selected = ReaderPreferences.getHadithTranslation()
+        if (selected.isBlank() || TranslationUtils.isBuiltInTranslation(selected)) return
+
+        val isAvailable = TranslationUtils.getAvailableTranslations().any {
+            it.id == selected && !it.isComingSoon
+        }
+        if (!isAvailable || !NetworkStateMonitor.isNetworkConnected(context)) return
+
+        _setupOverlay.value = SetupOverlayState(
+            messageRes = R.string.downloadingTranslationProgress,
+            progress = 0,
+        )
+        _isSettingUp.value = true
+
+        try {
+            val status = TranslationDownloadManager.awaitDownload(
+                context = context,
+                translationId = selected,
+                onProgress = { progress ->
+                    _setupOverlay.value = SetupOverlayState(
+                        messageRes = R.string.downloadingTranslationProgress,
+                        progress = progress,
+                    )
+                },
+            )
+
+            if (status !is ResourceDownloadStatus.Completed) {
+                Logger.d("Skipped failed selected translation restore '$selected': $status")
             }
         } finally {
             _isSettingUp.value = false

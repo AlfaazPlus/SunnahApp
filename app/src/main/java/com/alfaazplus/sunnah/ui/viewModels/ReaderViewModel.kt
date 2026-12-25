@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 import com.alfaazplus.sunnah.db.entities.v2.toQueryArgs
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
@@ -56,13 +57,13 @@ class ReaderViewModel @Inject constructor(
 
     var selectedNavigationTabIndex = mutableIntStateOf(1)
 
-    private val _activeBookId = savedStateHandle.getMutableStateFlow<String?>("bookId", null)
-    val activeBookId: StateFlow<String?> = _activeBookId.asStateFlow()
+    private val _activeBookId = savedStateHandle.getMutableStateFlow<Int?>("bookId", null)
+    val activeBookId: StateFlow<Int?> = _activeBookId.asStateFlow()
 
-    private val _activeHadithId = savedStateHandle.getMutableStateFlow<String?>("hadithId", null)
-    val activeHadithId: StateFlow<String?> = _activeHadithId.asStateFlow()
+    private val _activeHadithId = savedStateHandle.getMutableStateFlow<Int?>("hadithId", null)
+    val activeHadithId: StateFlow<Int?> = _activeHadithId.asStateFlow()
 
-    private var _lastPersistedHadithId = mutableStateOf<String?>(null)
+    private var _lastPersistedHadithId = mutableStateOf<Int?>(null)
 
     val books = _activeBookId
         .combine(ReaderPreferences.hadithTranslationFlow()) { bookId, langCode ->
@@ -77,6 +78,17 @@ class ReaderViewModel @Inject constructor(
             viewModelScope,
             started = SharingStarted.WhileSubscribed(),
             initialValue = emptyList(),
+        )
+
+    val activeCollectionKey: StateFlow<String?> = _activeBookId
+        .map { bookId ->
+            if (bookId != null) repo.dao.getCollectionByBookId(bookId)?.key else null
+        }
+        .distinctUntilChanged()
+        .stateIn(
+            viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
         )
 
     private val _gradeFilter = MutableStateFlow<Set<HadithGradeCategory>>(emptySet())
@@ -100,7 +112,7 @@ class ReaderViewModel @Inject constructor(
         Triple(bookId, langCode, filter)
     }
         .distinctUntilChanged()
-        .map { (bookId, langCode, filter) ->
+        .map { [bookId, langCode, filter] ->
             if (bookId != null) {
                 val items = if (filter.isEmpty()) {
                     repo.dao.getHadithNavigationItemsForBook(bookId)
@@ -132,8 +144,8 @@ class ReaderViewModel @Inject constructor(
     private val _preparedData = MutableStateFlow<ReaderPreparedData?>(null)
     val preparedData: StateFlow<ReaderPreparedData?> = _preparedData.asStateFlow()
 
-    private val _navigateToHadith = MutableStateFlow<String?>(null)
-    val navigateToHadith: StateFlow<String?> = _navigateToHadith.asStateFlow()
+    private val _navigateToHadith = MutableStateFlow<Int?>(null)
+    val navigateToHadith: StateFlow<Int?> = _navigateToHadith.asStateFlow()
 
     private val initReaderMutex = Mutex()
     private val pageLoadMutex = Mutex()
@@ -143,7 +155,7 @@ class ReaderViewModel @Inject constructor(
     private var lastBuiltGradeFilter: Set<HadithGradeCategory>? = null
     private var nextPageOffset: Int = 0
     private var isPageLoadComplete: Boolean = false
-    private var currentArgs: Pair<String, String?>? = null
+    private var currentArgs: Pair<Int, Int?>? = null
 
     init {
         startNewSession()
@@ -154,6 +166,12 @@ class ReaderViewModel @Inject constructor(
     }
 
     suspend fun onArguments(bookId: String, startHadithId: String? = null) {
+        val parsedBookId = bookId.toIntOrNull() ?: return
+        val parsedHadithId = startHadithId?.toIntOrNull()
+        onArguments(parsedBookId, parsedHadithId)
+    }
+
+    suspend fun onArguments(bookId: Int, startHadithId: Int? = null) {
         val newArgs = bookId to startHadithId
 
         if (currentArgs == newArgs) {
@@ -179,7 +197,7 @@ class ReaderViewModel @Inject constructor(
             _gradeFilter,
         ) { bookId, config, filter ->
             Triple(bookId, config, filter)
-        }.collectLatest { (bookId, config, filter) ->
+        }.collectLatest { [bookId, config, filter] ->
             val params = TextBuilderParams(
                 translationId = config.selectedTranslationLangCode,
                 uiConfig = uiConfig,
@@ -189,6 +207,8 @@ class ReaderViewModel @Inject constructor(
                 hadithTextOption = config.hadithTextOption,
                 isSanadEnabled = config.isSanadEnabled,
                 isSerifFontStyle = config.isSerifFontStyle,
+                isJustifyText = config.isJustifyText,
+                hideTashkeel = config.hideTashkeel,
             )
 
             if (bookId == null) return@collectLatest
@@ -221,7 +241,7 @@ class ReaderViewModel @Inject constructor(
         _gradeFilter.value = emptySet()
     }
 
-    suspend fun initReader(bookId: String, startHadithId: String? = null) {
+    suspend fun initReader(bookId: Int, startHadithId: Int? = null) {
         initReaderMutex.withLock {
             if (_activeBookId.value != bookId) {
                 _activeBookId.value = bookId
@@ -232,7 +252,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     private suspend fun rebuildItems(
-        bookId: String,
+        bookId: Int,
         params: TextBuilderParams,
         changeConfig: ChangeConfig,
         gradeFilter: Set<HadithGradeCategory>,
@@ -282,7 +302,7 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    fun loadPageContainingHadithIfNeeded(hadithId: String) {
+    fun loadPageContainingHadithIfNeeded(hadithId: Int) {
         val data = _preparedData.value ?: return
 
         val isAlreadyLoaded = data.items.any { item ->
@@ -305,7 +325,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     private suspend fun loadNextPageLocked(
-        bookId: String,
+        bookId: Int,
         params: TextBuilderParams,
     ) {
         loadPageFromOffsetLocked(
@@ -318,8 +338,8 @@ class ReaderViewModel @Inject constructor(
     }
 
     private suspend fun loadPageContainingHadithLocked(
-        bookId: String,
-        hadithId: String,
+        bookId: Int,
+        hadithId: Int,
         params: TextBuilderParams,
         gradeFilter: Set<HadithGradeCategory> = _gradeFilter.value,
     ) {
@@ -362,7 +382,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     private suspend fun loadPageFromOffsetLocked(
-        bookId: String,
+        bookId: Int,
         params: TextBuilderParams,
         offset: Int,
         replaceCurrentItems: Boolean,
@@ -410,7 +430,7 @@ class ReaderViewModel @Inject constructor(
         requestHadithNavigation(hadithId)
     }
 
-    fun requestHadithNavigation(hadithId: String) {
+    fun requestHadithNavigation(hadithId: Int) {
         _navigateToHadith.value = hadithId
     }
 

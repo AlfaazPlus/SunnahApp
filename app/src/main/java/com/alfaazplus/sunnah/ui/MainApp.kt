@@ -21,22 +21,25 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDeepLink
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.alfaazplus.sunnah.ui.components.search.SearchResultTab
 import com.alfaazplus.sunnah.ui.screens.AboutScreen
 import com.alfaazplus.sunnah.ui.screens.BookmarksScreen
 import com.alfaazplus.sunnah.ui.screens.BooksIndexScreen
 import com.alfaazplus.sunnah.ui.screens.CollectionsScreen
+import com.alfaazplus.sunnah.ui.screens.ExplanationDetailScreen
+import com.alfaazplus.sunnah.ui.screens.ExploreCategoryScreen
 import com.alfaazplus.sunnah.ui.screens.ReaderScreen
 import com.alfaazplus.sunnah.ui.screens.ReadingHistoryScreen
 import com.alfaazplus.sunnah.ui.screens.ReferenceScreen
 import com.alfaazplus.sunnah.ui.screens.RelatedHadithsScreen
 import com.alfaazplus.sunnah.ui.screens.ScholarInfoScreen
 import com.alfaazplus.sunnah.ui.screens.SingleUserCollectionScreen
-import com.alfaazplus.sunnah.ui.screens.TopicDetailScreen
 import com.alfaazplus.sunnah.ui.screens.main.MainScreen
 import com.alfaazplus.sunnah.ui.screens.main.SearchScreen
 import com.alfaazplus.sunnah.ui.screens.settings.AdvancedSettingsScreen
@@ -75,10 +78,15 @@ val predictivePopEnterTransition: AnimatedContentTransitionScope<NavBackStackEnt
 val predictivePopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition =
     { _ -> popExitTransition }
 
-fun NavController.safeNavigate(route: String) {
+fun NavController.safeNavigate(
+    route: String,
+    builder: NavOptionsBuilder.() -> Unit = {},
+) {
     navigate(route) {
         launchSingleTop = true
         restoreState = true
+
+        builder()
     }
 }
 
@@ -89,14 +97,9 @@ private fun NavGraphBuilder.route(
     content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable(
-        route = route,
-        arguments = arguments,
-        deepLinks = deepLinks,
-        enterTransition = { enterTransition },
-        exitTransition = { exitTransition },
-        popEnterTransition = { popEnterTransition },
-        popExitTransition = { popExitTransition },
-        content = content
+        route = route, arguments = arguments, deepLinks = deepLinks, enterTransition = { enterTransition },
+               exitTransition = { exitTransition }, popEnterTransition = { popEnterTransition },
+               popExitTransition = { popExitTransition }, content = content
     )
 }
 
@@ -118,12 +121,14 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
 
     CompositionLocalProvider(LocalNavHostController provides navController) {
         Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
+            modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background
         ) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.MAIN,
+// fixme
+//                startDestination = Routes.EXPLORE_CATEGORY.args(5),
+//                startDestination = Routes.EXPLANATION_DETAIL.arg(3410),
 //                startDestination = Routes.READER.args("ibnmajah_b4"),
 //                startDestination = Routes.RELATED_HADITHS.arg("ibnmajah_urn_1304610"),
                 predictivePopEnterTransition = predictivePopEnterTransition,
@@ -132,8 +137,27 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                 route(Routes.MAIN) { MainScreen() }
                 route(Routes.SEARCH) { SearchScreen() }
                 route(
-                    Routes.SETTINGS(),
+                    Routes.SEARCH_WITH_QUERY(),
                     arguments = listOf(
+                        navArgument(Keys.SEARCH_QUERY) {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                        navArgument(Keys.SEARCH_TAB) {
+                            type = NavType.IntType
+                            defaultValue = 0
+                        },
+                    ),
+                ) { entry ->
+                    SearchScreen(
+                        initialQuery = entry.savedStateHandle.get<String>(Keys.SEARCH_QUERY),
+                        initialTab = SearchResultTab.fromType(
+                            entry.savedStateHandle.get<Int>(Keys.SEARCH_TAB) ?: 0,
+                        ),
+                    )
+                }
+                route(
+                    Routes.SETTINGS(), arguments = listOf(
                         navArgument(Keys.SHOW_READER_SETTINGS_ONLY) { type = NavType.BoolType },
                     )
                 ) { rsEntry ->
@@ -201,16 +225,6 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                     )
                 }
                 route(
-                    Routes.TOPIC_DETAIL(),
-                    arguments = listOf(
-                        navArgument(Keys.TOPIC_ID) { type = NavType.IntType },
-                    ),
-                ) { bsEntry ->
-                    TopicDetailScreen(
-                        topicId = bsEntry.savedStateHandle.get<Int>(Keys.TOPIC_ID) ?: 0,
-                    )
-                }
-                route(
                     Routes.REFERENCE(),
                     arguments = listOf(
                         navArgument(Keys.REFERENCE_KEY) { type = NavType.StringType },
@@ -218,6 +232,31 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                 ) { bsEntry ->
                     ReferenceScreen(
                         refKey = bsEntry.savedStateHandle.get<String>(Keys.REFERENCE_KEY) ?: "",
+                    )
+                }
+                route(
+                    Routes.EXPLORE_CATEGORY(),
+                    arguments = listOf(
+                        navArgument(Keys.EXPLORE_CATEGORY_ID) { type = NavType.IntType },
+                        navArgument(Keys.EXPLORE_FILTER_MODE) {
+                            type = NavType.StringType
+                            defaultValue = "category"
+                        },
+                    ),
+                ) { bsEntry ->
+                    ExploreCategoryScreen(
+                        categoryId = bsEntry.savedStateHandle.get<Int>(Keys.EXPLORE_CATEGORY_ID) ?: 0,
+                        filterMode = bsEntry.savedStateHandle.get<String>(Keys.EXPLORE_FILTER_MODE),
+                    )
+                }
+                route(
+                    Routes.EXPLANATION_DETAIL(),
+                    arguments = listOf(
+                        navArgument(Keys.EXPLANATION_ID) { type = NavType.IntType },
+                    ),
+                ) { bsEntry ->
+                    ExplanationDetailScreen(
+                        explanationId = bsEntry.savedStateHandle.get<Int>(Keys.EXPLANATION_ID) ?: 0,
                     )
                 }
                 route(Routes.ABOUT_US) { AboutScreen() }

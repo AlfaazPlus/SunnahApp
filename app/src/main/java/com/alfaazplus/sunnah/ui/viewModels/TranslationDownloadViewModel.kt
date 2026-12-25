@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateState
@@ -11,14 +12,17 @@ import com.alfaazplus.sunnah.ui.utils.managers.ResourceDownloadStatus
 import com.alfaazplus.sunnah.ui.utils.managers.TranslationDownloadManager
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.search.SearchIndexScheduler
+import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationManager
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils.DEFAULT_TRANSLATION
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class TranslationUiModel(
@@ -26,6 +30,7 @@ data class TranslationUiModel(
     val title: String,
     val isDownloaded: Boolean,
     val hasUpdate: Boolean,
+    val hasMissingFonts: Boolean = false,
     val isComingSoon: Boolean = false,
     val requiresAppUpdate: Boolean = false,
 )
@@ -42,6 +47,8 @@ data class TranslationDownloadUiState(
 class TranslationDownloadViewModel @Inject constructor(
     application: Application,
     private val repo: HadithRepository,
+    private val explanationsRepo: ExplanationsRepository,
+    private val fontPackManager: FontPackManager,
 ) : AndroidViewModel(application) {
     private val context get() = application
 
@@ -104,27 +111,34 @@ class TranslationDownloadViewModel @Inject constructor(
     private suspend fun refreshRows() {
         val languages = TranslationUtils.getAvailableTranslations()
 
-        val downloadedCodes = repo
-            .getDownloadedTranslations(languages.map { it.id })
-            .toSet()
+        val items = withContext(Dispatchers.IO) {
+            val downloadedCodes = repo
+                .getDownloadedTranslations(languages.map { it.id })
+                .toSet()
 
-        val items = languages.map { translation ->
-            val id = translation.id
-            val isDownloaded = downloadedCodes.contains(id)
-            val pack = ResourceUpdateManager.getTranslationPack(id)
-            val requiresAppUpdate = pack != null && TranslationManager.requiresAppUpdate(pack)
-            val hasUpdate =
-                isDownloaded && !TranslationUtils.isBuiltInTranslation(id) && !requiresAppUpdate &&
-                    pack != null && TranslationManager.isUpdateAvailable(context, pack)
+            val manifest = ResourceUpdateManager.getLocalManifest()
+            languages.map { translation ->
+                val id = translation.id
+                val isDownloaded = downloadedCodes.contains(id)
+                val pack = ResourceUpdateManager.getTranslationPack(id)
+                val requiresAppUpdate = pack != null && TranslationManager.requiresAppUpdate(pack)
+                val hasUpdate =
+                    isDownloaded && !TranslationUtils.isBuiltInTranslation(id) && !requiresAppUpdate &&
+                        pack != null && TranslationManager.isUpdateAvailable(context, pack)
+                val hasMissingFonts =
+                    isDownloaded && pack != null && manifest != null &&
+                        fontPackManager.getMissingFontIds(pack, manifest).isNotEmpty()
 
-            TranslationUiModel(
-                id = id,
-                title = translation.label,
-                isDownloaded = isDownloaded,
-                hasUpdate = hasUpdate,
-                isComingSoon = translation.isComingSoon,
-                requiresAppUpdate = requiresAppUpdate,
-            )
+                TranslationUiModel(
+                    id = id,
+                    title = translation.label,
+                    isDownloaded = isDownloaded,
+                    hasUpdate = hasUpdate,
+                    hasMissingFonts = hasMissingFonts,
+                    isComingSoon = translation.isComingSoon,
+                    requiresAppUpdate = requiresAppUpdate,
+                )
+            }
         }
 
         _uiState.update {
@@ -164,6 +178,16 @@ class TranslationDownloadViewModel @Inject constructor(
         }
     }
 
+    fun retryFonts(id: String) {
+        val pack = ResourceUpdateManager.getTranslationPack(id) ?: return
+        val manifest = ResourceUpdateManager.getLocalManifest() ?: return
+
+        viewModelScope.launch {
+            fontPackManager.ensureFontsForPack(pack, manifest)
+            refreshRows()
+        }
+    }
+
     fun deleteTranslation(id: String) {
         if (TranslationUtils.isBuiltInTranslation(id)) {
             return
@@ -171,7 +195,9 @@ class TranslationDownloadViewModel @Inject constructor(
 
         viewModelScope.launch {
             repo.deleteTranslationData(id)
+            explanationsRepo.deleteTranslationData(id)
             TranslationManager.clearPackState(context, id)
+            fontPackManager.cleanupUnusedFonts(id, ResourceUpdateManager.getLocalManifest())
             SearchIndexScheduler.enqueueRemoveLang(context, id)
             ReaderPreferences.setHadithTranslation(DEFAULT_TRANSLATION.langCode)
             refreshRows()

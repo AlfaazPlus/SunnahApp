@@ -42,6 +42,8 @@ object ReaderPreferences {
     val KEY_TEXT_SIZE_PER_TRANSLATION = PrefKey(intPreferencesKey("text_size_translation"), 100)
     val KEY_IS_SANAD_ENABLED = PrefKey(booleanPreferencesKey("show_sanad"), true)
     val KEY_IS_SERIF_FONT_STYLE = PrefKey(booleanPreferencesKey("serif_font_style"), false)
+    val KEY_IS_JUSTIFY_TEXT = PrefKey(booleanPreferencesKey("justify_text"), true)
+    val KEY_HIDE_TASHKEEL = PrefKey(booleanPreferencesKey("hide_tashkeel"), false)
     val KEY_HADITH_TRANSLATION = PrefKey(stringPreferencesKey("hadith_translation"), DEFAULT_TRANSLATION.langCode)
 
     @Composable
@@ -149,6 +151,36 @@ object ReaderPreferences {
 
     suspend fun getIsSerifFontStyle(): Boolean {
         return DataStoreManager.readFirst(KEY_IS_SERIF_FONT_STYLE)
+    }
+
+    @Composable
+    fun observeIsJustifyText(): Boolean {
+        return DataStoreManager.observe(KEY_IS_JUSTIFY_TEXT)
+    }
+
+    fun isJustifyTextFlow(): Flow<Boolean> {
+        return DataStoreManager.flow(KEY_IS_JUSTIFY_TEXT)
+    }
+
+    suspend fun getIsJustifyText(): Boolean {
+        return DataStoreManager.readFirst(KEY_IS_JUSTIFY_TEXT)
+    }
+
+    @Composable
+    fun observeHideTashkeel(): Boolean {
+        return DataStoreManager.observe(KEY_HIDE_TASHKEEL)
+    }
+
+    fun hideTashkeelFlow(): Flow<Boolean> {
+        return DataStoreManager.flow(KEY_HIDE_TASHKEEL)
+    }
+
+    suspend fun getHideTashkeel(): Boolean {
+        return DataStoreManager.readFirst(KEY_HIDE_TASHKEEL)
+    }
+
+    suspend fun setHideTashkeel(hide: Boolean) {
+        DataStoreManager.write(KEY_HIDE_TASHKEEL, hide)
     }
 
     suspend fun getHadithTranslation(): String {

@@ -2,15 +2,21 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "7c3f9c54f32b5402947dcff094b41368",
+    "identityHash": "bceaeebe5268f51c40be984ef652cd83",
     "entities": [
       {
         "tableName": "collections",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `has_volumes` INTEGER NOT NULL, `has_books` INTEGER NOT NULL, `has_chapters` INTEGER NOT NULL, `numbering_source` TEXT, `sort_order` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `key` TEXT NOT NULL, `type` TEXT NOT NULL, `has_volumes` INTEGER NOT NULL, `has_books` INTEGER NOT NULL, `has_chapters` INTEGER NOT NULL, `numbering_source` TEXT, `sort_order` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "key",
+            "columnName": "key",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -55,22 +61,33 @@
           "columnNames": [
             "id"
           ]
-        }
+        },
+        "indices": [
+          {
+            "name": "index_collections_key",
+            "unique": true,
+            "columnNames": [
+              "key"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_collections_key` ON `${TABLE_NAME}` (`key`)"
+          }
+        ]
       },
       {
         "tableName": "collection_translations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`collection_id` TEXT NOT NULL, `lang` TEXT NOT NULL, `title` TEXT, `intro` TEXT, `description` TEXT, PRIMARY KEY(`collection_id`, `lang`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`collection_id` INTEGER NOT NULL, `lang` INTEGER NOT NULL, `title` TEXT, `intro` TEXT, `description` TEXT, PRIMARY KEY(`collection_id`, `lang`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "collectionId",
             "columnName": "collection_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "lang",
             "columnName": "lang",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -96,17 +113,6 @@
             "lang"
           ]
         },
-        "indices": [
-          {
-            "name": "index_collection_translations_lang",
-            "unique": false,
-            "columnNames": [
-              "lang"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_collection_translations_lang` ON `${TABLE_NAME}` (`lang`)"
-          }
-        ],
         "foreignKeys": [
           {
             "table": "collections",
@@ -123,18 +129,18 @@
       },
       {
         "tableName": "books",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `collection_id` TEXT NOT NULL, `number` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `collection_id` INTEGER NOT NULL, `number` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "collectionId",
             "columnName": "collection_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -176,18 +182,18 @@
       },
       {
         "tableName": "book_translations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`book_id` TEXT NOT NULL, `lang` TEXT NOT NULL, `title` TEXT, `intro` TEXT, `preamble` TEXT, `notes` TEXT, PRIMARY KEY(`book_id`, `lang`), FOREIGN KEY(`book_id`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`book_id` INTEGER NOT NULL, `lang` INTEGER NOT NULL, `title` TEXT, `intro` TEXT, `preamble` TEXT, `notes` TEXT, PRIMARY KEY(`book_id`, `lang`), FOREIGN KEY(`book_id`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "bookId",
             "columnName": "book_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "lang",
             "columnName": "lang",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -218,17 +224,6 @@
             "lang"
           ]
         },
-        "indices": [
-          {
-            "name": "index_book_translations_lang",
-            "unique": false,
-            "columnNames": [
-              "lang"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_book_translations_lang` ON `${TABLE_NAME}` (`lang`)"
-          }
-        ],
         "foreignKeys": [
           {
             "table": "books",
@@ -245,24 +240,24 @@
       },
       {
         "tableName": "chapters",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `collection_id` TEXT NOT NULL, `book_id` TEXT NOT NULL, `number` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`book_id`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `collection_id` INTEGER NOT NULL, `book_id` INTEGER NOT NULL, `number` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`book_id`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "collectionId",
             "columnName": "collection_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "bookId",
             "columnName": "book_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -324,18 +319,18 @@
       },
       {
         "tableName": "chapter_translations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`chapter_id` TEXT NOT NULL, `lang` TEXT NOT NULL, `title` TEXT NOT NULL, `intro` TEXT, PRIMARY KEY(`chapter_id`, `lang`), FOREIGN KEY(`chapter_id`) REFERENCES `chapters`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`chapter_id` INTEGER NOT NULL, `lang` INTEGER NOT NULL, `title` TEXT NOT NULL, `intro` TEXT, PRIMARY KEY(`chapter_id`, `lang`), FOREIGN KEY(`chapter_id`) REFERENCES `chapters`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "chapterId",
             "columnName": "chapter_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "lang",
             "columnName": "lang",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -357,17 +352,6 @@
             "lang"
           ]
         },
-        "indices": [
-          {
-            "name": "index_chapter_translations_lang",
-            "unique": false,
-            "columnNames": [
-              "lang"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_chapter_translations_lang` ON `${TABLE_NAME}` (`lang`)"
-          }
-        ],
         "foreignKeys": [
           {
             "table": "chapters",
@@ -384,35 +368,30 @@
       },
       {
         "tableName": "hadiths",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `urn` INTEGER, `collection_id` TEXT NOT NULL, `book_id` TEXT NOT NULL, `chapter_id` TEXT, `number` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`book_id`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`chapter_id`) REFERENCES `chapters`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `collection_id` INTEGER NOT NULL, `book_id` INTEGER NOT NULL, `chapter_id` INTEGER, `number` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`book_id`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`chapter_id`) REFERENCES `chapters`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "urn",
-            "columnName": "urn",
-            "affinity": "INTEGER"
           },
           {
             "fieldPath": "collectionId",
             "columnName": "collection_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "bookId",
             "columnName": "book_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "chapterId",
             "columnName": "chapter_id",
-            "affinity": "TEXT"
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "number",
@@ -462,15 +441,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_number` ON `${TABLE_NAME}` (`number`)"
-          },
-          {
-            "name": "index_hadiths_urn",
-            "unique": true,
-            "columnNames": [
-              "urn"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_hadiths_urn` ON `${TABLE_NAME}` (`urn`)"
           }
         ],
         "foreignKeys": [
@@ -511,24 +481,24 @@
       },
       {
         "tableName": "hadith_contents",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` TEXT NOT NULL, `lang` TEXT NOT NULL, `blocks_json` TEXT NOT NULL, PRIMARY KEY(`hadith_id`, `lang`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` INTEGER NOT NULL, `lang` INTEGER NOT NULL, `blocks` BLOB NOT NULL, PRIMARY KEY(`hadith_id`, `lang`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "hadithId",
             "columnName": "hadith_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "lang",
             "columnName": "lang",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "blocksJson",
-            "columnName": "blocks_json",
-            "affinity": "TEXT",
+            "fieldPath": "blocksBlob",
+            "columnName": "blocks",
+            "affinity": "BLOB",
             "notNull": true
           }
         ],
@@ -539,17 +509,6 @@
             "lang"
           ]
         },
-        "indices": [
-          {
-            "name": "index_hadith_contents_lang",
-            "unique": false,
-            "columnNames": [
-              "lang"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_contents_lang` ON `${TABLE_NAME}` (`lang`)"
-          }
-        ],
         "foreignKeys": [
           {
             "table": "hadiths",
@@ -566,7 +525,7 @@
       },
       {
         "tableName": "hadith_references",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hadith_id` TEXT NOT NULL, `type` TEXT NOT NULL, `value` TEXT NOT NULL, FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hadith_id` INTEGER NOT NULL, `type` TEXT NOT NULL, `value` TEXT NOT NULL, FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
@@ -577,7 +536,7 @@
           {
             "fieldPath": "hadithId",
             "columnName": "hadith_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -635,18 +594,18 @@
       },
       {
         "tableName": "hadith_related",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` TEXT NOT NULL, `related_hadith_id` TEXT NOT NULL, PRIMARY KEY(`hadith_id`, `related_hadith_id`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`related_hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` INTEGER NOT NULL, `related_hadith_id` INTEGER NOT NULL, PRIMARY KEY(`hadith_id`, `related_hadith_id`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`related_hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "hadithId",
             "columnName": "hadith_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "relatedHadithId",
             "columnName": "related_hadith_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           }
         ],
@@ -695,16 +654,16 @@
       },
       {
         "tableName": "hadith_grades",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` TEXT NOT NULL, `grade_id` TEXT NOT NULL, `label` TEXT NOT NULL, `lang` TEXT NOT NULL, PRIMARY KEY(`hadith_id`, `grade_id`, `label`, `lang`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` INTEGER NOT NULL, `grade_id` TEXT NOT NULL, `label` TEXT NOT NULL, `lang` INTEGER NOT NULL, PRIMARY KEY(`hadith_id`, `grade_id`, `label`, `lang`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "hadithId",
             "columnName": "hadith_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "gradeId",
+            "fieldPath": "gradeType",
             "columnName": "grade_id",
             "affinity": "TEXT",
             "notNull": true
@@ -718,7 +677,7 @@
           {
             "fieldPath": "lang",
             "columnName": "lang",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           }
         ],
@@ -749,15 +708,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_grades_grade_id` ON `${TABLE_NAME}` (`grade_id`)"
-          },
-          {
-            "name": "index_hadith_grades_lang",
-            "unique": false,
-            "columnNames": [
-              "lang"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_grades_lang` ON `${TABLE_NAME}` (`lang`)"
           }
         ],
         "foreignKeys": [
@@ -776,18 +726,18 @@
       },
       {
         "tableName": "hadith_narrators",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` TEXT NOT NULL, `source` TEXT NOT NULL, `narrator_id` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`hadith_id`, `source`, `narrator_id`, `position`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` INTEGER NOT NULL, `source` INTEGER NOT NULL, `narrator_id` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`hadith_id`, `source`, `narrator_id`, `position`), FOREIGN KEY(`hadith_id`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "hadithId",
             "columnName": "hadith_id",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "source",
             "columnName": "source",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -840,7 +790,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7c3f9c54f32b5402947dcff094b41368')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bceaeebe5268f51c40be984ef652cd83')"
     ]
   }
 }
