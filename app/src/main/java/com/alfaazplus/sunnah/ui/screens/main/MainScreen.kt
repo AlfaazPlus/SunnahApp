@@ -30,9 +30,8 @@ private fun Content() {
     Column {
         NavHost(
             navController = navController,
-//            startDestination = Routes.HOME,
-            // fixme
-            startDestination = Routes.EXPLORE,
+            startDestination = Routes.HOME,
+//            startDestination = Routes.EXPLORE,
             modifier = Modifier.weight(1f),
             enterTransition = { enterTransition },
             exitTransition = { exitTransition },
