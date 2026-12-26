@@ -22,8 +22,8 @@ android {
         applicationId = "com.alfaazplus.sunnah"
         minSdk = 24
         targetSdk = 37
-        versionCode = 21
-        versionName = "1.0.0"
+        versionCode = 22
+        versionName = "1.1.0-alpha.1"
 
         resValue("string", "app_name_generated", "SunnahApp")
         resValue("string", "cleartextTrafficPermitted", "false")
