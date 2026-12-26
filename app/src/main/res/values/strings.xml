@@ -402,6 +402,13 @@
     <string name="msgUpdateAvailable">UPDATE AVAILABLE! Please update the app to get the latest features.</string>
     <string name="msgUpdateAvailable4Dialog">UPDATE AVAILABLE!\nPlease update the app.</string>
     <string name="msgUpdateAvailable2Continue">UPDATE REQUIRED!\nPlease update the app to continue.</string>
+    <string name="later">Later</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="translations">Translations</string>
+    <plurals name="n_updates">
+        <item quantity="one">%1$d update</item>
+        <item quantity="other">%1$d updates</item>
+    </plurals>
 
     <string name="searchTips">Search for hadiths, books, or scholars</string>
     <string name="searchIndexingInProgress">Preparing hadith search. Results may be incomplete until indexing finishes.</string>

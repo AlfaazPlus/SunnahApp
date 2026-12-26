@@ -437,6 +437,17 @@
 \nيرجى تحديث التطبيق.</string>
     <string name="msgUpdateAvailable2Continue">مطلوب التحديث!
 \nيرجى تحديث التطبيق للاستمرار.</string>
+    <string name="later">لاحقًا</string>
+    <string name="whats_new">ما الجديد</string>
+    <string name="translations">الترجمات</string>
+    <plurals name="n_updates">
+        <item quantity="zero">لا توجد تحديثات</item>
+        <item quantity="one">تحديث واحد</item>
+        <item quantity="two">تحديثان</item>
+        <item quantity="few">%1$d تحديثات</item>
+        <item quantity="many">%1$d تحديثًا</item>
+        <item quantity="other">%1$d تحديث</item>
+    </plurals>
 
 
     <!-- Additional reader and interface strings -->

@@ -364,6 +364,12 @@
     <string name="msgUpdateAvailable">PEMBARUAN TERSEDIA! Silakan perbarui aplikasi untuk mendapatkan fitur terbaru.</string>
     <string name="msgUpdateAvailable4Dialog">PEMBARUAN TERSEDIA!\nSilakan perbarui aplikasi.</string>
     <string name="msgUpdateAvailable2Continue">PEMBARUAN DIPERLUKAN!\nSilakan perbarui aplikasi untuk melanjutkan.</string>
+    <string name="later">Nanti</string>
+    <string name="whats_new">Apa yang baru</string>
+    <string name="translations">Terjemahan</string>
+    <plurals name="n_updates">
+        <item quantity="other">%1$d pembaruan</item>
+    </plurals>
 
     <string name="searchTips">Cari hadis, kitab, atau ulama</string>
     <string name="searchIndexingInProgress">Menyiapkan pencarian hadis. Hasil mungkin belum lengkap hingga pengindeksan selesai.</string>

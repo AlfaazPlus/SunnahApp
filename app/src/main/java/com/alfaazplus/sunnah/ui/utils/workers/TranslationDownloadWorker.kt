@@ -207,6 +207,8 @@ class TranslationDownloadWorker @AssistedInject constructor(
                 state = installedState,
             )
 
+            ResourceUpdateManager.reconcileOutdatedState()
+
             // Download any optional font assets referenced by this pack.
             val currentManifest = ResourceUpdateManager.getLocalManifest()
             if (currentManifest != null && pack.fonts.isNotEmpty()) {

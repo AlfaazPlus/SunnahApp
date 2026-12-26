@@ -5,7 +5,7 @@ import com.alfaazplus.sunnah.api.models.ResourceManifest
 import retrofit2.http.GET
 
 interface GithubApi {
-    @GET("inventory/versions/app_updates.json")
+    @GET("inventory/versions/app_updates_v2.json")
     suspend fun getAppUpdates(): List<AppUpdate>
 
     @GET("inventory/v2/manifest.json")

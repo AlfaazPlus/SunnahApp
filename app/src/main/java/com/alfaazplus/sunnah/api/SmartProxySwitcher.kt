@@ -21,11 +21,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import retrofit2.HttpException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -83,11 +86,25 @@ private object AppPreferencesProxyStateStore : ProxyStateStore {
 
 private class OkHttpProxyProber(private val clientProvider: () -> OkHttpClient) : ProxyProber {
     override suspend fun probe(url: String, timeoutMs: Long): Long = withContext(Dispatchers.IO) {
+        val requestSentNanos = AtomicLong(0L)
+        val responseStartNanos = AtomicLong(0L)
+
+        val listener = object : EventListener() {
+            override fun requestHeadersEnd(call: Call, request: Request) {
+                requestSentNanos.compareAndSet(0L, System.nanoTime())
+            }
+
+            override fun responseHeadersStart(call: Call) {
+                responseStartNanos.compareAndSet(0L, System.nanoTime())
+            }
+        }
+
         val mark = TimeSource.Monotonic.markNow()
         val client = clientProvider().newBuilder()
             .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
             .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+            .eventListener(listener)
             .build()
 
         val request = Request.Builder()
@@ -96,12 +113,22 @@ private class OkHttpProxyProber(private val clientProvider: () -> OkHttpClient) 
             .build()
 
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw ProxyHttpException(response.code)
+            val code = response.code
+            val isReachable = response.isSuccessful || code in 300..399 || code == 404 || code == 405
+            if (!isReachable) {
+                throw ProxyHttpException(code)
             }
         }
 
-        mark.elapsedNow().inWholeMilliseconds.coerceAtLeast(1L)
+        val sent = requestSentNanos.get()
+        val received = responseStartNanos.get()
+        val rttMs = if (sent > 0L && received > sent) {
+            TimeUnit.NANOSECONDS.toMillis(received - sent)
+        } else {
+            mark.elapsedNow().inWholeMilliseconds
+        }
+
+        rttMs.coerceAtLeast(1L)
     }
 }
 
@@ -158,7 +185,7 @@ class SmartProxyEngine(
                 ResourceDownloadProxy.concreteEntries.map { proxy ->
                     async {
                         val result = probeSingle(proxy)
-                        _probeResults.value = _probeResults.value + (proxy to result)
+                        _probeResults.value += (proxy to result)
                         proxy to result
                     }
                 }.awaitAll()
@@ -171,7 +198,7 @@ class SmartProxyEngine(
 
     private suspend fun probeSingle(proxy: ResourceDownloadProxy): ProxyProbeResult {
         return try {
-            val url = resolveUrl(MirrorTarget.Repo("inventory/versions/app_updates.json"), proxy)
+            val url = resolveUrl(MirrorTarget.Repo("inventory/versions/app_updates_v2.json"), proxy)
             val latencyMs = prober.probe(url, probeTimeoutMs)
             ProxyProbeResult.Reachable(latencyMs)
         } catch (e: CancellationException) {

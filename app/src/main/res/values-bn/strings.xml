@@ -437,6 +437,13 @@
 \nঅ্যাপ আপডেট করুন।</string>
     <string name="msgUpdateAvailable2Continue">আপডেট প্রয়োজন!
 \nচালিয়ে যেতে অ্যাপ আপডেট করুন।</string>
+    <string name="later">পরে</string>
+    <string name="whats_new">নতুন কী আছে</string>
+    <string name="translations">অনুবাদসমূহ</string>
+    <plurals name="n_updates">
+        <item quantity="one">%1$dটি আপডেট</item>
+        <item quantity="other">%1$dটি আপডেট</item>
+    </plurals>
 
     <!-- Additional reader and interface strings -->
     <plurals name="item_count">

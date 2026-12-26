@@ -45,6 +45,30 @@ fun File.writeFileText(text: String, charset: Charset = Charsets.UTF_8) {
     outputStream().bufferedWriter(charset).use { it.write(text) }
 }
 
+fun File.writeFileTextAtomic(text: String, charset: Charset = Charsets.UTF_8) {
+    val parent = parentFile
+    if (parent != null && !parent.exists()) {
+        parent.mkdirs()
+    }
+
+    val tmp = File(parent, "$name.tmp")
+
+    try {
+        tmp.outputStream().bufferedWriter(charset).use { writer ->
+            writer.write(text)
+            writer.flush()
+        }
+
+        if (!tmp.renameTo(this)) {
+            writeFileText(text, charset)
+            tmp.delete()
+        }
+    } catch (e: IOException) {
+        tmp.delete()
+        throw e
+    }
+}
+
 fun File.createFile(): Boolean {
     if (exists()) {
         return true

@@ -5,15 +5,17 @@
  */
 package com.alfaazplus.sunnah.ui.utils.app
 
+import android.content.Context
+import androidx.core.content.edit
 import com.alfaazplus.sunnah.BuildConfig
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.api.JsonHelper
 import com.alfaazplus.sunnah.api.RetrofitInstance
 import com.alfaazplus.sunnah.api.models.AppUpdate
-import com.alfaazplus.sunnah.ui.utils.createFile
 import com.alfaazplus.sunnah.ui.utils.getOtherDirectory
 import com.alfaazplus.sunnah.ui.utils.readFileText
-import com.alfaazplus.sunnah.ui.utils.writeFileText
+import com.alfaazplus.sunnah.ui.utils.writeFileTextAtomic
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -29,10 +33,15 @@ data class UpdateBannerDecision(
     val showCriticalDialog: Boolean,
     val showMajorDialog: Boolean,
     val showInlineBanner: Boolean,
-)
+    val availableUpdates: List<AppUpdate> = emptyList(),
+) {
+    val latestUpdate: AppUpdate? = availableUpdates.firstOrNull()
+    val hasNotes: Boolean = availableUpdates.any { it.hasNotes }
+}
 
 object UpdateManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val refreshMutex = Mutex()
 
     const val CRITICAL = 5
     const val MAJOR = 4
@@ -41,74 +50,120 @@ object UpdateManager {
     const val COSMETIC = 1
     const val NONE = 0
 
-    private val _bannerDecision = MutableStateFlow(getBannerDecision())
-    val bannerDecision: StateFlow<UpdateBannerDecision> = _bannerDecision.asStateFlow()
+    private const val PREFS_NAME = "sp_app_updates"
+    private const val KEY_LAST_CHECKED_AT = "app_updates.last_checked_at"
+    private const val KEY_DISMISSED_MAJOR_VERSION = "app_updates.dismissed_major_version"
+    private const val AUTO_REFRESH_COOLDOWN_MS = 15 * 60 * 1000L
 
     @Volatile
-    private var isRefreshing = false
+    private var appContext: Context? = null
 
-    fun ensureAppUpdatesRefreshed() {
+    private val _bannerDecision = MutableStateFlow(
+        UpdateBannerDecision(
+            priority = NONE,
+            showCriticalDialog = false,
+            showMajorDialog = false,
+            showInlineBanner = false,
+        )
+    )
+    val bannerDecision: StateFlow<UpdateBannerDecision> = _bannerDecision.asStateFlow()
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    fun ensureAppUpdatesRefreshed(force: Boolean = false) {
         scope.launch {
-            refreshAppUpdatesJson()
+            refreshAppUpdatesJson(force)
         }
     }
 
-    private suspend fun refreshAppUpdatesJson() = withContext(Dispatchers.IO) {
-        if (isRefreshing) return@withContext
+    fun dismissMajorDialog() {
+        val latestVersion = _bannerDecision.value.latestUpdate?.version ?: return
 
-        isRefreshing = true
+        if (!MockUpdateManager.enabled) {
+            sp()?.edit {
+                putLong(KEY_DISMISSED_MAJOR_VERSION, latestVersion)
+            }
+        }
+
+        _bannerDecision.value = _bannerDecision.value.copy(showMajorDialog = false)
+    }
+
+    private suspend fun refreshAppUpdatesJson(force: Boolean) = withContext(Dispatchers.IO) {
+        if (!refreshMutex.tryLock()) return@withContext
 
         try {
-            fetchAndSaveUpdates()
+            val cachedDecision = getBannerDecision()
+            _bannerDecision.value = cachedDecision
+
+            val now = System.currentTimeMillis()
+            val lastChecked = sp()?.getLong(KEY_LAST_CHECKED_AT, 0L) ?: 0L
+            val elapsed = now - lastChecked
+
+            // Never skip a network check via cooldown when a cached CRITICAL update would block the user,
+            // so a server-side rollback takes effect immediately on the next launch.
+            val bypassCooldown = force || cachedDecision.showCriticalDialog
+
+            if (!bypassCooldown && lastChecked > 0L && elapsed in 0L until AUTO_REFRESH_COOLDOWN_MS) {
+                ResourceUpdateManager.checkAndPerformUpdates(force = false)
+                return@withContext
+            }
+
+            fetchAndSaveUpdates(now)
         } finally {
-            isRefreshing = false
+            refreshMutex.unlock()
         }
     }
 
-    private suspend fun fetchAndSaveUpdates() {
+    private suspend fun fetchAndSaveUpdates(checkedAt: Long) {
         try {
             val updates = RetrofitInstance.github.getAppUpdates()
             val updatesString = JsonHelper.json.encodeToString(updates)
             Logger.d("updatesString: $updatesString")
 
             val updatesFile = getAppUpdatesFile()
+            updatesFile?.writeFileTextAtomic(updatesString)
 
-            if (updatesFile.createFile()) {
-                updatesFile.writeFileText(updatesString)
+            sp()?.edit {
+                putLong(KEY_LAST_CHECKED_AT, checkedAt)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            if (e is CancellationException) throw e
+            Logger.saveError(e, "UpdateManager.fetchAndSaveUpdates")
         }
 
         _bannerDecision.value = getBannerDecision()
 
-        ResourceUpdateManager.ensureUpdatesChecked()
+        ResourceUpdateManager.checkAndPerformUpdates(force = false)
     }
 
     fun getBannerDecision(): UpdateBannerDecision {
-        val priority = getMostImportantUpdate().priority
+        val currentAppVersion = BuildConfig.VERSION_CODE.toLong()
+        val newerUpdates = getAvailableUpdates()
+            .filter { it.version > currentAppVersion }
+            .sortedByDescending { it.version }
+
+        val priority = newerUpdates.maxOfOrNull { it.priority } ?: NONE
+        val latestVersion = newerUpdates.firstOrNull()?.version ?: 0L
+        val dismissedMajorVersion = sp()?.getLong(KEY_DISMISSED_MAJOR_VERSION, 0L) ?: 0L
 
         return UpdateBannerDecision(
             priority = priority,
-            showCriticalDialog = priority == CRITICAL,
-            showMajorDialog = priority == MAJOR,
-            showInlineBanner = priority in MAJOR downTo COSMETIC,
+            showCriticalDialog = priority >= CRITICAL,
+            showMajorDialog = priority == MAJOR && latestVersion > dismissedMajorVersion,
+            showInlineBanner = priority in COSMETIC..MAJOR,
+            availableUpdates = newerUpdates,
         )
     }
 
-    private fun getMostImportantUpdate(): AppUpdate {
-        val currentAppVersion = BuildConfig.VERSION_CODE.toLong()
-
-        return getAvailableUpdates()
-            .filter { it.version > currentAppVersion }
-            .maxByOrNull { it.priority } ?: AppUpdate(0, NONE)
-    }
-
     private fun getAvailableUpdates(): List<AppUpdate> {
+        MockUpdateManager.mockUpdates()?.let { return it }
+
         return try {
             val file = getAppUpdatesFile()
 
-            if (file.exists()) {
+            if (file != null && file.exists() && file.length() > 0L) {
                 JsonHelper.json.decodeFromString(file.readFileText())
             } else {
                 emptyList()
@@ -118,7 +173,9 @@ object UpdateManager {
         }
     }
 
-    fun getAppUpdatesFile(): File {
-        return File(getOtherDirectory(), "app_updates.json")
+    private fun sp() = appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getAppUpdatesFile(): File? {
+        return getOtherDirectory()?.let { File(it, "app_updates_v2.json") }
     }
 }

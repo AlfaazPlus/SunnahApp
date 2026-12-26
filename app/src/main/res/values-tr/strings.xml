@@ -364,6 +364,13 @@
     <string name="msgUpdateAvailable">GÜNCELLEME MEVCUT! En yeni özelliklere ulaşmak için lütfen uygulamayı güncelleyin.</string>
     <string name="msgUpdateAvailable4Dialog">GÜNCELLEME MEVCUT!\nLütfen uygulamayı güncelleyin.</string>
     <string name="msgUpdateAvailable2Continue">GÜNCELLEME GEREKLİ!\nDevam etmek için lütfen uygulamayı güncelleyin.</string>
+    <string name="later">Daha sonra</string>
+    <string name="whats_new">Yenilikler</string>
+    <string name="translations">Çeviriler</string>
+    <plurals name="n_updates">
+        <item quantity="one">%1$d güncelleme</item>
+        <item quantity="other">%1$d güncelleme</item>
+    </plurals>
 
     <string name="searchTips">Hadis, kitap veya âlim arayın</string>
     <string name="searchIndexingInProgress">Hadis araması hazırlanıyor. Dizin oluşturma tamamlanana kadar sonuçlar eksik olabilir.</string>

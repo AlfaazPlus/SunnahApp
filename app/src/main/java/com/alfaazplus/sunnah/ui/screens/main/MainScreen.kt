@@ -15,10 +15,12 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.alfaazplus.sunnah.ui.components.LastCrashReportDialog
 import com.alfaazplus.sunnah.ui.components.appbars.MainBottomNavigationBar
+import com.alfaazplus.sunnah.ui.components.homepage.AppUpdateRequiredDialog
 import com.alfaazplus.sunnah.ui.components.reader.SettingUpOverlay
 import com.alfaazplus.sunnah.ui.forwardTransitionSpec
 import com.alfaazplus.sunnah.ui.navigation.MainTab
 import com.alfaazplus.sunnah.ui.popTransitionSpec
+import com.alfaazplus.sunnah.ui.utils.app.UpdateManager
 import com.alfaazplus.sunnah.ui.viewModels.HadithSetupViewModel
 
 @Composable
@@ -74,6 +76,12 @@ fun MainScreen(
         setupVm.initializeHadiths(context)
     }
 
+    LaunchedEffect(isSettingUp) {
+        if (!isSettingUp) {
+            UpdateManager.ensureAppUpdatesRefreshed(force = false)
+        }
+    }
+
     if (isSettingUp) {
         SettingUpOverlay(state = setupOverlay)
     } else {
@@ -81,4 +89,5 @@ fun MainScreen(
     }
 
     LastCrashReportDialog()
+    AppUpdateRequiredDialog()
 }

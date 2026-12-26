@@ -449,6 +449,13 @@
 \nبراہ کرم ایپ کو اپ ڈیٹ کریں۔</string>
     <string name="msgUpdateAvailable2Continue">اپ ڈیٹ کی ضرورت ہے!
 \nجاری رکھنے کے لیے براہ کرم ایپ کو اپ ڈیٹ کریں۔</string>
+    <string name="later">بعد میں</string>
+    <string name="whats_new">نیا کیا ہے</string>
+    <string name="translations">تراجم</string>
+    <plurals name="n_updates">
+        <item quantity="one">%1$d اپ ڈیٹ</item>
+        <item quantity="other">%1$d اپ ڈیٹس</item>
+    </plurals>
 
     <!-- Additional reader and interface strings -->
     <plurals name="item_count">

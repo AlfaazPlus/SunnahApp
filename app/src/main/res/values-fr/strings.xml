@@ -437,6 +437,13 @@
 \nVeuillez mettre l\'app à jour.</string>
     <string name="msgUpdateAvailable2Continue">Mise à jour requise !
 \nMettez l\'app à jour pour continuer.</string>
+    <string name="later">Plus tard</string>
+    <string name="whats_new">Nouveautés</string>
+    <string name="translations">Traductions</string>
+    <plurals name="n_updates">
+        <item quantity="one">%1$d mise à jour</item>
+        <item quantity="other">%1$d mises à jour</item>
+    </plurals>
 
     <!-- Additional reader and interface strings -->
     <plurals name="item_count">

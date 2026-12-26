@@ -259,6 +259,7 @@ class TranslationDownloadViewModel @Inject constructor(
             explanationsRepo.deleteTranslationData(id)
             TranslationManager.clearPackState(context, id)
             fontPackManager.cleanupUnusedFonts(id, ResourceUpdateManager.getLocalManifest())
+            ResourceUpdateManager.reconcileOutdatedState()
             SearchIndexScheduler.enqueueRemoveLang(context, id)
             ReaderPreferences.setHadithTranslation(DEFAULT_TRANSLATION.langCode)
             refreshRows()
