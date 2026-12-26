@@ -2,7 +2,7 @@ package com.alfaazplus.sunnah.ui.utils.text
 
 
 fun String.stripHtml(): String {
-    if (isEmpty()) return ""
+    if (isBlank()) return ""
     if (!contains('<') && !contains('&')) return this
 
     // First strip HTML tags

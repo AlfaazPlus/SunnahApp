@@ -116,14 +116,6 @@ android {
     }
 
     buildToolsVersion = "36.0.0"
-
-    sourceSets.named("main") {
-        java.directories.add(
-            layout.buildDirectory
-                .dir("generated/java/generateDebugProto/java")
-                .get().asFile.absolutePath
-        )
-    }
 }
 
 base {
