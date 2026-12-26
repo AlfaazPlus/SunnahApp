@@ -34,14 +34,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogAction
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogActionStyle
 import com.alfaazplus.sunnah.ui.models.userdata.ReadHistoryNormalized
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -87,7 +87,7 @@ private fun Content(
     paddingValues: PaddingValues,
     historyItems: List<ReadHistoryNormalized>,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     if (historyItems.isEmpty()) {
         Box(
@@ -118,11 +118,11 @@ private fun Content(
                 item = historyItems[index],
                 onClick = {
                     val bookId = it.ui.hwc?.bookId ?: return@ItemCard
-                    navController.navigate(
-                        Routes.READER.args(
+                    navigator.navigate(
+                        AppRoute.Reader(
                             bookId,
                             it.item.hadithId,
-                        )
+                        ),
                     )
                 },
             )

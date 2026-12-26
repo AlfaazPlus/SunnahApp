@@ -47,13 +47,13 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
 import com.alfaazplus.sunnah.ui.components.library.CreateUpdateCollectionSheet
 import com.alfaazplus.sunnah.ui.components.library.collectionIcon
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -72,7 +72,7 @@ fun CollectionsScreen(viewModel: UserDataViewModel = hiltViewModel()) {
     val collections = remember(debouncedQuery) {
         viewModel.pageUserCollections(debouncedQuery)
     }.collectAsLazyPagingItems()
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     Scaffold(
         topBar = { AppBar(title = stringResource(R.string.collections)) },
@@ -145,7 +145,7 @@ fun CollectionsScreen(viewModel: UserDataViewModel = hiltViewModel()) {
                 ) { index ->
                     val item = collections[index] ?: return@items
                     CollectionListCard(item) {
-                        navController.navigate(Routes.SINGLE_COLLECTION.args(item.collection.id, item.collection.name))
+                        navigator.navigate(AppRoute.SingleCollection(item.collection.id, item.collection.name))
                     }
                 }
 

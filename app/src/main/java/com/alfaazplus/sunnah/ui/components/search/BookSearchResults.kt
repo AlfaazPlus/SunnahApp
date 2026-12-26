@@ -28,13 +28,12 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.v2.IdCodes
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.screens.BookMetaInfoCard
 import com.alfaazplus.sunnah.ui.screens.NumberingCard
 import com.alfaazplus.sunnah.ui.search.BooksSearchResult
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils.metadataLangCodes
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
@@ -96,7 +95,7 @@ private fun BookSearchItem(
 
 @Composable
 fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val booksSearchResults = vm.booksSearchResults.collectAsLazyPagingItems()
     val quickSearchResults by vm.quickBookResults.collectAsState()
     val isLoading = booksSearchResults.loadState.refresh is LoadState.Loading
@@ -149,7 +148,7 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
                     )
                 },
             ) {
-                navController.safeNavigate(Routes.READER.args(item.bookId))
+                navigator.navigate(AppRoute.Reader(item.bookId))
             }
         }
 
@@ -173,7 +172,7 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
             val item = booksSearchResults[index]
             if (item != null) {
                 BookSearchItem(item) {
-                    navController.safeNavigate(Routes.READER.args(item.book.id))
+                    navigator.navigate(AppRoute.Reader(item.book.id))
                 }
             }
         }

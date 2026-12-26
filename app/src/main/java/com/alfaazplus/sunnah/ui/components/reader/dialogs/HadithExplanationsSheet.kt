@@ -33,12 +33,11 @@ import androidx.lifecycle.ViewModel
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +70,7 @@ fun HadithExplanationsSheet(
     vm: HadithExplanationsPickerViewModel = hiltViewModel(),
     onClose: () -> Unit,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val translationLang = ReaderPreferences.observeHadithTranslation()
     val sizePercent = ReaderPreferences.observeTextSizePercentTranslation()
     val isSerif = ReaderPreferences.observeIsSerifFontStyle()
@@ -158,7 +157,7 @@ fun HadithExplanationsSheet(
                                 vertical = 12.dp,
                             ),
                             onClick = {
-                                navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(row.id))
+                                navigator.navigate(AppRoute.ExplanationDetail(row.id))
                             },
                         )
 

@@ -24,19 +24,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.components.IndexMenuButton
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.hadith.HadithCollectionList
 import com.alfaazplus.sunnah.ui.components.homepage.AppUpdateBanner
 import com.alfaazplus.sunnah.ui.components.homepage.TranslationUpdateBanner
-import com.alfaazplus.sunnah.ui.safeNavigate
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 
 @Composable
 fun HomeScreen() {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     Scaffold(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
@@ -81,7 +80,7 @@ fun HomeScreen() {
             HadithOfTheDay()
             HadithCollectionList(
                 onCollectionClick = { collectionId ->
-                    navController.safeNavigate(route = Routes.BOOKS_INDEX.arg(collectionId))
+                    navigator.navigate(AppRoute.BooksIndex(collectionId))
                 },
             )
         }

@@ -18,12 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.explore.ExplanationSummaryCard
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.viewModels.SearchViewModel
 
@@ -32,7 +31,7 @@ fun ExplanationSearchResults(
     vm: SearchViewModel,
     listState: LazyListState,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val results = vm.explanationsSearchResults.collectAsLazyPagingItems()
     val preferredLang = ReaderPreferences.observeHadithTranslation()
     val fontRevision = LanguageFontRegistry.fontRevision
@@ -110,8 +109,8 @@ fun ExplanationSearchResults(
                     fontRevision = fontRevision,
                     isSerif = isSerif,
                     onClick = {
-                        navController.safeNavigate(
-                            Routes.EXPLANATION_DETAIL.arg(item.summary.id),
+                        navigator.navigate(
+                            AppRoute.ExplanationDetail(item.summary.id),
                         )
                     },
                 )

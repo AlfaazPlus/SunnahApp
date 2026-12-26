@@ -18,7 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.SwitchItem
 import com.alfaazplus.sunnah.ui.components.settings.DailyReminderSheet
@@ -29,7 +30,6 @@ import com.alfaazplus.sunnah.ui.components.settings.SettingsItem
 import com.alfaazplus.sunnah.ui.components.settings.TextSizeSheet
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.app.AppUtils
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_IS_SANAD_ENABLED
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     showReaderSettingsOnly: Boolean = false,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -81,13 +81,13 @@ fun SettingsScreen(
                     title = R.string.app_langauge,
                     subtitleStr = selectedLanguage,
                     icon = R.drawable.ic_language,
-                ) { navController.navigate(Routes.SETTINGS_LANGUAGE) }
+                ) { navigator.navigate(AppRoute.SettingsLanguage) }
 
                 SettingsItem(
                     title = R.string.app_theme,
                     subtitle = ThemeUtils.resolveThemeModeLabel(themeMode),
                     icon = R.drawable.ic_theme,
-                ) { navController.navigate(Routes.SETTINGS_THEME) }
+                ) { navigator.navigate(AppRoute.SettingsTheme) }
 
                 SettingsItem(
                     title = R.string.daily_reminder,
@@ -113,7 +113,7 @@ fun SettingsScreen(
                 title = R.string.selectTranslation,
                 subtitleStr = translationSubtitle,
                 icon = R.drawable.ic_translations,
-            ) { navController.navigate(Routes.SETTINGS_TRANSLATIONS) }
+            ) { navigator.navigate(AppRoute.SettingsTranslations) }
 
             SettingsItem(
                 title = R.string.reader_layout,
@@ -149,7 +149,7 @@ fun SettingsScreen(
                     title = R.string.advanced_settings,
                     icon = R.drawable.ic_settings,
                 ) {
-                    navController.navigate(Routes.SETTINGS_ADVANCED)
+                    navigator.navigate(AppRoute.SettingsAdvanced)
                 }
             }
 

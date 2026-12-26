@@ -36,7 +36,7 @@ import com.alfaazplus.sunnah.ui.search.SearchIndexScheduler
 import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils.createForegroundInfoFallback
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationManager
@@ -426,7 +426,7 @@ class TranslationDownloadWorker @AssistedInject constructor(
         ).apply {
             putExtra(
                 Keys.NAV_DESTINATION,
-                Routes.SETTINGS_TRANSLATIONS
+                AppRoute.DEEP_LINK_SETTINGS_TRANSLATIONS
             )
         }
 

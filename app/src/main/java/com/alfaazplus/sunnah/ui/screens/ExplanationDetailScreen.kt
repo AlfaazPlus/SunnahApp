@@ -39,6 +39,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -65,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
@@ -75,14 +78,14 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.db.entities.v2.HadithBlockType
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.explore.CompactHadithRow
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.formatExplanationShareText
-import com.alfaazplus.sunnah.ui.components.explore.appPrimaryTextAlign
 import com.alfaazplus.sunnah.ui.components.explore.gradeCategoryForId
 import com.alfaazplus.sunnah.ui.components.explore.resolveLanguageDisplayName
 import com.alfaazplus.sunnah.ui.components.explore.sharePlainText
@@ -92,14 +95,12 @@ import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.accentColor
 import com.alfaazplus.sunnah.ui.components.settings.TextSizeSheet
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.browseLink
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
@@ -133,7 +134,7 @@ private fun ExplanationDetailContent(
 ) {
     Logger.d(explanationId)
 
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val context = LocalContext.current
     val hadithActions = LocalHadithActions.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -220,7 +221,7 @@ private fun ExplanationDetailContent(
                     SimpleTooltip(text = settingsLabel) {
                         IconButton(
                             onClick = {
-                                navController.safeNavigate(Routes.SETTINGS.arg(false))
+                                navigator.navigate(AppRoute.Settings(showReaderSettingsOnly = false))
                             },
                         ) {
                             Icon(
@@ -234,18 +235,11 @@ private fun ExplanationDetailContent(
         },
     ) { paddingValues ->
         val onOpenRelated: (Int) -> Unit = { id ->
-            navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id)) {
-                launchSingleTop = false
-                restoreState = false
-            }
+            navigator.navigate(AppRoute.ExplanationDetail(id), singleTop = false)
         }
 
         val onOpenAdjacent: (Int) -> Unit = { id ->
-            navController.popBackStack()
-            navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id)) {
-                launchSingleTop = false
-                restoreState = false
-            }
+            navigator.replaceTop(AppRoute.ExplanationDetail(id))
         }
 
         when {
@@ -410,7 +404,9 @@ private fun ExplanationDetailPage(
     val hideTashkeel = ReaderPreferences.observeHideTashkeel()
     val stripArabicTashkeel = lang == "ar" && hideTashkeel
     val context = LocalContext.current
-    val primaryTextAlign = appPrimaryTextAlign()
+    val contentDirection = remember(lang) {
+        if (StringUtils.isRtlLanguage(lang)) LayoutDirection.Rtl else LayoutDirection.Ltr
+    }
 
     val explanationLabel = stringResource(R.string.explore_section_explanation)
     val benefitsLabel = stringResource(R.string.explore_section_benefits)
@@ -510,122 +506,121 @@ private fun ExplanationDetailPage(
             ) ?: colorScheme.onSurfaceVariant
             val gradeText = content.model.gradeLabel
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 20.dp,
-                        bottom = 10.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                SelectionContainer {
-                    val baseTitleSize = typography.titleLarge.fontSize
-                    val headerTitleStyle = remember(
-                        lang,
-                        baseTitleSize,
-                        headerTitleFont,
-                        primaryTextAlign,
-                    ) {
-                        val base = textStyle(
-                            langCode = lang,
-                            fontSize = baseTitleSize,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+            CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bottomBorder(color = colorScheme.outlineVariant.alpha(0.55f))
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 20.dp,
+                            bottom = 10.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    SelectionContainer {
+                        val baseTitleSize = typography.titleLarge.fontSize
+                        val headerTitleStyle = remember(
+                            lang,
+                            baseTitleSize,
+                            headerTitleFont,
+                        ) {
+                            val base = textStyle(
+                                langCode = lang,
+                                fontSize = baseTitleSize,
+                                fontWeight = FontWeight.SemiBold,
+                            )
 
-                        (if (headerTitleFont != null) base.copy(fontFamily = headerTitleFont) else base)
-                            .copy(textAlign = primaryTextAlign)
+                            if (headerTitleFont != null) base.copy(fontFamily = headerTitleFont) else base
+                        }
+
+                        val headerTitle = remember(
+                            content.model.title,
+                            stripArabicTashkeel,
+                            richTextColors,
+                            hadithActions,
+                        ) {
+                            buildHadithAnnotatedString(
+                                text = content.model.title,
+                                colors = richTextColors,
+                                actions = hadithActions,
+                                stripTashkeel = stripArabicTashkeel,
+                            )
+                        }
+
+                        Text(
+                            text = headerTitle,
+                            style = headerTitleStyle,
+                            color = colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { heading() },
+                        )
                     }
 
-                    val headerTitle = remember(
-                        content.model.title,
-                        stripArabicTashkeel,
-                        richTextColors,
-                        hadithActions,
-                    ) {
-                        buildHadithAnnotatedString(
-                            text = content.model.title,
-                            colors = richTextColors,
-                            actions = hadithActions,
-                            stripTashkeel = stripArabicTashkeel,
-                        )
-                    }
-
-                    Text(
-                        text = headerTitle,
-                        style = headerTitleStyle,
-                        color = colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { heading() },
-                    )
-                }
-
-                val attribution = content.model.attribution
-                if (attribution.isNotBlank() || gradeText.isNotBlank() || showFallbackBadge) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (attribution.isNotBlank() || gradeText.isNotBlank()) {
-                            val metaText = remember(
-                                attribution,
-                                gradeText,
-                                gradeAccent,
-                                scheme.onSurfaceVariant,
-                            ) {
-                                buildAnnotatedString {
-                                    if (attribution.isNotBlank()) {
-                                        withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.75f))) {
-                                            append(attribution)
+                    val attribution = content.model.attribution
+                    if (attribution.isNotBlank() || gradeText.isNotBlank() || showFallbackBadge) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (attribution.isNotBlank() || gradeText.isNotBlank()) {
+                                val metaText = remember(
+                                    attribution,
+                                    gradeText,
+                                    gradeAccent,
+                                    scheme.onSurfaceVariant,
+                                ) {
+                                    buildAnnotatedString {
+                                        if (attribution.isNotBlank()) {
+                                            withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.75f))) {
+                                                append(attribution)
+                                            }
                                         }
-                                    }
 
-                                    if (attribution.isNotBlank() && gradeText.isNotBlank()) {
-                                        withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.6f))) {
-                                            append(" • ")
+                                        if (attribution.isNotBlank() && gradeText.isNotBlank()) {
+                                            withStyle(SpanStyle(color = scheme.onSurfaceVariant.alpha(0.6f))) {
+                                                append(" • ")
+                                            }
                                         }
-                                    }
 
-                                    if (gradeText.isNotBlank()) {
-                                        withStyle(SpanStyle(color = gradeAccent.alpha(0.9f))) {
-                                            append(gradeText)
+                                        if (gradeText.isNotBlank()) {
+                                            withStyle(SpanStyle(color = gradeAccent.alpha(0.9f))) {
+                                                append(gradeText)
+                                            }
                                         }
                                     }
                                 }
+
+                                Text(
+                                    text = metaText,
+                                    style = typography.bodyMedium.copy(
+                                        textDirection = bodyStyle.textDirection,
+                                    ),
+                                )
                             }
 
-                            Text(
-                                text = metaText,
-                                style = typography.bodyMedium.copy(
-                                    textDirection = bodyStyle.textDirection,
-                                    textAlign = primaryTextAlign,
-                                ),
-                            )
-                        }
-
-                        if (showFallbackBadge) {
-                            LanguageBadgeChip(langCode = lang)
+                            if (showFallbackBadge) {
+                                LanguageBadgeChip(langCode = lang)
+                            }
                         }
                     }
-                }
 
-                if (connectedHadiths.isNotEmpty()) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        connectedHadiths.forEach { item ->
-                            HadithQuickLinkChip(
-                                numberingLabel = item.numberingLabel,
-                                onClick = {
-                                    hadithActions.onQuickReferenceRequest(item.hadithId)
-                                },
-                            )
+                    if (connectedHadiths.isNotEmpty()) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            connectedHadiths.forEach { item ->
+                                HadithQuickLinkChip(
+                                    numberingLabel = item.numberingLabel,
+                                    onClick = {
+                                        hadithActions.onQuickReferenceRequest(item.hadithId)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -641,14 +636,16 @@ private fun ExplanationDetailPage(
                             .padding(horizontal = 16.dp),
                     ) {
                         if (hadithText.isNotEmpty()) {
-                            Text(
-                                text = hadithText,
-                                style = bodyStyle,
-                                color = colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 28.dp),
-                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
+                                Text(
+                                    text = hadithText,
+                                    style = bodyStyle,
+                                    color = colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 28.dp),
+                                )
+                            }
                         }
 
                         if (explanationText.isNotEmpty()) {
@@ -658,12 +655,14 @@ private fun ExplanationDetailPage(
                                 modifier = Modifier.padding(top = 28.dp, bottom = 16.dp),
                             )
 
-                            Text(
-                                text = explanationText,
-                                style = bodyStyle,
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.onSurface,
-                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
+                                Text(
+                                    text = explanationText,
+                                    style = bodyStyle,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = colorScheme.onSurface,
+                                )
+                            }
                         }
 
                         if (hintsText.isNotEmpty()) {
@@ -677,50 +676,52 @@ private fun ExplanationDetailPage(
                             val badgeBorder = colorScheme.primary.alpha(0.20f)
                             val badgeShape = shapes.small
 
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                hintsText.forEachIndexed { index, hintText ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.Top,
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .padding(top = 2.dp)
-                                                .defaultMinSize(
-                                                    minWidth = 26.dp,
-                                                    minHeight = 26.dp,
-                                                )
-                                                .background(
-                                                    color = badgeBackground,
-                                                    shape = badgeShape,
-                                                )
-                                                .border(
-                                                    width = 1.dp,
-                                                    color = badgeBorder,
-                                                    shape = badgeShape,
-                                                )
-                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    hintsText.forEachIndexed { index, hintText ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.Top,
                                         ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .padding(top = 2.dp)
+                                                    .defaultMinSize(
+                                                        minWidth = 26.dp,
+                                                        minHeight = 26.dp,
+                                                    )
+                                                    .background(
+                                                        color = badgeBackground,
+                                                        shape = badgeShape,
+                                                    )
+                                                    .border(
+                                                        width = 1.dp,
+                                                        color = badgeBorder,
+                                                        shape = badgeShape,
+                                                    )
+                                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                            ) {
+                                                Text(
+                                                    text = StringUtils.formatNumbering(
+                                                        "${index + 1}", lang
+                                                    ),
+                                                    style = hintNumberStyle,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+
                                             Text(
-                                                text = StringUtils.formatNumbering(
-                                                    "${index + 1}", lang
-                                                ),
-                                                style = hintNumberStyle,
-                                                maxLines = 1,
-                                                softWrap = false,
+                                                text = hintText,
+                                                style = bodyStyle,
+                                                color = colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f),
                                             )
                                         }
-
-                                        Text(
-                                            text = hintText,
-                                            style = bodyStyle.copy(textAlign = primaryTextAlign),
-                                            color = colorScheme.onSurface,
-                                            modifier = Modifier.weight(1f),
-                                        )
                                     }
                                 }
                             }
@@ -920,6 +921,7 @@ private fun ReferencesAndSourceFooter(
                                     text = referencesRaw,
                                     style = typography.bodyMedium.copy(
                                         textDirection = TextDirection.Rtl,
+                                        textAlign = TextAlign.Right,
                                     ),
                                     color = colorScheme.onSurfaceVariant,
                                     modifier = Modifier

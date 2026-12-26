@@ -47,7 +47,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.TextButton
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
@@ -59,9 +60,7 @@ import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.models.userdata.UserDataUserItem
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderChangeManager
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
@@ -160,7 +159,7 @@ private fun Content(
 
     val focusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     Column(
         modifier = Modifier.fillMaxHeight(0.9f),
@@ -222,10 +221,10 @@ private fun Content(
                 modifier = Modifier.padding(16.dp),
             ) {
                 val bookId = hadithItem?.hwc?.bookId ?: return@TextButton
-                navController.safeNavigate(
-                    Routes.READER.args(
-                        bookId,
-                        hadithId
+                navigator.navigate(
+                    AppRoute.Reader(
+                        bookId = bookId,
+                        hadithId = hadithId,
                     ),
                 )
             }

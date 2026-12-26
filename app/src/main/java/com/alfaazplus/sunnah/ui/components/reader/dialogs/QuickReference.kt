@@ -44,10 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.navigation.navOptions
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.helpers.DeviceProfile
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.reader.HadithItemView
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
@@ -56,7 +56,6 @@ import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderChangeManager
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
 import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
@@ -110,7 +109,7 @@ private fun QuickReferenceContent(
 ) {
     val context = LocalContext.current
 
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val hadithActions = LocalHadithActions.current
 
     val colors by rememberUpdatedState(colorScheme)
@@ -226,11 +225,9 @@ private fun QuickReferenceContent(
             onOpen = {
                 val first = items.firstOrNull() ?: return@QuickReferenceHeader
 
-                navController.navigate(
-                    Routes.READER.args(first.bookId, first.hadithId),
-                    navOptions = navOptions {
-                        launchSingleTop = true
-                    },
+                navigator.navigate(
+                    AppRoute.Reader(first.bookId, first.hadithId),
+                    singleTop = true,
                 )
 
                 onClose()

@@ -29,13 +29,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.AppBar
@@ -58,6 +59,7 @@ fun SearchScreen(
     initialQuery: String? = null,
     initialTab: SearchResultTab = SearchResultTab.Hadiths,
 ) {
+    // Intentionally scoped to the Activity so the Search tab and standalone Search route share state.
     val activity = LocalActivity.current as? ComponentActivity
     val vm: SearchViewModel = if (activity != null) {
         hiltViewModel(viewModelStoreOwner = activity)
@@ -67,14 +69,13 @@ fun SearchScreen(
 
     vm.primaryColor = colorScheme.primary
 
-    var initializedQuery by remember { mutableStateOf(false) }
+    var lastAppliedInitialQuery by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(initialQuery) {
-        if (!initializedQuery && !initialQuery.isNullOrBlank()) {
+        if (!initialQuery.isNullOrBlank() && initialQuery != lastAppliedInitialQuery) {
             vm.onSearchQueryChanged(initialQuery)
+            lastAppliedInitialQuery = initialQuery
         }
-
-        initializedQuery = true
     }
 
     var showSearchFilterSheet by remember { mutableStateOf(false) }

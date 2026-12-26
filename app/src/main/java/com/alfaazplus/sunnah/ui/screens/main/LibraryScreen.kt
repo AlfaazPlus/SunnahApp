@@ -50,7 +50,8 @@ import androidx.core.graphics.toColorInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.IndexMenuButton
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
@@ -64,7 +65,6 @@ import com.alfaazplus.sunnah.ui.components.library.collectionIcon
 import com.alfaazplus.sunnah.ui.models.userdata.ReadHistoryNormalized
 import com.alfaazplus.sunnah.ui.models.userdata.UserBookmarkNormalized
 import com.alfaazplus.sunnah.ui.theme.alpha
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 
 @Composable
@@ -74,7 +74,7 @@ fun LibraryScreen(
     val uCollections by viewModel.recentUserCollections.collectAsState()
     val userCollections = uCollections
     var showCreateCollectionSheet by remember { mutableStateOf(false) }
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     CreateUpdateCollectionSheet(
         showCreateCollectionSheet,
@@ -111,7 +111,7 @@ fun LibraryScreen(
                     iconRes = R.drawable.ic_history,
                     title = stringResource(R.string.reading_history),
                     headerRightContent = {
-                        SectionHeaderViewAll { navController.navigate(Routes.READING_HISTORY) }
+                        SectionHeaderViewAll { navigator.navigate(AppRoute.ReadingHistory) }
                     },
                 )
                 SectionReadHistory()
@@ -122,7 +122,7 @@ fun LibraryScreen(
                     iconRes = R.drawable.ic_bookmark,
                     title = stringResource(R.string.bookmarks),
                     headerRightContent = {
-                        SectionHeaderViewAll { navController.navigate(Routes.BOOKMARKS) }
+                        SectionHeaderViewAll { navigator.navigate(AppRoute.Bookmarks) }
                     },
                 )
                 SectionBookmarks()
@@ -134,7 +134,7 @@ fun LibraryScreen(
                     title = stringResource(R.string.collections),
                     headerRightContent = {
                         if (!userCollections.isNullOrEmpty()) {
-                            SectionHeaderViewAll { navController.navigate(Routes.COLLECTIONS) }
+                            SectionHeaderViewAll { navigator.navigate(AppRoute.Collections) }
                         }
                     },
                 )
@@ -152,10 +152,10 @@ fun LibraryScreen(
                 } else {
                     LibraryPreviewList(items = userCollections) { collection ->
                         CollectionPreviewItem(collection) {
-                            navController.navigate(
-                                Routes.SINGLE_COLLECTION.args(
+                            navigator.navigate(
+                                AppRoute.SingleCollection(
                                     collection.collection.id,
-                                    collection.collection.name
+                                    collection.collection.name,
                                 ),
                             )
                         }
@@ -170,7 +170,7 @@ fun LibraryScreen(
 private fun SectionReadHistory(
     viewModel: UserDataViewModel = hiltViewModel(),
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     val _readHistory by viewModel.recentReadHistory.collectAsState()
     val readHistory = _readHistory
@@ -191,10 +191,10 @@ private fun SectionReadHistory(
             ReadHistoryItemCard(
                 history = item,
                 onNavigate = { bookId, hadithId ->
-                    navController.navigate(
-                        Routes.READER.args(
+                    navigator.navigate(
+                        AppRoute.Reader(
                             bookId,
-                            hadithId
+                            hadithId,
                         ),
                     )
                 },
@@ -206,7 +206,7 @@ private fun SectionReadHistory(
 @Composable
 private fun ReadHistoryItemCard(
     history: ReadHistoryNormalized,
-    onNavigate: (bookId: String, hadithId: String) -> Unit,
+    onNavigate: (bookId: Int, hadithId: Int) -> Unit,
 ) {
     val hadithId = history.item.hadithId
 
@@ -216,8 +216,8 @@ private fun ReadHistoryItemCard(
             .clickable {
                 val bookId = history.ui.hwc?.bookId ?: return@clickable
                 onNavigate(
-                    bookId.toString(),
-                    hadithId.toString(),
+                    bookId,
+                    hadithId,
                 )
             }
             .padding(

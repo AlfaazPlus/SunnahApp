@@ -38,13 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.search.HadithSearchResult
 import com.alfaazplus.sunnah.ui.screens.NumberingCard
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
@@ -181,7 +181,7 @@ private fun HadithSearchItem(
 
 @Composable
 fun HadithSearchResults(vm: SearchViewModel, hadithListState: LazyListState) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val hadithSearchResults = vm.hadithsSearchResults.collectAsLazyPagingItems()
     val quickSearchResults by vm.quickHadithResults.collectAsState()
     val displayLangCode = ReaderPreferences.observeHadithTranslation()
@@ -282,8 +282,8 @@ fun HadithSearchResults(vm: SearchViewModel, hadithListState: LazyListState) {
                 val item = hadithSearchResults[index]
                 if (item != null) {
                     HadithSearchItem(item) {
-                        navController.navigate(
-                            Routes.READER.args(item.bookId, item.hadithId),
+                        navigator.navigate(
+                            AppRoute.Reader(item.bookId, item.hadithId),
                         )
                     }
                 }

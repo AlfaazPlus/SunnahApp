@@ -25,7 +25,6 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.alfaazplus.sunnah.R
-import com.google.android.material.color.MaterialColors
 
 fun Context.getPackageNameRelease(): String {
     return packageName.replace(".debug", "")

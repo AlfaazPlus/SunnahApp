@@ -80,7 +80,8 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 import com.alfaazplus.sunnah.repository.explanations.ExplanationCategoryModel
 import com.alfaazplus.sunnah.repository.explanations.ExploreFilterMode
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
@@ -90,12 +91,10 @@ import com.alfaazplus.sunnah.ui.components.explore.ExploreCategoryRow
 import com.alfaazplus.sunnah.ui.components.explore.ExploreSectionLabel
 import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.appPrimaryTextAlign
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
@@ -112,7 +111,7 @@ fun ExploreCategoryScreen(
 ) {
     Logger.d(categoryId)
 
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val isLargeFontScale = LocalDensity.current.fontScale >= 1.3f
@@ -219,37 +218,23 @@ fun ExploreCategoryScreen(
 
     val onOpenCategory: (Int) -> Unit = { targetId ->
         searchExpanded = false
-        navController.safeNavigate(
-            Routes.EXPLORE_CATEGORY.args(
-                targetId,
-                ExploreFilterMode.CATEGORY.value,
+        navigator.navigate(
+            AppRoute.ExploreCategory(
+                categoryId = targetId,
+                filterMode = ExploreFilterMode.CATEGORY.value,
             ),
-        ) {
-            launchSingleTop = false
-            restoreState = false
-        }
+            singleTop = false,
+        )
     }
 
     val onSelectBreadcrumb: (Int) -> Unit = { targetId ->
         searchExpanded = false
+        val target = AppRoute.ExploreCategory(
+            categoryId = targetId,
+            filterMode = ExploreFilterMode.CATEGORY.value,
+        )
 
-        @SuppressLint("RestrictedApi")
-        val backStack = navController.currentBackStack.value
-        val targetIndex = backStack.indexOfLast { entry ->
-            entry.destination.route == Routes.EXPLORE_CATEGORY() && entry.savedStateHandle.get<Int>(
-                Keys.EXPLORE_CATEGORY_ID
-            ) == targetId && (entry.savedStateHandle.get<String>(
-                Keys.EXPLORE_FILTER_MODE
-            ) ?: ExploreFilterMode.CATEGORY.value) == ExploreFilterMode.CATEGORY.value
-        }
-
-        if (targetIndex in 0 until backStack.lastIndex) {
-            repeat(backStack.lastIndex - targetIndex) {
-                navController.popBackStack()
-            }
-        } else {
-            onOpenCategory(targetId)
-        }
+        navigator.popToOrNavigate(fallback = target) { key -> key == target }
     }
 
     val onSelectGrade: (HadithGradeCategory?) -> Unit = { grade ->
@@ -533,8 +518,8 @@ fun ExploreCategoryScreen(
                                                     bottom = 6.dp,
                                                 ),
                                                 onClick = {
-                                                    navController.safeNavigate(
-                                                        Routes.EXPLANATION_DETAIL.arg(result.summary.id),
+                                                    navigator.navigate(
+                                                        AppRoute.ExplanationDetail(result.summary.id),
                                                     )
                                                 },
                                             )
@@ -558,8 +543,8 @@ fun ExploreCategoryScreen(
                                             sizePercent = if (exp.lang == "ar") arabicSizePercent else translationSizePercent,
                                             isSerif = isSerif,
                                             onClick = {
-                                                navController.safeNavigate(
-                                                    Routes.EXPLANATION_DETAIL.arg(exp.id),
+                                                navigator.navigate(
+                                                    AppRoute.ExplanationDetail(exp.id),
                                                 )
                                             },
                                         )

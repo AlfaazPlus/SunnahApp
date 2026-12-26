@@ -13,7 +13,6 @@ import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.components.reader.HadithActions
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
 import com.alfaazplus.sunnah.ui.utils.StringUtils
-import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.preferences.HadithLayout
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.ChangeConfig
@@ -69,17 +68,13 @@ class ReaderViewModel @Inject constructor(
 
     private val _activeBookId = savedStateHandle.getMutableStateFlow<Int?>(
         "bookId",
-        savedStateHandle
-            .get<String>(Keys.BOOK_ID)
-            ?.toIntOrNull(),
+        null,
     )
     val activeBookId: StateFlow<Int?> = _activeBookId.asStateFlow()
 
     private val _activeHadithId = savedStateHandle.getMutableStateFlow<Int?>(
         "hadithId",
-        savedStateHandle
-            .get<String>(Keys.HADITH_ID)
-            ?.toIntOrNull(),
+        null,
     )
     val activeHadithId: StateFlow<Int?> = _activeHadithId.asStateFlow()
 

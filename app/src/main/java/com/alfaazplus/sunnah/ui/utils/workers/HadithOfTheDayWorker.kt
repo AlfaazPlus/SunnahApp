@@ -16,7 +16,7 @@ import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.activities.MainActivity
 import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.utils.keys.Keys
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils.CHANNEL_ID_HOTD
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import dagger.assisted.Assisted
@@ -59,7 +59,7 @@ class HadithOfTheDayWorker @AssistedInject constructor(
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(
                 Keys.NAV_DESTINATION,
-                Routes.EXPLANATION_DETAIL.arg(hotd.explanationId),
+                AppRoute.explanationDetailDeepLink(hotd.explanationId),
             )
         }
 

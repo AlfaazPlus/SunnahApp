@@ -53,16 +53,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithCommentaryData
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.HadithExplanationsRequest
 import com.alfaazplus.sunnah.ui.models.HadithChapterUi
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 
 enum class HadithActionBarMode {
     Full,
@@ -105,7 +104,7 @@ fun HadithItemView(
 
         if (hadithUi.hasCommentary || hadithUi.explanationCount > 0) {
             val actions = LocalHadithActions.current
-            val navController = LocalNavHostController.current
+            val navigator = LocalNavigator.current
             val linkColor = colorScheme.onSurfaceVariant.alpha(0.72f)
             val linkStyle = MaterialTheme.typography.labelMedium
 
@@ -162,7 +161,7 @@ fun HadithItemView(
                             .clickable {
                                 val primaryId = hadithUi.primaryExplanationId
                                 if (hadithUi.explanationCount == 1 && primaryId != null) {
-                                    navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(primaryId))
+                                    navigator.navigate(AppRoute.ExplanationDetail(primaryId))
                                 } else {
                                     actions.showExplanations(
                                         HadithExplanationsRequest(
@@ -434,7 +433,7 @@ private fun HadithActionBar(
     hadithUi: ReaderLayoutItem.HadithUI,
     actionBarMode: HadithActionBarMode,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     val actions = LocalHadithActions.current
 
@@ -499,7 +498,7 @@ private fun HadithActionBar(
                         .padding(0.dp)
                         .size(32.dp),
                     onClick = {
-                        navController.safeNavigate(Routes.RELATED_HADITHS.arg(hadithUi.hadithId))
+                        navigator.navigate(AppRoute.RelatedHadiths(hadithUi.hadithId))
                     },
                 ) {
                     Icon(

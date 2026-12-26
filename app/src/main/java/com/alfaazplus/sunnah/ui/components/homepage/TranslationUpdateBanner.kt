@@ -24,10 +24,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
-import com.alfaazplus.sunnah.ui.safeNavigate
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationManager
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
@@ -35,7 +34,7 @@ import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 @Composable
 fun TranslationUpdateBanner() {
     val context = LocalContext.current
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val selectedTranslationId = ReaderPreferences.observeHadithTranslation()
     val updateState by ResourceUpdateManager.updateState.collectAsState()
 
@@ -73,7 +72,7 @@ fun TranslationUpdateBanner() {
             )
 
             FilledTonalButton(
-                onClick = { navController.safeNavigate(Routes.SETTINGS_TRANSLATIONS) },
+                onClick = { navigator.navigate(AppRoute.SettingsTranslations) },
             ) {
                 Text(text = stringResource(R.string.update))
             }

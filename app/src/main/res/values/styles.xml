@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="ToolbarTitleAppearance" parent="TextAppearance.MaterialComponents.Headline6">
+    <style name="ToolbarTitleAppearance" parent="TextAppearance.AppCompat.Title">
         <item name="android:textStyle">bold</item>
         <item name="android:includeFontPadding">false</item>
     </style>
 
-    <style name="ToolbarSubTitleAppearance" parent="TextAppearance.MaterialComponents.Subtitle1">
+    <style name="ToolbarSubTitleAppearance" parent="TextAppearance.AppCompat.Subhead">
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">normal</item>
         <item name="android:includeFontPadding">false</item>

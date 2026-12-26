@@ -29,9 +29,9 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.scholars.Scholar
 import com.alfaazplus.sunnah.helpers.ScholarsHelper
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.SearchViewModel
 
 @Composable
@@ -86,7 +86,7 @@ private fun ScholarSearchItem(
 
 @Composable
 fun ScholarsSearchResults(vm: SearchViewModel, listState: LazyListState) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val scholarsSearchResults = vm.scholarsSearchResults.collectAsLazyPagingItems()
     val isLoading = scholarsSearchResults.loadState.refresh is LoadState.Loading
 
@@ -138,8 +138,8 @@ fun ScholarsSearchResults(vm: SearchViewModel, listState: LazyListState) {
             val item = scholarsSearchResults[index]
             if (item != null) {
                 ScholarSearchItem(item) {
-                    navController.navigate(
-                        Routes.SCHOLAR_INFO.arg(item.id)
+                    navigator.navigate(
+                        AppRoute.ScholarInfo(item.id),
                     )
                 }
             }

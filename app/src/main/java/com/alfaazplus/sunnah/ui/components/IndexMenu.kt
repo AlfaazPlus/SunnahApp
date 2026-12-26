@@ -53,12 +53,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.helpers.NavigationHelper
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.verticalFadingEdge
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 
 private data class IndexMenuItemGroup(
     val items: List<IndexMenuItem>,
@@ -77,7 +77,7 @@ private data class IndexMenuItem(
 
 @Composable
 private fun getItems(): List<IndexMenuItemGroup> {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     return listOf(
         IndexMenuItemGroup(
@@ -85,7 +85,7 @@ private fun getItems(): List<IndexMenuItemGroup> {
                 IndexMenuItem(
                     R.drawable.ic_settings, R.string.settings,
                     onClick = {
-                        navController.navigate(route = Routes.SETTINGS.arg(false))
+                        navigator.navigate(AppRoute.Settings(showReaderSettingsOnly = false))
                     },
                 ),
             )
@@ -95,7 +95,7 @@ private fun getItems(): List<IndexMenuItemGroup> {
                 IndexMenuItem(
                     R.drawable.ic_info, R.string.about_us,
                     onClick = {
-                        navController.navigate(route = Routes.ABOUT_US)
+                        navigator.navigate(AppRoute.AboutUs)
                     },
                 ),
                 IndexMenuItem(

@@ -64,7 +64,8 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.dao.ExplanationSummaryRow
 import com.alfaazplus.sunnah.repository.explanations.ExploreFilterMode
 import com.alfaazplus.sunnah.repository.hadith.ExplanationSearchResult
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.IndexMenuButton
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
@@ -76,13 +77,11 @@ import com.alfaazplus.sunnah.ui.components.explore.LanguageBadgeChip
 import com.alfaazplus.sunnah.ui.components.explore.appPrimaryTextAlign
 import com.alfaazplus.sunnah.ui.components.explore.resolveLanguageDisplayName
 import com.alfaazplus.sunnah.ui.components.search.SearchResultTab
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.FontRole
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
@@ -94,7 +93,7 @@ import com.alfaazplus.sunnah.ui.viewModels.ExplanationsViewModel
 fun ExploreScreen(
     viewModel: ExplanationsViewModel = hiltViewModel(),
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val state by viewModel.exploreState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val appliedSearchQuery by viewModel.appliedSearchQuery.collectAsStateWithLifecycle()
@@ -171,16 +170,16 @@ fun ExploreScreen(
                         fontRevision = fontRevision,
                         isSerif = isSerif,
                         onOpenDetail = { id ->
-                            navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(id))
+                            navigator.navigate(AppRoute.ExplanationDetail(id))
                         },
                         onOpenGlobalSearch = {
                             val trimmed = searchQuery.trim()
                             if (trimmed.isNotEmpty()) {
-                                navController.safeNavigate(
-                                    Routes.SEARCH_WITH_QUERY.args(trimmed, SearchResultTab.Explanations.type),
+                                navigator.navigate(
+                                    AppRoute.Search(trimmed, SearchResultTab.Explanations.type),
                                 )
                             } else {
-                                navController.safeNavigate(Routes.SEARCH)
+                                navigator.navigate(AppRoute.Search())
                             }
                         },
                         modifier = Modifier
@@ -231,10 +230,10 @@ fun ExploreScreen(
                         item(key = "quick_pills", contentType = "quick_pills") {
                             QuickBrowsePills(
                                 onSelectMode = { mode ->
-                                    navController.safeNavigate(
-                                        Routes.EXPLORE_CATEGORY.args(
-                                            0,
-                                            mode.value,
+                                    navigator.navigate(
+                                        AppRoute.ExploreCategory(
+                                            categoryId = 0,
+                                            filterMode = mode.value,
                                         ),
                                     )
                                 },
@@ -250,7 +249,7 @@ fun ExploreScreen(
                                     fontRevision = fontRevision,
                                     isLargeFontScale = isLargeFontScale,
                                     onItemClick = { item ->
-                                        navController.safeNavigate(Routes.EXPLANATION_DETAIL.arg(item.id))
+                                        navigator.navigate(AppRoute.ExplanationDetail(item.id))
                                     },
                                     modifier = Modifier.padding(bottom = 4.dp),
                                 )
@@ -283,10 +282,10 @@ fun ExploreScreen(
                                 fontRevision = fontRevision,
                                 isLargeFontScale = isLargeFontScale,
                                 onClick = {
-                                    navController.safeNavigate(
-                                        Routes.EXPLORE_CATEGORY.args(
-                                            category.id,
-                                            ExploreFilterMode.CATEGORY.value,
+                                    navigator.navigate(
+                                        AppRoute.ExploreCategory(
+                                            categoryId = category.id,
+                                            filterMode = ExploreFilterMode.CATEGORY.value,
                                         ),
                                     )
                                 },

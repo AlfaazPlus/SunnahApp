@@ -49,15 +49,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
 import com.alfaazplus.sunnah.ui.components.hadith.CollectionIcon
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.AboutCollectionSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.BookItemCard
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.type
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils.metadataLangCodes
 import com.alfaazplus.sunnah.ui.utils.text.textStyle
@@ -69,7 +68,7 @@ private val AppBarHeight = 72.dp
 
 @Composable
 fun BooksIndexScreen(collectionId: String) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val gridState = rememberLazyGridState()
     val topChromeThresholdPx = with(LocalDensity.current) {
@@ -113,7 +112,7 @@ fun BooksIndexScreen(collectionId: String) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             IconButton(
-                onClick = { navController.popBackStack() },
+                onClick = { navigator.popBack() },
                 modifier = Modifier
                     .background(colorScheme.surfaceVariant, CircleShape)
                     .size(38.dp),
@@ -149,7 +148,7 @@ private fun ScreenContent(
     gridState: LazyGridState,
     vm: BookListViewModel = hiltViewModel(),
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     LaunchedEffect(collectionId) {
         vm.setCollectionId(collectionId)
@@ -266,7 +265,7 @@ private fun ScreenContent(
                         .padding(start = leftPad.dp, end = rightPad.dp),
                     bwt = bwt,
                 ) {
-                    navController.safeNavigate(Routes.READER.args(bwt.book.id))
+                    navigator.navigate(AppRoute.Reader(bwt.book.id))
                 }
             }
         }

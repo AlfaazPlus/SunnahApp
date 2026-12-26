@@ -62,7 +62,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.scholars.Scholar
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
@@ -73,11 +74,9 @@ import com.alfaazplus.sunnah.ui.components.reader.HadithText
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.NarratorsChainList
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.extension.verticalFadingEdge
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderChangeManager
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderItemsBuilder
 import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
@@ -471,7 +470,7 @@ private fun RelatedHadithList(
         return
     }
 
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     LazyColumn(
         state = listState,
@@ -485,10 +484,10 @@ private fun RelatedHadithList(
             RelatedHadithCard(
                 hadithUi = hadith,
                 onClick = {
-                    navController.safeNavigate(
-                        Routes.READER.args(
+                    navigator.navigate(
+                        AppRoute.Reader(
                             hadith.bookId,
-                            hadith.hadithId
+                            hadith.hadithId,
                         ),
                     )
                 },

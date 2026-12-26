@@ -45,12 +45,11 @@ import com.alfaazplus.sunnah.db.entities.scholars.Scholar
 import com.alfaazplus.sunnah.helpers.ScholarsHelper
 import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
-import com.alfaazplus.sunnah.ui.safeNavigate
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.viewModels.NarratorsViewModel
 
 
@@ -212,7 +211,7 @@ private fun NarratorTimelineItem(
 private fun NarratorCard(
     narrator: Scholar,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     val rankColor = ScholarsHelper.getScholarRankColor(narrator.rank)
     val rankName = ScholarsHelper.getScholarRankName(narrator.rank)
 
@@ -226,7 +225,7 @@ private fun NarratorCard(
             width = 1.dp,
         ),
         onClick = {
-            navController.safeNavigate(route = Routes.SCHOLAR_INFO.arg(narrator.id))
+            navigator.navigate(AppRoute.ScholarInfo(narrator.id))
         },
     ) {
         Row(

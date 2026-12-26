@@ -37,7 +37,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.IconButton
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
@@ -45,7 +46,6 @@ import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.theme.FontRole
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.tightTextStyle
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
@@ -314,7 +314,7 @@ private fun ReadButton(
     explanationId: Int,
     palette: HotdPalette,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     Card(
         colors = CardDefaults.cardColors(
@@ -323,7 +323,7 @@ private fun ReadButton(
         ),
         shape = MaterialTheme.shapes.small,
         onClick = {
-            navController.navigate(Routes.EXPLANATION_DETAIL.arg(explanationId))
+            navigator.navigate(AppRoute.ExplanationDetail(explanationId))
         },
     ) {
         Text(

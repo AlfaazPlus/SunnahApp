@@ -59,7 +59,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogAction
@@ -71,7 +72,6 @@ import com.alfaazplus.sunnah.ui.components.library.collectionIcon
 import com.alfaazplus.sunnah.ui.models.userdata.UserCollectionItemNormalized
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.formatDateTimeShort
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.text.textDirectionForLang
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 import kotlinx.coroutines.Dispatchers
@@ -90,7 +90,7 @@ fun SingleUserCollectionScreen(
     var showMoreMenu by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     val scope = rememberCoroutineScope()
 
@@ -208,7 +208,7 @@ fun SingleUserCollectionScreen(
                 text = stringResource(R.string.delete),
                 style = AlertDialogActionStyle.Danger,
                 onClick = {
-                    navController.popBackStack()
+                    navigator.popBack()
 
                     scope.launch {
                         viewModel.repo.deleteUserCollection(userCollectionId)
@@ -322,7 +322,7 @@ private fun CollectionItems(
     collectionItems: List<UserCollectionItemNormalized>,
     header: @Composable () -> Unit,
 ) {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -335,11 +335,11 @@ private fun CollectionItems(
         items(collectionItems.size) { index ->
             CollectionItemCard(collectionItems[index]) { item ->
                 val bookId = item.ui.hwc?.bookId ?: return@CollectionItemCard
-                navController.navigate(
-                    Routes.READER.args(
+                navigator.navigate(
+                    AppRoute.Reader(
                         bookId,
                         item.item.hadithId,
-                    )
+                    ),
                 )
             }
         }

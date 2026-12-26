@@ -47,7 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.relations.BookWithTranslation
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.hadith.CollectionIcon
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.BookInfoSheet
@@ -58,7 +59,6 @@ import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.theme.tightTextStyle
 import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 
@@ -104,7 +104,7 @@ fun ReaderAppBar(
     var showGradeFilterSheet by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(true)
 
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
 
     val currentBook = rememberCurrentBook(readerVm)
     val activeCollectionKey by readerVm.activeCollectionKey.collectAsStateWithLifecycle()
@@ -162,7 +162,7 @@ fun ReaderAppBar(
                         SimpleTooltip(text = stringResource(R.string.selectTranslation)) {
                             IconButton(
                                 onClick = {
-                                    navController.navigate(Routes.SETTINGS_TRANSLATIONS)
+                                    navigator.navigate(AppRoute.SettingsTranslations)
                                 },
                             ) {
                                 Icon(
@@ -197,7 +197,7 @@ fun ReaderAppBar(
 
                     SimpleTooltip(text = stringResource(R.string.settings)) {
                         IconButton(
-                            onClick = { navController.navigate(route = Routes.SETTINGS.arg(false)) },
+                            onClick = { navigator.navigate(AppRoute.Settings(showReaderSettingsOnly = false)) },
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_settings),

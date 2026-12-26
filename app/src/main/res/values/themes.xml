@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <style name="Theme.SunnahApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.SunnahApp" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="android:colorEdgeEffect">@android:color/transparent</item>
     </style>

@@ -17,15 +17,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.api.DownloadSourceUtils
-import com.alfaazplus.sunnah.ui.LocalNavHostController
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.settings.ResourceDownloadSrcSheet
 import com.alfaazplus.sunnah.ui.components.settings.SettingsItem
-import com.alfaazplus.sunnah.ui.utils.keys.Routes
 
 @Composable
 fun AdvancedSettingsScreen() {
-    val navController = LocalNavHostController.current
+    val navigator = LocalNavigator.current
     var showResourceDownloadSrcSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -52,7 +52,7 @@ fun AdvancedSettingsScreen() {
                 icon = R.drawable.bug,
                 subtitle = R.string.app_logs_desc,
             ) {
-                navController.navigate(Routes.APP_LOGS)
+                navigator.navigate(AppRoute.AppLogs)
             }
         }
     }
