@@ -23,6 +23,7 @@ import com.alfaazplus.sunnah.db.relations.HadithWithContents
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.PagingProfile
 import com.alfaazplus.sunnah.ui.misc.EmptyPagingSource
+import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.search.BookSearchQuickResult
 import com.alfaazplus.sunnah.ui.search.BooksSearchResult
 import com.alfaazplus.sunnah.ui.search.HadithSearchQuickResult
@@ -384,7 +385,10 @@ class HadithRepository(
         displayLangCode: String,
     ): List<HadithSearchQuickResult> {
         val ids = collectionIds.orEmpty().toList()
-        val parts = query.split(":")
+        val normalizedQuery = StringUtils
+            .normalizeDigitsToAscii(query)
+            .replace('\uFF1A', ':')
+        val parts = normalizedQuery.split(":")
 
         if (parts.size > 1) {
             val bookNumber = parseSearchNumber(parts[0]) ?: return emptyList()
@@ -400,7 +404,7 @@ class HadithRepository(
             )
         }
 
-        val hadithNumber = parseSearchNumber(query)?.first ?: return emptyList()
+        val hadithNumber = parseSearchNumber(normalizedQuery)?.first ?: return emptyList()
         return searchDao.searchQuickHadithsByHadithNumber(
             hadithNumber = hadithNumber,
             collectionIds = ids,
@@ -629,8 +633,9 @@ private inline fun <T> List<Int>.chunkedQuery(
     return result
 }
 
-private fun parseSearchNumber(query: String): Pair<String, Int>? {
-    val cleaned = query
+internal fun parseSearchNumber(query: String): Pair<String, Int>? {
+    val cleaned = StringUtils
+        .normalizeDigitsToAscii(query)
         .lowercase()
         .replace("\\s+".toRegex(), "")
     val match = Regex("(\\d+)([a-zA-Z]?)").find(cleaned) ?: return null

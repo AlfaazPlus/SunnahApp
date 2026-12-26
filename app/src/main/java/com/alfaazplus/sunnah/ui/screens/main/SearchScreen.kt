@@ -3,12 +3,10 @@ package com.alfaazplus.sunnah.ui.screens.main
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -18,11 +16,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -46,11 +41,13 @@ import com.alfaazplus.sunnah.ui.components.search.ExplanationSearchResults
 import com.alfaazplus.sunnah.ui.components.search.GlobalSearchTextField
 import com.alfaazplus.sunnah.ui.components.search.HadithSearchResults
 import com.alfaazplus.sunnah.ui.components.search.ScholarsSearchResults
+import com.alfaazplus.sunnah.ui.components.search.SearchEmptyContent
 import com.alfaazplus.sunnah.ui.components.search.SearchFilterSheet
+import com.alfaazplus.sunnah.ui.components.search.SearchHistorySuggestionStrip
 import com.alfaazplus.sunnah.ui.components.search.SearchIndexingBanner
 import com.alfaazplus.sunnah.ui.components.search.SearchResultTab
+import com.alfaazplus.sunnah.ui.components.search.SearchResultTabSaver
 import com.alfaazplus.sunnah.ui.components.search.SearchResultTabs
-import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.viewModels.SearchViewModel
 
 @Composable
@@ -79,6 +76,9 @@ fun SearchScreen(
     }
 
     var showSearchFilterSheet by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable(stateSaver = SearchResultTabSaver) {
+        mutableStateOf(initialTab)
+    }
 
     val hadithListState = rememberLazyListState()
     val bookListState = rememberLazyListState()
@@ -87,8 +87,13 @@ fun SearchScreen(
 
     val currentFilters by vm.currentFilters.collectAsState()
     val searchQuery by vm.searchQuery.collectAsState()
+    val searchHistory by vm.searchHistory.collectAsState()
     val isSearchIndexing by vm.isSearchIndexing.collectAsState()
     var previousSearchQuery by remember { mutableStateOf<String?>(null) }
+
+    val historySuggestions = remember(searchQuery, searchHistory) {
+        vm.historySuggestionsForDisplay(searchQuery, searchHistory)
+    }
 
     LaunchedEffect(searchQuery) {
         if (previousSearchQuery != null && previousSearchQuery != searchQuery) {
@@ -142,6 +147,13 @@ fun SearchScreen(
         Column(modifier = Modifier.padding(paddingValues)) {
             GlobalSearchTextField(vm)
 
+            SearchHistorySuggestionStrip(
+                suggestions = historySuggestions,
+                onSelect = { text ->
+                    vm.selectSearchQuery(text)
+                },
+            )
+
             if (isSearchIndexing) {
                 SearchIndexingBanner()
             }
@@ -156,32 +168,19 @@ fun SearchScreen(
             }
 
             if (searchQuery.isBlank()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp)
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(60.dp)
-                            .align(Alignment.CenterHorizontally),
-                        tint = colorScheme.onBackground.alpha(0.6f),
-                    )
-
-                    Text(
-                        text = stringResource(R.string.searchTips),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                        color = colorScheme.onBackground.alpha(0.6f),
-                    )
-                }
+                SearchEmptyContent(
+                    vm = vm,
+                    onSelectTip = { query, targetTab ->
+                        selectedTab = targetTab
+                        vm.selectSearchQuery(query)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
             } else {
-                SearchResultTabs(initialTab = initialTab) { tab ->
+                SearchResultTabs(
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                ) { tab ->
                     when (tab) {
                         SearchResultTab.Hadiths -> HadithSearchResults(vm, hadithListState)
                         SearchResultTab.Books -> BookSearchResults(vm, bookListState)

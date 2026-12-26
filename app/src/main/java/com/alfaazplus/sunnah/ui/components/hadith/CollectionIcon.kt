@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -14,6 +15,7 @@ import com.alfaazplus.sunnah.R
 
 @Composable
 fun CollectionIcon(
+    modifier: Modifier = Modifier,
     collectionId: String,
     height: Dp = 55.dp,
 ) {
@@ -37,10 +39,11 @@ fun CollectionIcon(
     if (iconId == 0) return
 
     Image(
-        painter = painterResource(resolveCollectionIcon(collectionId)),
+        painter = painterResource(iconId),
         contentDescription = null,
         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-        modifier = Modifier
+        contentScale = ContentScale.Fit,
+        modifier = modifier
             .height(height)
             .padding(4.dp)
     )

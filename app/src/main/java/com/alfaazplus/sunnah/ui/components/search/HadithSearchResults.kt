@@ -38,8 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.navigation.AppRoute
-import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
@@ -181,7 +179,6 @@ private fun HadithSearchItem(
 
 @Composable
 fun HadithSearchResults(vm: SearchViewModel, hadithListState: LazyListState) {
-    val navigator = LocalNavigator.current
     val hadithSearchResults = vm.hadithsSearchResults.collectAsLazyPagingItems()
     val quickSearchResults by vm.quickHadithResults.collectAsState()
     val displayLangCode = ReaderPreferences.observeHadithTranslation()
@@ -255,6 +252,7 @@ fun HadithSearchResults(vm: SearchViewModel, hadithListState: LazyListState) {
                                     }
                                 },
                             ) {
+                                vm.commitSearchQuery()
                                 hadithActions.onQuickReferenceRequest(item.hadithId)
                             }
                         }
@@ -282,9 +280,8 @@ fun HadithSearchResults(vm: SearchViewModel, hadithListState: LazyListState) {
                 val item = hadithSearchResults[index]
                 if (item != null) {
                     HadithSearchItem(item) {
-                        navigator.navigate(
-                            AppRoute.Reader(item.bookId, item.hadithId),
-                        )
+                        vm.commitSearchQuery()
+                        hadithActions.onQuickReferenceRequest(item.hadithId)
                     }
                 }
             }

@@ -372,6 +372,18 @@
     </plurals>
 
     <string name="searchTips">Cari hadis, kitab, atau ulama</string>
+    <string name="search_tips_title">Tips pencarian</string>
+    <string name="search_tip_hadith_number">Cari hadis berdasarkan nomor</string>
+    <string name="search_tip_book_number">Cari kitab berdasarkan nomor</string>
+    <string name="search_tip_book_hadith">Langsung ke kitab dan hadis</string>
+    <string name="search_tip_translation">Cari terjemahan dan penjelasan</string>
+    <string name="search_tip_translation_query">rahmat</string>
+    <string name="search_tip_arabic">Cari dalam teks Arab</string>
+    <string name="search_tip_scholar">Cari ulama berdasarkan nama</string>
+    <string name="recent_searches">Pencarian terbaru</string>
+    <string name="clear_search_history">Hapus riwayat pencarian?</string>
+    <string name="clear_search_history_msg">Ini akan menghapus semua pencarian terbaru Anda.</string>
+    <string name="remove_all">Hapus semua</string>
     <string name="searchIndexingInProgress">Menyiapkan pencarian hadis. Hasil mungkin belum lengkap hingga pengindeksan selesai.</string>
     <string name="more_options">Opsi lainnya</string>
     <string name="related_hadiths">Hadis terkait</string>
@@ -449,6 +461,8 @@
         <item quantity="other">%1$d hadis</item>
     </plurals>
     <string name="download">Unduh</string>
+    <string name="download_language_resources_title">Unduh sumber daya %1$s?</string>
+    <string name="download_language_resources_msg">Unduh terjemahan dan font %1$s untuk membaca dan mencari.</string>
     <string name="refresh">Segarkan</string>
     <string name="same_as_app_language">Sama dengan bahasa aplikasi</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>

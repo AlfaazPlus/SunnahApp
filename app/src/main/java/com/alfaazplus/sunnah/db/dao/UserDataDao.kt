@@ -8,6 +8,7 @@ import androidx.room3.Update
 import androidx.room3.Upsert
 import androidx.paging.PagingSource
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
+import com.alfaazplus.sunnah.db.entities.userdata.v2.SearchHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
@@ -196,4 +197,34 @@ interface UserDataDao {
 
     @Upsert
     suspend fun upsertReadHistory(entries: List<ReadHistory>)
+
+    @Query("SELECT * FROM search_history ORDER BY created_at DESC LIMIT :limit")
+    fun observeSearchHistory(limit: Int): Flow<List<SearchHistory>>
+
+    @Query("SELECT * FROM search_history WHERE query_key = :queryKey LIMIT 1")
+    suspend fun getSearchHistoryByKey(queryKey: String): SearchHistory?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSearchHistory(entry: SearchHistory): Long
+
+    @Query("UPDATE search_history SET query = :query, query_key = :queryKey, created_at = :createdAt WHERE id = :id")
+    suspend fun updateSearchHistory(id: Long, query: String, queryKey: String, createdAt: Date): Int
+
+    @Query("DELETE FROM search_history WHERE id = :id")
+    suspend fun deleteSearchHistory(id: Long)
+
+    @Query("DELETE FROM search_history")
+    suspend fun clearSearchHistory()
+
+    @Query(
+        """
+        DELETE FROM search_history
+        WHERE id NOT IN (
+            SELECT id FROM search_history
+            ORDER BY created_at DESC
+            LIMIT :keepCount
+        )
+        """
+    )
+    suspend fun deleteOldSearchHistory(keepCount: Int)
 }

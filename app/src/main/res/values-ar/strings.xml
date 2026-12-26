@@ -70,6 +70,18 @@
     <string name="search_result_menu">قائمة نتائج البحث</string>
     <string name="clear_search">مسح البحث</string>
     <string name="searchTips">ابحث عن الأحاديث أو الكتب أو العلماء</string>
+    <string name="search_tips_title">نصائح البحث</string>
+    <string name="search_tip_hadith_number">ابحث عن حديث برقمِه</string>
+    <string name="search_tip_book_number">ابحث عن كتاب برقمِه</string>
+    <string name="search_tip_book_hadith">الانتقال إلى كتاب وحديث</string>
+    <string name="search_tip_translation">البحث في الترجمات والشروح</string>
+    <string name="search_tip_translation_query">الرحمة</string>
+    <string name="search_tip_arabic">البحث في النص العربي</string>
+    <string name="search_tip_scholar">البحث عن العلماء بالاسم</string>
+    <string name="recent_searches">عمليات البحث الأخيرة</string>
+    <string name="clear_search_history">مسح سجل البحث؟</string>
+    <string name="clear_search_history_msg">سيؤدي هذا إلى إزالة جميع عمليات البحث الأخيرة.</string>
+    <string name="remove_all">إزالة الكل</string>
     <string name="searchIndexingInProgress">جارٍ تجهيز بحث الأحاديث. قد تكون النتائج غير مكتملة حتى تنتهي الفهرسة.</string>
 
     <string name="app_version">إصدار التطبيق</string>
@@ -534,6 +546,8 @@
     </plurals>
 
     <string name="download">تنزيل</string>
+    <string name="download_language_resources_title">تنزيل موارد %1$s؟</string>
+    <string name="download_language_resources_msg">نزّل ترجمة %1$s وخطوطها للقراءة والبحث.</string>
     <string name="refresh">تحديث</string>
     <string name="same_as_app_language">نفس لغة التطبيق</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>

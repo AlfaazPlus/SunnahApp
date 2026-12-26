@@ -9,6 +9,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import com.alfaazplus.sunnah.db.converters.UserDbConverters
 import com.alfaazplus.sunnah.db.dao.UserDataDao
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
+import com.alfaazplus.sunnah.db.entities.userdata.v2.SearchHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
@@ -19,8 +20,9 @@ import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
         UserCollectionItem::class,
         UserBookmark::class,
         ReadHistory::class,
+        SearchHistory::class,
     ],
-    version = 3,
+    version = 4,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ColumnTypeConverters(UserDbConverters::class)

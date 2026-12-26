@@ -3,6 +3,7 @@ package com.alfaazplus.sunnah.repository.userdata
 import com.alfaazplus.sunnah.db.dao.HadithDao
 import com.alfaazplus.sunnah.db.dao.UserDataDao
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
+import com.alfaazplus.sunnah.db.entities.userdata.v2.SearchHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import java.util.Date
+import java.util.Locale
 
 class UserRepository(
     val hadithDao: HadithDao,
@@ -127,5 +129,64 @@ class UserRepository(
 
     suspend fun clearReadHistory() {
         dao.clearReadHistory()
+    }
+
+    fun observeSearchHistory(limit: Int = MAX_SEARCH_HISTORY): Flow<List<SearchHistory>> {
+        return dao.observeSearchHistory(limit)
+    }
+
+    suspend fun saveSearchHistory(
+        rawQuery: String,
+        replaceId: Long? = null,
+    ): Long? {
+        val normalized = rawQuery
+            .trim()
+            .replace(WHITESPACE_REGEX, " ")
+
+        if (normalized.isEmpty()) return null
+
+        val queryKey = normalized.lowercase(Locale.ROOT)
+        val now = Date()
+        val existing = dao.getSearchHistoryByKey(queryKey)
+
+        if (existing != null) {
+            if (replaceId != null && replaceId != existing.id) {
+                dao.deleteSearchHistory(replaceId)
+            }
+
+            dao.updateSearchHistory(existing.id, normalized, queryKey, now)
+            return existing.id
+        }
+
+        if (replaceId != null) {
+            val updatedRows = dao.updateSearchHistory(replaceId, normalized, queryKey, now)
+            if (updatedRows > 0) {
+                return replaceId
+            }
+        }
+
+        val insertedId = dao.insertSearchHistory(
+            SearchHistory(
+                query = normalized,
+                queryKey = queryKey,
+                createdAt = now,
+            )
+        )
+        dao.deleteOldSearchHistory(MAX_SEARCH_HISTORY)
+
+        return if (insertedId != -1L) insertedId else dao.getSearchHistoryByKey(queryKey)?.id
+    }
+
+    suspend fun deleteSearchHistory(id: Long) {
+        dao.deleteSearchHistory(id)
+    }
+
+    suspend fun clearSearchHistory() {
+        dao.clearSearchHistory()
+    }
+
+    companion object {
+        const val MAX_SEARCH_HISTORY = 50
+        private val WHITESPACE_REGEX = Regex("\\s+")
     }
 }

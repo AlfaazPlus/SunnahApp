@@ -51,6 +51,8 @@
     <string name="disabled">Disabled</string>
     <string name="allow">Allow</string>
     <string name="download">Download</string>
+    <string name="download_language_resources_title">Download %1$s resources?</string>
+    <string name="download_language_resources_msg">Download the %1$s translation and fonts for reading and search.</string>
     <string name="downloading">Downloading…</string>
     <string name="downloaded">Downloaded</string>
     <string name="refresh">Refresh</string>
@@ -411,6 +413,23 @@
     </plurals>
 
     <string name="searchTips">Search for hadiths, books, or scholars</string>
+    <string name="search_tips_title">Search tips</string>
+    <string name="search_tip_hadith_number">Find a hadith by number</string>
+    <string name="search_tip_hadith_number_query" translatable="false">25</string>
+    <string name="search_tip_book_number">Find a book by number</string>
+    <string name="search_tip_book_number_query" translatable="false">2</string>
+    <string name="search_tip_book_hadith">Jump to a book and hadith</string>
+    <string name="search_tip_book_hadith_query" translatable="false">1:1</string>
+    <string name="search_tip_translation">Search translations and explanations</string>
+    <string name="search_tip_translation_query">mercy</string>
+    <string name="search_tip_arabic">Search in Arabic text</string>
+    <string name="search_tip_arabic_query" translatable="false">الرحمة</string>
+    <string name="search_tip_scholar">Search scholars by name</string>
+    <string name="search_tip_scholar_query" translatable="false">Bukhari</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="clear_search_history">Clear search history?</string>
+    <string name="clear_search_history_msg">This will remove all your recent searches.</string>
+    <string name="remove_all">Remove all</string>
     <string name="searchIndexingInProgress">Preparing hadith search. Results may be incomplete until indexing finishes.</string>
     <string name="more_options">More options</string>
     <string name="related_hadiths">Related hadiths</string>

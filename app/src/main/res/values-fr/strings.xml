@@ -70,6 +70,18 @@
     <string name="search_result_menu">Menu des résultats</string>
     <string name="clear_search">Effacer la recherche</string>
     <string name="searchTips">Recherchez des hadiths, livres ou savants</string>
+    <string name="search_tips_title">Conseils de recherche</string>
+    <string name="search_tip_hadith_number">Trouver un hadith par numéro</string>
+    <string name="search_tip_book_number">Trouver un livre par numéro</string>
+    <string name="search_tip_book_hadith">Aller à un livre et un hadith</string>
+    <string name="search_tip_translation">Rechercher dans les traductions et explications</string>
+    <string name="search_tip_translation_query">miséricorde</string>
+    <string name="search_tip_arabic">Rechercher dans le texte arabe</string>
+    <string name="search_tip_scholar">Rechercher des savants par nom</string>
+    <string name="recent_searches">Recherches récentes</string>
+    <string name="clear_search_history">Effacer l\'historique de recherche ?</string>
+    <string name="clear_search_history_msg">Cela supprimera toutes vos recherches récentes.</string>
+    <string name="remove_all">Tout supprimer</string>
     <string name="searchIndexingInProgress">Préparation de la recherche de hadiths. Les résultats peuvent être incomplets jusqu\'à la fin de l\'indexation.</string>
 
     <string name="app_version">Version de l\'app</string>
@@ -529,6 +541,8 @@
     </plurals>
 
     <string name="download">Télécharger</string>
+    <string name="download_language_resources_title">Télécharger les ressources en %1$s ?</string>
+    <string name="download_language_resources_msg">Téléchargez la traduction et les polices en %1$s pour lire et rechercher.</string>
     <string name="refresh">Actualiser</string>
     <string name="same_as_app_language">Identique à la langue de l’application</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>

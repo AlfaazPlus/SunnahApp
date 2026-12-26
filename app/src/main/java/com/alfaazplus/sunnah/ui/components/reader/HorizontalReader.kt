@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +23,6 @@ import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HorizontalReader(
     readerVm: ReaderViewModel,
@@ -50,7 +48,7 @@ fun HorizontalReader(
 
     DisposableEffect(pagerState) {
         scaffoldController.bottomBar = {
-            HorizontalReaderBottomBar(readerVm, pagerState)
+            HorizontalReaderBottomBar(readerVm)
         }
 
         onDispose {
@@ -90,9 +88,7 @@ fun HorizontalReader(
     }
 
     HorizontalPager(
-        state = pagerState,
-        beyondViewportPageCount = beyondViewportPageCount,
-        modifier = Modifier
+        state = pagerState, beyondViewportPageCount = beyondViewportPageCount, modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
     ) { page ->

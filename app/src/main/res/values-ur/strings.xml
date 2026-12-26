@@ -70,6 +70,18 @@
     <string name="search_result_menu">تلاش نتائج مینو</string>
     <string name="clear_search">تلاش صاف کریں</string>
     <string name="searchTips">احادیث، کتابیں یا علماء تلاش کریں</string>
+    <string name="search_tips_title">تلاش کے مشورے</string>
+    <string name="search_tip_hadith_number">نمبر کے ذریعے حدیث تلاش کریں</string>
+    <string name="search_tip_book_number">نمبر کے ذریعے کتاب تلاش کریں</string>
+    <string name="search_tip_book_hadith">براہ راست کتاب اور حدیث پر جائیں</string>
+    <string name="search_tip_translation">ترجموں اور شروحات میں تلاش کریں</string>
+    <string name="search_tip_translation_query">رحمت</string>
+    <string name="search_tip_arabic">عربی متن میں تلاش کریں</string>
+    <string name="search_tip_scholar">نام کے ذریعے علماء تلاش کریں</string>
+    <string name="recent_searches">حالیہ تلاشیں</string>
+    <string name="clear_search_history">تلاش کی سرگزشت صاف کریں؟</string>
+    <string name="clear_search_history_msg">اس سے آپ کی تمام حالیہ تلاشیں حذف ہو جائیں گی۔</string>
+    <string name="remove_all">سب حذف کریں</string>
     <string name="searchIndexingInProgress">احادیث کی تلاش تیار کی جا رہی ہے۔ انڈیکسنگ مکمل ہونے تک نتائج نامکمل ہو سکتے ہیں۔</string>
 
     <string name="app_version">ایپ ورژن</string>
@@ -541,6 +553,8 @@
     </plurals>
 
     <string name="download">ڈاؤن لوڈ کریں</string>
+    <string name="download_language_resources_title">%1$s وسائل ڈاؤن لوڈ کریں؟</string>
+    <string name="download_language_resources_msg">مطالعہ اور تلاش کے لیے %1$s ترجمہ اور فونٹس ڈاؤن لوڈ کریں۔</string>
     <string name="refresh">ریفریش کریں</string>
     <string name="same_as_app_language">ایپ کی زبان کے مطابق</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>

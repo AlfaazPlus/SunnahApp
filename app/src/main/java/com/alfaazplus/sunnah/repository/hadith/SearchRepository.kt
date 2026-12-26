@@ -274,13 +274,7 @@ class SearchRepository(
 
         val grouped = matches.groupBy { it.matchedLang }
         val effectiveHighlight = if (highlightColor != Color.Unspecified) highlightColor else null
-        val highlightPatterns = if (effectiveHighlight != null) {
-            getHighlightPatterns(rawQuery, matchingStrategy)
-        } else {
-            emptyList()
-        }
-
-        val normalizedTerms = extractNormalizedTerms(rawQuery, matchingStrategy)
+        val highlightTerms = extractHighlightTerms(rawQuery, matchingStrategy)
         val plainBuffer = StringBuilder(512)
         val resultsByKey = HashMap<Pair<Int, String>, ExplanationSearchResult>(matches.size)
 
@@ -299,8 +293,8 @@ class SearchRepository(
                     .stripHtml()
                     .trim()
                 val cleanSummary = row.copy(title = cleanTitle)
-                val highlightedTitle = if (effectiveHighlight != null && highlightPatterns.isNotEmpty()) {
-                    highlightText(cleanTitle, highlightPatterns, effectiveHighlight)
+                val highlightedTitle = if (effectiveHighlight != null && highlightTerms.isNotEmpty()) {
+                    highlightText(cleanTitle, highlightTerms, effectiveHighlight)
                 } else {
                     null
                 }
@@ -309,10 +303,8 @@ class SearchRepository(
                         buildExplanationSnippetFromHtml(
                             html = rawHtml,
                             plainBuffer = plainBuffer,
-                            normalizedTerms = normalizedTerms,
-                            highlightPatterns = highlightPatterns,
+                            highlightTerms = highlightTerms,
                             highlightColor = effectiveHighlight,
-                            langCode = match.matchedLang,
                         )
                     }
 
@@ -662,6 +654,56 @@ private val QUOTED_PHRASE_REGEX = Regex("\"([^\"]+)\"")
 private val NEAR_TOKEN_REGEX = Regex("""(?i)\bNEAR(?:[/:]\d+)?\b""")
 private val FTS_TOKEN_REGEX = Regex("""("[^"]+"|\bNEAR(?:[/:]\d+)?\b|[\p{L}\p{N}\p{M}_]+)""", RegexOption.IGNORE_CASE)
 
+internal data class HighlightTerm(
+    val normalized: String,
+    val exactWordEnd: Boolean,
+)
+
+internal fun extractHighlightTerms(
+    query: String,
+    strategy: SearchMatchingStrategy,
+): List<HighlightTerm> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return emptyList()
+
+    if (strategy == SearchMatchingStrategy.EXACT_PHRASE) {
+        val phrase = normalizePhraseForHighlight(trimmed)
+        return if (phrase.isNotEmpty()) listOf(HighlightTerm(phrase, exactWordEnd = true)) else emptyList()
+    }
+
+    val terms = ArrayList<HighlightTerm>()
+    val seen = HashSet<String>()
+
+    for (match in QUOTED_PHRASE_REGEX.findAll(trimmed)) {
+        val phrase = normalizePhraseForHighlight(match.groupValues.getOrNull(1).orEmpty())
+        if (phrase.isNotEmpty() && seen.add("p:$phrase")) {
+            terms.add(HighlightTerm(phrase, exactWordEnd = true))
+        }
+    }
+
+    val cleanedUnquoted = trimmed
+        .replace(QUOTED_PHRASE_REGEX, " ")
+        .replace(NEAR_TOKEN_REGEX, " ")
+
+    for (match in WORD_TOKEN_REGEX.findAll(cleanedUnquoted)) {
+        val normalized = StringUtils
+            .normalizeArabicForSearch(match.value)
+            .lowercase()
+
+        if (normalized.isNotEmpty() && seen.add("w:$normalized")) {
+            terms.add(HighlightTerm(normalized, exactWordEnd = false))
+        }
+    }
+
+    return terms
+}
+
+private fun normalizePhraseForHighlight(phrase: String): String {
+    return WORD_TOKEN_REGEX
+        .findAll(StringUtils.normalizeArabicForSearch(phrase))
+        .joinToString(" ") { it.value.lowercase() }
+}
+
 private fun buildSearchSnippet(
     source: String,
     query: String,
@@ -674,32 +716,18 @@ private fun buildSearchSnippet(
     ellipsis: String,
     includeSpanStyle: Boolean,
 ): AnnotatedString {
-    val patterns = getHighlightPatterns(query, strategy)
-    var earliestStart = -1
-    var earliestLength = 0
+    val terms = extractHighlightTerms(query, strategy)
+    val earliestMatch = findEarliestHighlightMatch(source, terms)
 
-    for (pattern in patterns) {
-        val match = pattern.find(source)
-        if (match != null && (earliestStart == -1 || match.range.first < earliestStart)) {
-            earliestStart = match.range.first
-            earliestLength = match.value.length
-        }
-    }
-
-    val snippetBody = when {
-        source.length <= maxUnmatchedLength -> source
-        earliestStart == -1 -> source.take(maxUnmatchedLength).trimEnd() + ellipsis
-        else -> {
-            val end = (earliestStart + earliestLength).coerceAtMost(source.length)
-            val pre = (earliestStart - prePadding).coerceAtLeast(0)
-            val post = (end + postPadding).coerceAtMost(source.length)
-            buildString {
-                if (pre > 0) append(ellipsis)
-                append(source, pre, post)
-                if (post < source.length) append(ellipsis)
-            }
-        }
-    }
+    val snippetBody = buildWindowedSnippet(
+        source = source,
+        matchStart = earliestMatch?.first ?: -1,
+        matchEnd = earliestMatch?.second ?: -1,
+        maxUnmatchedLength = maxUnmatchedLength,
+        prePadding = prePadding,
+        postPadding = postPadding,
+        ellipsis = ellipsis,
+    )
 
     val textStyle = textStyleForLang(langCode)
 
@@ -714,25 +742,151 @@ private fun buildSearchSnippet(
             }
         }
 
-        if (highlightColor != null && patterns.isNotEmpty()) {
-            applyHighlights(this, snippetBody, patterns, highlightColor)
+        if (highlightColor != null && terms.isNotEmpty()) {
+            applyHighlights(this, snippetBody, terms, highlightColor)
         }
     }
 }
 
+private fun buildWindowedSnippet(
+    source: CharSequence,
+    matchStart: Int,
+    matchEnd: Int,
+    maxUnmatchedLength: Int,
+    prePadding: Int,
+    postPadding: Int,
+    ellipsis: String,
+): String {
+    val len = source.length
+    if (len == 0) return ""
+
+    if (len <= maxUnmatchedLength) {
+        return source.toString()
+    }
+
+    val rawStart: Int
+    val rawEnd: Int
+
+    if (matchStart != -1) {
+        rawStart = (matchStart - prePadding).coerceAtLeast(0)
+        rawEnd = (matchEnd + postPadding).coerceAtMost(len)
+    } else {
+        rawStart = 0
+        rawEnd = maxUnmatchedLength.coerceAtMost(len)
+    }
+
+    var start = snapWindowStart(source, rawStart, matchStart)
+    var end = snapWindowEnd(source, rawEnd, if (matchEnd != -1) matchEnd else 0)
+
+    while (start < end && source[start].isWhitespace()) start++
+    while (end > start && source[end - 1].isWhitespace()) end--
+
+    if (start >= end) return ""
+
+    val hasPrefix = start > 0
+    val hasSuffix = end < len
+
+    return buildString((end - start) + 2) {
+        if (hasPrefix) append(ellipsis)
+        append(source, start, end)
+        if (hasSuffix) append(ellipsis)
+    }
+}
+
+private fun snapWindowStart(
+    source: CharSequence,
+    rawStart: Int,
+    matchStart: Int,
+): Int {
+    if (rawStart <= 0) return 0
+    if (source[rawStart].isWhitespace() || source[rawStart - 1].isWhitespace()) return rawStart
+
+    // Prefer advancing to the start of the next word unless doing so would eat the match.
+    val maxForward = if (matchStart != -1) matchStart else (rawStart + 24).coerceAtMost(source.length)
+    var forward = rawStart
+
+    while (forward < maxForward && !source[forward].isWhitespace()) {
+        forward++
+    }
+
+    if (forward < maxForward && source[forward].isWhitespace()) {
+        return forward
+    }
+
+    var backward = rawStart
+    val minBackward = (rawStart - 24).coerceAtLeast(0)
+
+    while (backward > minBackward && !source[backward - 1].isWhitespace()) {
+        backward--
+    }
+
+    return if (backward == 0 || source[backward - 1].isWhitespace()) backward else rawStart
+}
+
+private fun snapWindowEnd(
+    source: CharSequence,
+    rawEnd: Int,
+    minEnd: Int,
+): Int {
+    val len = source.length
+    if (rawEnd >= len) return len
+    if (source[rawEnd].isWhitespace() || source[rawEnd - 1].isWhitespace()) return rawEnd
+
+    // Prefer stepping back to the end of the previous full word without cutting off the match.
+    val floor = minEnd.coerceAtLeast((rawEnd - 24).coerceAtLeast(0))
+    var backward = rawEnd
+
+    while (backward > floor && !source[backward].isWhitespace()) {
+        backward--
+    }
+
+    if (backward > floor && source[backward].isWhitespace()) {
+        return backward
+    }
+
+    var forward = rawEnd
+    val ceiling = (rawEnd + 24).coerceAtMost(len)
+
+    while (forward < ceiling && !source[forward].isWhitespace()) {
+        forward++
+    }
+
+    return if (forward == len || source[forward].isWhitespace()) forward else rawEnd
+}
+
+private fun findEarliestHighlightMatch(
+    source: CharSequence,
+    terms: List<HighlightTerm>,
+): Pair<Int, Int>? {
+    if (terms.isEmpty() || source.isEmpty()) return null
+
+    var bestStart = -1
+    var bestEnd = -1
+
+    for (term in terms) {
+        val found = findNormalizedTermRange(source, term, startIndex = 0)
+        if (found != null && (bestStart == -1 || found.first < bestStart)) {
+            bestStart = found.first
+            bestEnd = found.second
+        }
+    }
+
+    return if (bestStart != -1) bestStart to bestEnd else null
+}
+
 private fun highlightText(
     source: String,
-    patterns: List<Regex>,
+    terms: List<HighlightTerm>,
     highlightColor: Color,
 ): AnnotatedString = buildAnnotatedString {
     append(source)
-    applyHighlights(this, source, patterns, highlightColor)
+    applyHighlights(this, source, terms, highlightColor)
 }
 
 private fun applyHighlights(
     builder: AnnotatedString.Builder,
-    source: String,
-    patterns: List<Regex>,
+    source: CharSequence,
+    terms: List<HighlightTerm>,
     highlightColor: Color,
 ) {
     val highlightStyle = SpanStyle(
@@ -741,108 +895,52 @@ private fun applyHighlights(
         background = highlightColor.alpha(0.15f),
     )
 
-    for (pattern in patterns) {
-        pattern.findAll(source).forEach { match ->
-            builder.addStyle(highlightStyle, match.range.first, match.range.last + 1)
+    for (term in terms) {
+        var searchFrom = 0
+
+        while (searchFrom < source.length) {
+            val found = findNormalizedTermRange(source, term, startIndex = searchFrom) ?: break
+            builder.addStyle(highlightStyle, found.first, found.second)
+            searchFrom = found.second.coerceAtLeast(searchFrom + 1)
         }
     }
 }
 
-private const val EXPLANATION_SNIPPET_PRE_PADDING = 60
-private const val EXPLANATION_SNIPPET_POST_PADDING = 120
-private const val EXPLANATION_SNIPPET_FALLBACK_LENGTH = 200
-
-private fun extractNormalizedTerms(
-    query: String,
-    strategy: SearchMatchingStrategy,
-): List<String> {
-    val trimmed = query.trim()
-    if (trimmed.isEmpty()) return emptyList()
-
-    if (strategy == SearchMatchingStrategy.EXACT_PHRASE) {
-        val normalized = StringUtils
-            .normalizeArabicForSearch(trimmed)
-            .lowercase()
-        return if (normalized.isNotEmpty()) listOf(normalized) else emptyList()
-    }
-
-    val terms = ArrayList<String>()
-    for (match in FTS_TOKEN_REGEX.findAll(trimmed)) {
-        val raw = match.value.trim('"')
-        if (raw.isEmpty() || NEAR_TOKEN_REGEX.matches(raw)) continue
-
-        val normalized = StringUtils
-            .normalizeArabicForSearch(raw)
-            .lowercase()
-        if (normalized.isNotEmpty()) {
-            terms.add(normalized)
-        }
-    }
-
-    return terms
-}
+private const val EXPLANATION_SNIPPET_PRE_PADDING = 80
+private const val EXPLANATION_SNIPPET_POST_PADDING = 160
+private const val EXPLANATION_SNIPPET_FALLBACK_LENGTH = 220
 
 private fun buildExplanationSnippetFromHtml(
     html: String,
     plainBuffer: StringBuilder,
-    normalizedTerms: List<String>,
-    highlightPatterns: List<Regex>,
+    highlightTerms: List<HighlightTerm>,
     highlightColor: Color?,
-    langCode: String,
 ): AnnotatedString? {
     if (html.isEmpty()) return null
 
     // Single-pass HTML strip into a page-scoped reusable buffer (no regex, no full intermediate copy).
     stripHtmlInto(html, plainBuffer)
 
-    val plainLen = plainBuffer.length
-    if (plainLen == 0) return null
+    if (plainBuffer.isEmpty()) return null
 
-    var matchStart = -1
-    var matchEnd = -1
+    val earliestMatch = findEarliestHighlightMatch(plainBuffer, highlightTerms)
+    val window = buildWindowedSnippet(
+        source = plainBuffer,
+        matchStart = earliestMatch?.first ?: -1,
+        matchEnd = earliestMatch?.second ?: -1,
+        maxUnmatchedLength = EXPLANATION_SNIPPET_FALLBACK_LENGTH,
+        prePadding = EXPLANATION_SNIPPET_PRE_PADDING,
+        postPadding = EXPLANATION_SNIPPET_POST_PADDING,
+        ellipsis = StringUtils.ELLIPSIS,
+    )
 
-    if (normalizedTerms.isNotEmpty()) {
-        for (term in normalizedTerms) {
-            val found = findNormalizedTerm(plainBuffer, term)
-            if (found != null && (matchStart == -1 || found.first < matchStart)) {
-                matchStart = found.first
-                matchEnd = found.second
-            }
-        }
-    }
-
-    val rawStart: Int
-    val rawEnd: Int
-    if (matchStart != -1) {
-        rawStart = (matchStart - EXPLANATION_SNIPPET_PRE_PADDING).coerceAtLeast(0)
-        rawEnd = (matchEnd + EXPLANATION_SNIPPET_POST_PADDING).coerceAtMost(plainLen)
-    } else {
-        rawStart = 0
-        rawEnd = EXPLANATION_SNIPPET_FALLBACK_LENGTH.coerceAtMost(plainLen)
-    }
-
-    var start = rawStart
-    while (start < rawEnd && plainBuffer[start].isWhitespace()) start++
-
-    var end = rawEnd
-    while (end > start && plainBuffer[end - 1].isWhitespace()) end--
-
-    if (start >= end) return null
-
-    val hasPrefixEllipsis = start > 0
-    val hasSuffixEllipsis = end < plainLen
-
-    val window = buildString((end - start) + 2) {
-        if (hasPrefixEllipsis) append('…')
-        append(plainBuffer, start, end)
-        if (hasSuffixEllipsis) append('…')
-    }
+    if (window.isEmpty()) return null
 
     return buildAnnotatedString {
         append(window)
 
-        if (highlightColor != null && highlightPatterns.isNotEmpty()) {
-            applyHighlights(this, window, highlightPatterns, highlightColor)
+        if (highlightColor != null && highlightTerms.isNotEmpty()) {
+            applyHighlights(this, window, highlightTerms, highlightColor)
         }
     }
 }
@@ -921,32 +1019,74 @@ private fun decodeHtmlEntity(source: String, start: Int, end: Int): Char? {
     }
 }
 
-private fun findNormalizedTerm(text: CharSequence, normalizedTerm: String): Pair<Int, Int>? {
+internal fun findNormalizedTermRange(
+    text: CharSequence,
+    term: HighlightTerm,
+    startIndex: Int = 0,
+): Pair<Int, Int>? {
+    val normalizedTerm = term.normalized
     val textLen = text.length
     val termLen = normalizedTerm.length
-    if (termLen == 0 || textLen == 0) return null
+    if (termLen == 0 || textLen == 0 || startIndex >= textLen) return null
 
     val firstTarget = normalizedTerm[0]
-    var i = 0
+    var i = startIndex.coerceAtLeast(0)
 
     while (i < textLen) {
         val mapped = StringUtils.mapArabicSearchChar(text[i])
-        if (mapped == '\u0000' || mapped.lowercaseChar() != firstTarget) {
+        if (mapped == '\u0000' || mapped.lowercaseChar() != firstTarget || !isWordStartBoundary(text, i)) {
             i++
             continue
         }
 
         var ti = i + 1
         var qi = 1
+        var matched = true
 
-        while (qi < termLen && ti < textLen) {
-            val nextMapped = StringUtils.mapArabicSearchChar(text[ti])
-            if (nextMapped == '\u0000') {
-                ti++
+        while (qi < termLen) {
+            val target = normalizedTerm[qi]
+
+            if (target == ' ') {
+                var sawSeparator = false
+
+                while (ti < textLen) {
+                    val ch = text[ti]
+                    val nextMapped = StringUtils.mapArabicSearchChar(ch)
+                    if (nextMapped == '\u0000') {
+                        ti++
+                        continue
+                    }
+
+                    if (!isSearchWordChar(ch)) {
+                        sawSeparator = true
+                        ti++
+                        continue
+                    }
+
+                    break
+                }
+
+                if (!sawSeparator) {
+                    matched = false
+                    break
+                }
+
+                qi++
                 continue
             }
 
-            if (nextMapped.lowercaseChar() != normalizedTerm[qi]) {
+            while (ti < textLen && StringUtils.mapArabicSearchChar(text[ti]) == '\u0000') {
+                ti++
+            }
+
+            if (ti >= textLen) {
+                matched = false
+                break
+            }
+
+            val nextMapped = StringUtils.mapArabicSearchChar(text[ti])
+            if (nextMapped.lowercaseChar() != target) {
+                matched = false
                 break
             }
 
@@ -954,14 +1094,41 @@ private fun findNormalizedTerm(text: CharSequence, normalizedTerm: String): Pair
             qi++
         }
 
-        if (qi == termLen) {
-            return i to ti
+        if (matched) {
+            // Include trailing Arabic combining marks/tashkeel so vocalized letters highlight fully.
+            while (ti < textLen && isTrailingArabicMark(text[ti])) {
+                ti++
+            }
+
+            if (!term.exactWordEnd || ti >= textLen || !isSearchWordChar(text[ti])) {
+                return i to ti
+            }
         }
 
         i++
     }
 
     return null
+}
+
+private fun isWordStartBoundary(text: CharSequence, index: Int): Boolean {
+    var prev = index - 1
+
+    while (prev >= 0 && StringUtils.mapArabicSearchChar(text[prev]) == '\u0000') {
+        prev--
+    }
+
+    return prev < 0 || !isSearchWordChar(text[prev])
+}
+
+private fun isSearchWordChar(c: Char): Boolean {
+    if (c.isLetterOrDigit() || c == '_') return true
+    val type = Character.getType(c)
+    return type == Character.NON_SPACING_MARK.toInt() || type == Character.COMBINING_SPACING_MARK.toInt()
+}
+
+private fun isTrailingArabicMark(c: Char): Boolean {
+    return c in '\u064B'..'\u065F' || c == '\u0670'
 }
 
 private class HadithFtsPagingSource(
@@ -1145,10 +1312,10 @@ private fun String.toSearchSnippet(
         strategy = strategy,
         highlightColor = highlightColor,
         langCode = langCode,
-        maxUnmatchedLength = 400,
-        prePadding = 200,
-        postPadding = 200,
-        ellipsis = "...",
+        maxUnmatchedLength = 260,
+        prePadding = 80,
+        postPadding = 160,
+        ellipsis = StringUtils.ELLIPSIS,
         includeSpanStyle = true,
     )
 }

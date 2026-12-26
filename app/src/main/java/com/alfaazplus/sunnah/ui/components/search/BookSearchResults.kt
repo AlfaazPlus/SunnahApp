@@ -148,6 +148,7 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
                     )
                 },
             ) {
+                vm.commitSearchQuery()
                 navigator.navigate(AppRoute.Reader(item.bookId))
             }
         }
@@ -172,6 +173,7 @@ fun BookSearchResults(vm: SearchViewModel, listState: LazyListState) {
             val item = booksSearchResults[index]
             if (item != null) {
                 BookSearchItem(item) {
+                    vm.commitSearchQuery()
                     navigator.navigate(AppRoute.Reader(item.book.id))
                 }
             }

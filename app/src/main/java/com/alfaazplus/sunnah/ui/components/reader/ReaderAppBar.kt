@@ -131,13 +131,13 @@ fun ReaderAppBar(
                             .clickable(
                                 enabled = !isWideScreen,
                             ) { showNavigatorSheet = true }
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 4.dp),
                     ) {
                         val collectionKey = activeCollectionKey
                         if (collectionKey != null) {
                             CollectionIcon(
                                 collectionId = collectionKey,
-                                height = 40.dp,
+                                height = 48.dp,
                             )
                         }
                     }

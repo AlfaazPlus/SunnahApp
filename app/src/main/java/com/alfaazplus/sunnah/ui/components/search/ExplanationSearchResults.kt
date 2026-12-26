@@ -109,6 +109,7 @@ fun ExplanationSearchResults(
                     fontRevision = fontRevision,
                     isSerif = isSerif,
                     onClick = {
+                        vm.commitSearchQuery()
                         navigator.navigate(
                             AppRoute.ExplanationDetail(item.summary.id),
                         )

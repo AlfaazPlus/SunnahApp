@@ -144,6 +144,20 @@ android {
 
     buildToolsVersion = "36.0.0"
 
+    // AGP 9 + protobuf 0.10.1 needs per-variant generated dirs for IDE indexing;
+    // keep them off `main` to avoid duplicate classes across build types.
+    for (buildType in buildTypes) {
+        val protoTaskName = "generate${buildType.name.replaceFirstChar(Char::uppercase)}Proto"
+
+        sourceSets.named(buildType.name) {
+            java.directories.add(
+                layout.buildDirectory
+                    .dir("generated/java/$protoTaskName/java")
+                    .get().asFile.absolutePath
+            )
+        }
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

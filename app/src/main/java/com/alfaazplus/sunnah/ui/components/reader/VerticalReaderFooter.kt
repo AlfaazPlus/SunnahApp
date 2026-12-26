@@ -4,12 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -25,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
@@ -61,6 +66,7 @@ fun VerticalReaderFooter(
     Row(
         Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .padding(top = 24.dp)
     ) {
         NavigationButton(
@@ -78,10 +84,13 @@ fun VerticalReaderFooter(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .size(50.dp)
+                .fillMaxHeight()
+                .heightIn(min = 50.dp)
+                .widthIn(min = 50.dp)
                 .clip(MaterialTheme.shapes.small)
                 .background(containerColor)
-                .clickable { onTopClick() }) {
+                .clickable { onTopClick() }
+                .padding(horizontal = 8.dp, vertical = 6.dp)) {
             Icon(
                 modifier = Modifier.size(18.dp),
                 painter = painterResource(R.drawable.ic_arrow_top),
@@ -122,13 +131,15 @@ private fun RowScope.NavigationButton(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .weight(1f)
-            .height(50.dp)
+            .fillMaxHeight()
+            .heightIn(min = 50.dp)
             .padding(horizontal = 10.dp)
             .clip(MaterialTheme.shapes.small)
             .background(containerColor)
             .clickable(
                 enabled = bookNumber != null,
             ) { onClick() }
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .alpha(if (bookNumber != null) 1f else 0.5f),
     ) {
 
@@ -138,6 +149,7 @@ private fun RowScope.NavigationButton(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = contentColor,
+                textAlign = TextAlign.Center,
             )
         }
 
@@ -157,6 +169,8 @@ private fun RowScope.NavigationButton(
                 style = MaterialTheme.typography.labelSmall,
                 color = contentColor,
                 fontWeight = FontWeight.Normal,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false),
             )
 
             if (!isPrevious) {

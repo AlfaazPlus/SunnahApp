@@ -111,3 +111,21 @@ val USER_DB_MIGRATION_2_TO_3 = object : Migration(2, 3) {
         connection.execSQL("ALTER TABLE `read_history_new` RENAME TO `read_history`")
     }
 }
+
+val USER_DB_MIGRATION_3_TO_4 = object : Migration(3, 4) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `search_history` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `query` TEXT NOT NULL,
+                `query_key` TEXT NOT NULL,
+                `created_at` INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_search_history_query_key` ON `search_history` (`query_key`)",
+        )
+    }
+}

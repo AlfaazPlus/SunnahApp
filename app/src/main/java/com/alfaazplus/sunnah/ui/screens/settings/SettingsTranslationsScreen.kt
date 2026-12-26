@@ -87,10 +87,11 @@ fun SettingsTranslationsScreen(
         Triple(installed, available, comingSoon)
     }
 
-    val activeTranslationLabel = remember(uiState.selectedTranslation) {
-        uiState.selectedTranslation
-            ?.let { id -> TranslationUtils.resolveTranslationLabel(id) }
-            .orEmpty()
+    val appLocale = LocalAppLocale.current.platformLocale
+    val appLanguageLabel = remember(appLocale) {
+        appLocale
+            .getDisplayLanguage(appLocale)
+            .replaceFirstChar { it.uppercase(appLocale) }
     }
 
     Scaffold(
@@ -137,7 +138,7 @@ fun SettingsTranslationsScreen(
             item(key = "follow_app_language", contentType = "auto_card") {
                 SettingsRadioCard(
                     title = stringResource(R.string.same_as_app_language),
-                    subtitle = activeTranslationLabel.ifBlank { null },
+                    subtitle = appLanguageLabel.ifBlank { null },
                     selected = uiState.followAppLanguage,
                     onClick = downloadVm::selectFollowAppLanguage,
                 )

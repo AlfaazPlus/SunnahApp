@@ -138,6 +138,7 @@ fun ScholarsSearchResults(vm: SearchViewModel, listState: LazyListState) {
             val item = scholarsSearchResults[index]
             if (item != null) {
                 ScholarSearchItem(item) {
+                    vm.commitSearchQuery()
                     navigator.navigate(
                         AppRoute.ScholarInfo(item.id),
                     )

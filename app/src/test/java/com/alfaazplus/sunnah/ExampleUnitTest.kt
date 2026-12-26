@@ -1,8 +1,12 @@
 package com.alfaazplus.sunnah
 
+import com.alfaazplus.sunnah.repository.hadith.extractHighlightTerms
+import com.alfaazplus.sunnah.repository.hadith.findNormalizedTermRange
 import com.alfaazplus.sunnah.repository.hadith.getHighlightPatterns
+import com.alfaazplus.sunnah.repository.hadith.parseSearchNumber
 import com.alfaazplus.sunnah.repository.hadith.toFtsMatchQuery
 import com.alfaazplus.sunnah.ui.search.SearchMatchingStrategy
+import com.alfaazplus.sunnah.ui.utils.StringUtils
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,6 +81,40 @@ class ExampleUnitTest {
         val urduPatterns = getHighlightPatterns("حدیثِ", SearchMatchingStrategy.ANY_WORD)
         assertEquals(1, urduPatterns.size)
         assertTrue(urduPatterns[0].containsMatchIn("یہ حدیثِ نبوی ہے"))
+    }
+
+    @Test
+    fun testFindNormalizedTermRange_arabicTashkeel() {
+        val terms = extractHighlightTerms("الرحمة", SearchMatchingStrategy.ANY_WORD)
+        assertEquals(1, terms.size)
+
+        val text = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحْمَةِ وَالْحَمْدُ"
+        val match = findNormalizedTermRange(text, terms[0])
+        assertTrue(match != null)
+        assertEquals("الرَّحْمَةِ", text.substring(match!!.first, match.second))
+
+        // Variant alef/ta-marbuta/ya matching without tashkeel
+        val phraseTerms = extractHighlightTerms("انما الاعمال", SearchMatchingStrategy.EXACT_PHRASE)
+        val hadith = "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ"
+        val phraseMatch = findNormalizedTermRange(hadith, phraseTerms[0])
+        assertTrue(phraseMatch != null)
+        assertEquals("إِنَّمَا الأَعْمَالُ", hadith.substring(phraseMatch!!.first, phraseMatch.second))
+    }
+
+    @Test
+    fun testNormalizeDigitsToAscii_andParseSearchNumber() {
+        assertEquals("123", StringUtils.normalizeDigitsToAscii("123"))
+        assertEquals("25", StringUtils.normalizeDigitsToAscii("২৫")) // Bengali
+        assertEquals("1:1", StringUtils.normalizeDigitsToAscii("১:১")) // Bengali
+        assertEquals("42", StringUtils.normalizeDigitsToAscii("٤٢")) // Arabic-Indic
+        assertEquals("789", StringUtils.normalizeDigitsToAscii("۷۸۹")) // Persian/Urdu
+        assertEquals("12", StringUtils.normalizeDigitsToAscii("१२")) // Devanagari
+        assertEquals("50", StringUtils.normalizeDigitsToAscii("５０")) // Fullwidth
+
+        assertEquals("25" to 25, parseSearchNumber("২৫"))
+        assertEquals("42a" to 42, parseSearchNumber("٤٢a"))
+        assertEquals("7" to 7, parseSearchNumber("۷"))
+        assertEquals("12" to 12, parseSearchNumber("१२"))
     }
 
     @Test

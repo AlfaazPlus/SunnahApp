@@ -78,7 +78,9 @@ fun HadithCollectionList(
                     },
                     style = typography.titleSmall,
                     color = colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 10.dp),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = 10.dp),
                     textAlign = TextAlign.Center
                 )
 

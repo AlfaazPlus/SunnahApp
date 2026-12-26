@@ -49,12 +49,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.navigation.AppRoute
-import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
 import com.alfaazplus.sunnah.ui.components.hadith.CollectionIcon
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.AboutCollectionSheet
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.BookItemCard
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.theme.type
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
@@ -203,7 +203,7 @@ private fun ScreenContent(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CollectionIcon(collectionId, height = 70.dp)
+                        CollectionIcon(collectionId = collectionId, height = 70.dp)
 
                         Spacer(Modifier.height(12.dp))
 
@@ -226,7 +226,11 @@ private fun ScreenContent(
                         Spacer(Modifier.height(12.dp))
 
                         Text(
-                            text = "${stringResource(R.string.totalBooks, totalBooks)} • ${stringResource(R.string.totalHadiths, totalHadiths)}",
+                            text = "${stringResource(R.string.totalBooks, totalBooks)} • ${
+                                stringResource(
+                                    R.string.totalHadiths, totalHadiths
+                                )
+                            }",
                             style = type.bodyMedium,
                             color = colorScheme.onSurfaceVariant,
                         )

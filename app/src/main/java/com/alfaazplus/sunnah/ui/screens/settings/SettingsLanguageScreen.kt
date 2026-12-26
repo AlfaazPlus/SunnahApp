@@ -20,6 +20,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,12 +29,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.common.AppBar
+import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
+import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogAction
+import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogActionStyle
 import com.alfaazplus.sunnah.ui.components.settings.SettingsGroupCard
 import com.alfaazplus.sunnah.ui.components.settings.SettingsGroupDivider
 import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioButton
 import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioCard
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.app.NumeralSystem
 import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
@@ -43,6 +50,7 @@ import com.alfaazplus.sunnah.ui.utils.app.normalizedLanguageTag
 import com.alfaazplus.sunnah.ui.utils.app.setAppLocale
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import com.alfaazplus.sunnah.ui.utils.shared_preference.SPAppConfigs
+import com.alfaazplus.sunnah.ui.viewModels.TranslationDownloadViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
@@ -93,10 +101,15 @@ fun availableAppLocales(): Set<Pair<String, String>> {
 }
 
 @Composable
-fun SettingsLanguageScreen() {
+fun SettingsLanguageScreen(
+    translationVm: TranslationDownloadViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     val platformLocale = LocalAppLocale.current.platformLocale
     val availableLocales = availableAppLocales()
+    val translationUiState by translationVm.uiState.collectAsStateWithLifecycle()
+    var pendingDownloadId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val languages = remember(platformLocale, availableLocales) {
         availableLocales.map { (rawLanguageTag, nativeName) ->
@@ -166,6 +179,20 @@ fun SettingsLanguageScreen() {
         setAppLocale(context, applied)
 
         committed = applied.rawLanguageTag
+
+        val langCode = applied.platformLocale.language.normalizedLanguageCode()
+        val matchingRow = translationUiState.rows.firstOrNull {
+            it.id.normalizedLanguageCode() == langCode
+        }
+        val needsDownload = matchingRow != null &&
+            !matchingRow.isComingSoon &&
+            !matchingRow.requiresAppUpdate &&
+            (!matchingRow.isDownloaded || matchingRow.hasMissingFonts) &&
+            translationUiState.downloadStates[matchingRow.id] == null
+
+        if (needsDownload) {
+            pendingDownloadId = matchingRow.id
+        }
     }
 
     val selectedTag = committed
@@ -228,6 +255,42 @@ fun SettingsLanguageScreen() {
                     }
                 }
             }
+        }
+    }
+
+    val pendingRow = pendingDownloadId?.let { id ->
+        translationUiState.rows.firstOrNull { it.id == id }
+    }
+
+    if (pendingRow != null) {
+        AlertDialog(
+            isOpen = true,
+            onClose = { pendingDownloadId = null },
+            title = stringResource(R.string.download_language_resources_title, pendingRow.title),
+            actions = listOf(
+                AlertDialogAction(
+                    text = stringResource(R.string.later),
+                ),
+                AlertDialogAction(
+                    text = stringResource(R.string.download),
+                    style = AlertDialogActionStyle.Primary,
+                    onClick = {
+                        if (!pendingRow.isDownloaded) {
+                            translationVm.startDownload(pendingRow.id)
+                        } else if (pendingRow.hasMissingFonts) {
+                            translationVm.retryFonts(pendingRow.id)
+                        }
+
+                        navigator.navigate(AppRoute.SettingsTranslations)
+                    },
+                ),
+            ),
+        ) {
+            Text(
+                text = stringResource(R.string.download_language_resources_msg, pendingRow.title),
+                style = typography.bodyMedium,
+                color = colorScheme.onSurface,
+            )
         }
     }
 }

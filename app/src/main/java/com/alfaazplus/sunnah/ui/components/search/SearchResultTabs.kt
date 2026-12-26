@@ -5,10 +5,8 @@ import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
@@ -33,29 +31,28 @@ val SearchResultTabSaver: Saver<SearchResultTab, Any> = listSaver(
 
 @Composable
 fun SearchResultTabs(
-    initialTab: SearchResultTab = SearchResultTab.Hadiths,
+    selectedTab: SearchResultTab = SearchResultTab.Hadiths,
+    onTabSelected: (SearchResultTab) -> Unit,
     renderTabContent: @Composable (tab: SearchResultTab) -> Unit,
 ) {
-    val currentTab = rememberSaveable(stateSaver = SearchResultTabSaver) { mutableStateOf(initialTab) }
-
     val tabs = mapOf(
         SearchResultTab.Hadiths to R.string.hadiths,
+        SearchResultTab.Explanations to R.string.explanations,
         SearchResultTab.Books to R.string.books,
         SearchResultTab.Scholars to R.string.scholars,
-        SearchResultTab.Explanations to R.string.explanations,
     )
 
     SecondaryScrollableTabRow(
-        selectedTabIndex = tabs.keys.indexOf(currentTab.value),
+        selectedTabIndex = tabs.keys.indexOf(selectedTab),
         containerColor = colorScheme.surfaceContainer,
         edgePadding = 0.dp,
     ) {
         tabs.forEach { [tab, title] ->
             Tab(
                 text = { Text(stringResource(title)) },
-                selected = currentTab.value == tab,
+                selected = selectedTab == tab,
                 onClick = {
-                    currentTab.value = tab
+                    onTabSelected(tab)
                 },
                 selectedContentColor = colorScheme.primary,
                 unselectedContentColor = colorScheme.onSurface,
@@ -63,5 +60,5 @@ fun SearchResultTabs(
         }
     }
 
-    renderTabContent(currentTab.value)
+    renderTabContent(selectedTab)
 }

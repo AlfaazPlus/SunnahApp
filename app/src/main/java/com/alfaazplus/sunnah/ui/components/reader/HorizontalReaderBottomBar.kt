@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
@@ -38,7 +37,7 @@ private sealed interface ReaderNavTarget {
 }
 
 @Composable
-fun HorizontalReaderBottomBar(readerVm: ReaderViewModel, pagerState: PagerState) {
+fun HorizontalReaderBottomBar(readerVm: ReaderViewModel) {
     val currentBookId by readerVm.activeBookId.collectAsStateWithLifecycle()
     val currentHadithId by readerVm.activeHadithId.collectAsStateWithLifecycle()
     val items by readerVm.hadithNavigationItems.collectAsStateWithLifecycle()
@@ -126,7 +125,7 @@ private fun NavigationButton(
 
     Card(
         modifier = modifier
-            .height(50.dp)
+            .heightIn(min = 50.dp)
             .padding(horizontal = 10.dp)
             .alpha(if (target != null) 1f else 0.5f),
         colors = CardDefaults.cardColors(
@@ -138,7 +137,10 @@ private fun NavigationButton(
         onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 50.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -155,6 +157,8 @@ private fun NavigationButton(
                     else stringResource(R.string.nextBook),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             } else {
                 Text(
@@ -163,6 +167,8 @@ private fun NavigationButton(
                     ),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
 

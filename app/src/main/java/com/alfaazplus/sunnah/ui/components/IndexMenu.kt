@@ -1,6 +1,5 @@
 package com.alfaazplus.sunnah.ui.components
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -45,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.components.dialogs.ModalBottomSheetHost
+import com.alfaazplus.sunnah.ui.utils.extension.rememberWindowDpSize
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.helpers.NavigationHelper
 import com.alfaazplus.sunnah.ui.navigation.AppRoute
@@ -127,15 +126,14 @@ private fun getItems(): List<IndexMenuItemGroup> {
     )
 }
 
-@SuppressLint("ConfigurationScreenWidthHeight")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IndexMenuButton() {
     var showMenu by rememberSaveable { mutableStateOf(false) }
 
-    val config = LocalConfiguration.current
-    val sheetMaxWidth = config.screenWidthDp.dp * .95f
-    val sheetWidthDiff = (config.screenWidthDp.dp - sheetMaxWidth) / 2
+    val windowSize = rememberWindowDpSize()
+    val sheetMaxWidth = windowSize.width * .95f
+    val sheetWidthDiff = (windowSize.width - sheetMaxWidth) / 2
 
     SimpleTooltip(text = stringResource(R.string.menu)) {
         IconButton(
@@ -183,14 +181,13 @@ fun IndexMenuButton() {
 }
 
 
-@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 fun IndexMenuContent(
     onClose: () -> Unit,
 ) {
-    val config = LocalConfiguration.current
+    val windowSize = rememberWindowDpSize()
 
-    val maxMenuHeight = config.screenHeightDp.dp * 0.8f
+    val maxMenuHeight = windowSize.height * 0.8f
     val scrollState = rememberScrollState()
     val items = getItems()
 
@@ -290,8 +287,9 @@ private fun IndexMenuItemRow(
         Spacer(modifier = Modifier.width(17.dp))
 
         Text(
-            text = stringResource(id = item.title), color = item.textColor ?: colorScheme.onSurface,
-            fontWeight = FontWeight.Medium, maxLines = 1
+            text = stringResource(id = item.title),
+            color = item.textColor ?: colorScheme.onSurface,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

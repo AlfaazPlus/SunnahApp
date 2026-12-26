@@ -43,6 +43,41 @@ object StringUtils {
         else number
     }
 
+    /**
+     * Converts any Unicode decimal digit (Bengali, Arabic-Indic, Persian/Urdu, Devanagari,
+     * fullwidth, etc.) to ASCII '0'..'9'.
+     *
+     * Returns the original [String] without allocating when no conversion is needed.
+     */
+    fun normalizeDigitsToAscii(text: String): String {
+        val len = text.length
+        var firstChangeIndex = -1
+
+        for (i in 0 until len) {
+            val c = text[i]
+            if (c !in '0'..'9' && Character.isDigit(c)) {
+                firstChangeIndex = i
+                break
+            }
+        }
+
+        if (firstChangeIndex == -1) return text
+
+        val buffer = text.toCharArray()
+
+        for (i in firstChangeIndex until len) {
+            val c = buffer[i]
+            if (c !in '0'..'9' && Character.isDigit(c)) {
+                val value = Character.digit(c, 10)
+                if (value in 0..9) {
+                    buffer[i] = ('0'.code + value).toChar()
+                }
+            }
+        }
+
+        return String(buffer)
+    }
+
     private fun String.toBengaliDigits(): String = map { ch ->
         when (ch) {
             '0' -> '০'

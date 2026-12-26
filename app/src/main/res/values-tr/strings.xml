@@ -373,6 +373,18 @@
     </plurals>
 
     <string name="searchTips">Hadis, kitap veya âlim arayın</string>
+    <string name="search_tips_title">Arama ipuçları</string>
+    <string name="search_tip_hadith_number">Numaraya göre hadis bul</string>
+    <string name="search_tip_book_number">Numaraya göre kitap bul</string>
+    <string name="search_tip_book_hadith">Kitap ve hadise doğrudan git</string>
+    <string name="search_tip_translation">Çevirilerde ve şerhlerde ara</string>
+    <string name="search_tip_translation_query">rahmet</string>
+    <string name="search_tip_arabic">Arapça metinde ara</string>
+    <string name="search_tip_scholar">İsme göre âlim ara</string>
+    <string name="recent_searches">Son aramalar</string>
+    <string name="clear_search_history">Arama geçmişi temizlensin mi?</string>
+    <string name="clear_search_history_msg">Bu işlem tüm son aramalarınızı silecektir.</string>
+    <string name="remove_all">Tümünü kaldır</string>
     <string name="searchIndexingInProgress">Hadis araması hazırlanıyor. Dizin oluşturma tamamlanana kadar sonuçlar eksik olabilir.</string>
     <string name="more_options">Daha fazla seçenek</string>
     <string name="related_hadiths">İlgili hadisler</string>
@@ -450,6 +462,8 @@
         <item quantity="other">%1$d hadis</item>
     </plurals>
     <string name="download">İndir</string>
+    <string name="download_language_resources_title">%1$s kaynakları indirilsin mi?</string>
+    <string name="download_language_resources_msg">Okuma ve arama için %1$s çevirisini ve yazı tiplerini indirin.</string>
     <string name="refresh">Yenile</string>
     <string name="same_as_app_language">Uygulama diliyle aynı</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>
