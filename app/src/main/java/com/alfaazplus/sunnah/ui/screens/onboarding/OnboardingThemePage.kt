@@ -40,30 +40,32 @@ import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.extension.verticalFadingEdge
 import kotlinx.coroutines.launch
 
+private val themeItems = listOf(
+    ThemeItem(ThemeUtils.THEME_COLOR_DEFAULT, R.string.theme_default, ThemeDefaultColors()),
+    ThemeItem(ThemeUtils.THEME_COLOR_BLUE, R.string.theme_blue, ThemeBlueColors()),
+    ThemeItem(ThemeUtils.THEME_COLOR_RED, R.string.theme_red, ThemeRedColors()),
+    ThemeItem(ThemeUtils.THEME_COLOR_PURPLE, R.string.theme_purple, ThemePurpleColors()),
+    ThemeItem(ThemeUtils.THEME_COLOR_VIOLET, R.string.theme_violet, ThemeVioletColors()),
+    ThemeItem(ThemeUtils.THEME_COLOR_YELLOW, R.string.theme_yellow, ThemeYellowColors()),
+    ThemeItem(ThemeUtils.THEME_COLOR_MONO, R.string.theme_mono, ThemeMonoColors()),
+)
+
+private val themeItemRows = themeItems.chunked(3)
+
+private val modeItems = listOf(
+    Triple(ThemeUtils.THEME_MODE_DEFAULT, R.string.system_default, R.string.theme_default_description),
+    Triple(ThemeUtils.THEME_MODE_DARK, R.string.dark, R.string.theme_dark_description),
+    Triple(ThemeUtils.THEME_MODE_LIGHT, R.string.light, null),
+)
+
 @Composable
 fun OnboardingThemePage() {
-    val themeItems = listOf(
-        ThemeItem(ThemeUtils.THEME_COLOR_DEFAULT, R.string.theme_default, ThemeDefaultColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_BLUE, R.string.theme_blue, ThemeBlueColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_RED, R.string.theme_red, ThemeRedColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_PURPLE, R.string.theme_purple, ThemePurpleColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_VIOLET, R.string.theme_violet, ThemeVioletColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_YELLOW, R.string.theme_yellow, ThemeYellowColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_MONO, R.string.theme_mono, ThemeMonoColors()),
-    )
-
     val themeMode = ThemeUtils.observeThemeMode()
     val isDarkTheme = ThemeUtils.observeDarkTheme()
     val themeColor = ThemeUtils.observeThemeColor()
     val isDynamicColor = ThemeUtils.observeIsDynamicColor()
     val isAmoled = ThemeUtils.observeIsAmoled()
     val scope = rememberCoroutineScope()
-
-    val modeItems = listOf(
-        Triple(ThemeUtils.THEME_MODE_DEFAULT, R.string.system_default, R.string.theme_default_description),
-        Triple(ThemeUtils.THEME_MODE_DARK, R.string.dark, R.string.theme_dark_description),
-        Triple(ThemeUtils.THEME_MODE_LIGHT, R.string.light, null),
-    )
 
     val scrollState = rememberScrollState()
     val dynamicColorSupported = ThemeUtils.isDynamicColorSupported()
@@ -136,7 +138,7 @@ fun OnboardingThemePage() {
                 ) {
                     ListItemCategoryLabel(title = stringResource(R.string.theme_colors))
 
-                    themeItems.chunked(3).forEach { rowItems ->
+                    themeItemRows.forEach { rowItems ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -240,6 +240,11 @@
     <string name="paste_log_github_issue">Log has been copied to clipboard. Please paste it in the GitHub issue.</string>
     <string name="paste_reference_github_issue">Hadith reference has been copied to clipboard. Please paste it in the GitHub issue.</string>
     <string name="hadith_of_the_day">Hadith of the Day</string>
+    <string name="hotd_widget_description">Calm daily Hadith card synced with your theme.</string>
+    <string name="add_widget_to_home">Add widget to home screen</string>
+    <string name="add_widget_to_home_desc">Display Hadith of the Day on your home screen.</string>
+    <string name="widget_pin_unsupported">Your launcher does not support pinning widgets automatically. Add it from the home screen widget picker.</string>
+    <string name="widget_empty_hint">Open SunnahApp to finish setting up your library.</string>
     <string name="hadith_options">Hadith Options</string>
     <string name="share_this_hadith">Share this Hadith</string>
     <string name="copy_hadith_text">Copy Hadith Text</string>

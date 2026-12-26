@@ -50,6 +50,19 @@
         </activity>
 
         <activity android:name=".ui.activities.OnboardingActivity" />
+
+        <receiver
+                android:name=".ui.widgets.HotdWidgetReceiver"
+                android:exported="true"
+                android:label="@string/hadith_of_the_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                    android:name="android.appwidget.provider"
+                    android:resource="@xml/hotd_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

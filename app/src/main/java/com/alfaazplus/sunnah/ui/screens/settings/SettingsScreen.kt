@@ -1,11 +1,13 @@
 package com.alfaazplus.sunnah.ui.screens.settings
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,12 +17,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.navigation.AppRoute
-import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
+import com.alfaazplus.sunnah.ui.components.common.ListItem
 import com.alfaazplus.sunnah.ui.components.common.SwitchItem
 import com.alfaazplus.sunnah.ui.components.settings.DailyReminderSheet
 import com.alfaazplus.sunnah.ui.components.settings.HadithTextOptionsSheet
@@ -28,13 +30,17 @@ import com.alfaazplus.sunnah.ui.components.settings.LayoutOptionSheet
 import com.alfaazplus.sunnah.ui.components.settings.ListItemCategoryLabel
 import com.alfaazplus.sunnah.ui.components.settings.SettingsItem
 import com.alfaazplus.sunnah.ui.components.settings.TextSizeSheet
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.app.AppUtils
+import com.alfaazplus.sunnah.ui.utils.message.MessageUtils
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences.KEY_IS_SANAD_ENABLED
 import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import com.alfaazplus.sunnah.ui.utils.shared_preference.DataStoreManager
 import com.alfaazplus.sunnah.ui.utils.shared_preference.SPAppConfigs
+import com.alfaazplus.sunnah.ui.widgets.HotdWidgetUpdater
 import kotlinx.coroutines.launch
 
 
@@ -143,6 +149,8 @@ fun SettingsScreen(
             }
 
             if (!showReaderSettingsOnly) {
+                val context = LocalContext.current
+
                 ListItemCategoryLabel(title = stringResource(R.string.other_settings))
 
                 SettingsItem(
@@ -150,6 +158,25 @@ fun SettingsScreen(
                     icon = R.drawable.ic_settings,
                 ) {
                     navigator.navigate(AppRoute.SettingsAdvanced)
+                }
+
+                ListItem(
+                    title = R.string.add_widget_to_home,
+                    subtitle = R.string.add_widget_to_home_desc,
+                    leading = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_add),
+                            contentDescription = null,
+                        )
+                    },
+                ) {
+                    if (!HotdWidgetUpdater.requestPin(context)) {
+                        MessageUtils.showToast(
+                            context,
+                            R.string.widget_pin_unsupported,
+                            Toast.LENGTH_LONG,
+                        )
+                    }
                 }
             }
 

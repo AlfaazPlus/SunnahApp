@@ -19,6 +19,7 @@ import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.navigation.AppRoute
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils.CHANNEL_ID_HOTD
 import com.alfaazplus.sunnah.ui.utils.text.stripHtml
+import com.alfaazplus.sunnah.ui.widgets.HotdWidgetUpdater
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,7 @@ class HadithOfTheDayWorker @AssistedInject constructor(
         ) ?: return@withContext Result.failure()
 
         sendNotification(hotd)
+        HotdWidgetUpdater.updateAll(applicationContext)
 
         return@withContext Result.success()
     }

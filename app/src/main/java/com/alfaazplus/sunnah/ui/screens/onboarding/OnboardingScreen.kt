@@ -69,6 +69,12 @@ import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+private val onboardingPages = listOf(
+    R.string.app_langauge to R.string.onboardDescLanguage,
+    R.string.app_theme to R.string.onboardDescTheme,
+    R.string.selectTranslation to R.string.onboardDescTranslation,
+)
+
 @Composable
 fun OnboardingScreen(
     onComplete: (pendingTranslation: String?) -> Unit,
@@ -77,11 +83,7 @@ fun OnboardingScreen(
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
 
-    val items = listOf(
-        R.string.app_langauge to R.string.onboardDescLanguage,
-        R.string.app_theme to R.string.onboardDescTheme,
-        R.string.selectTranslation to R.string.onboardDescTranslation,
-    )
+    val items = onboardingPages
     val pageCount = items.size
 
     var savedPage by rememberSaveable { mutableIntStateOf(0) }

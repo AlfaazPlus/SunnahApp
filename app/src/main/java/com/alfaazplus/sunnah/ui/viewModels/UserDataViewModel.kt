@@ -10,13 +10,13 @@ import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
-import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
 import com.alfaazplus.sunnah.db.entities.v2.IdCodes
+import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
 import com.alfaazplus.sunnah.ui.models.userdata.ReadHistoryNormalized
@@ -31,10 +31,12 @@ import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import com.alfaazplus.sunnah.ui.utils.text.textStyleForLang
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -49,32 +51,45 @@ class UserDataViewModel @Inject constructor(
     private val hadithRepo: HadithRepository,
 ) : AndroidViewModel(application) {
     private val ctx get() = application.applicationContext
-    private val bookmarkCache = mutableMapOf<Int, StateFlow<Boolean>>()
-    private val collectionCountCache = mutableMapOf<Int, StateFlow<Int>>()
+    private val deviceProfile get() = DeviceProfile.of(ctx)
+    private val bookmarkCache = lruCache<Int, StateFlow<Boolean>>(deviceProfile.caches.flowCacheEntries)
+    private val collectionCountCache = lruCache<Int, StateFlow<Int>>(deviceProfile.caches.flowCacheEntries)
+    private var collectionItemsJob: Job? = null
 
-    val allReadHistory: StateFlow<List<ReadHistoryNormalized>?> = repo.dao
-        .observeReadHistory()
-        .distinctUntilChanged()
-        .map {
-            normalizeReadHistory(it, true)
-        }
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
+    private val displayConfigFlow = combine(
+        ReaderPreferences.hadithTranslationFlow(),
+        ReaderPreferences.hadithTextOptionFlow(),
+        ReaderPreferences.isSerifFontStyleFlow(),
+    ) { translation, textOption, isSerif ->
+        val langCode = if (textOption == HadithTextOption.ONLY_ARABIC) "ar" else translation
+        langCode to isSerif
+    }.distinctUntilChanged()
 
-    val recentReadHistory: StateFlow<List<ReadHistoryNormalized>?> = repo.dao
-        .observeRecentReadHistory()
-        .distinctUntilChanged()
-        .map {
-            normalizeReadHistory(it, false)
-        }
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
+    val allReadHistory: StateFlow<List<ReadHistoryNormalized>?> = combine(
+        repo.dao
+            .observeReadHistory()
+            .distinctUntilChanged(),
+        displayConfigFlow,
+    ) { items, [langCode, isSerif] ->
+        normalizeReadHistory(items, true, langCode, isSerif)
+    }.stateIn(
+        viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    val recentReadHistory: StateFlow<List<ReadHistoryNormalized>?> = combine(
+        repo.dao
+            .observeRecentReadHistory()
+            .distinctUntilChanged(),
+        displayConfigFlow,
+    ) { items, [langCode, isSerif] ->
+        normalizeReadHistory(items, false, langCode, isSerif)
+    }.stateIn(
+        viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
 
     val recentUserCollections: StateFlow<List<UserCollectionWithCount>?> = repo.dao
         .observeRecentUserCollections()
@@ -95,33 +110,40 @@ class UserDataViewModel @Inject constructor(
         )
 
     fun pageUserCollections(query: String) = Pager(
-        config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
+        config = PagingConfig(
+            pageSize = deviceProfile.paging.listPageSize,
+            initialLoadSize = deviceProfile.paging.listPageSize,
+            prefetchDistance = deviceProfile.paging.listPrefetchDistance,
+            enablePlaceholders = false,
+        ),
         pagingSourceFactory = { repo.dao.pageUserCollections(query) },
     ).flow.cachedIn(viewModelScope)
 
-    val allUserBookmarks: StateFlow<List<UserBookmarkNormalized>?> = repo.dao
-        .observeUserBookmarks()
-        .distinctUntilChanged()
-        .map {
-            normalizeBookmarks(it, true)
-        }
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
+    val allUserBookmarks: StateFlow<List<UserBookmarkNormalized>?> = combine(
+        repo.dao
+            .observeUserBookmarks()
+            .distinctUntilChanged(),
+        displayConfigFlow,
+    ) { items, [langCode, isSerif] ->
+        normalizeBookmarks(items, true, langCode, isSerif)
+    }.stateIn(
+        viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
 
-    val recentUserBookmarks: StateFlow<List<UserBookmarkNormalized>?> = repo.dao
-        .observeRecentUserBookmarks()
-        .distinctUntilChanged()
-        .map {
-            normalizeBookmarks(it, false)
-        }
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
+    val recentUserBookmarks: StateFlow<List<UserBookmarkNormalized>?> = combine(
+        repo.dao
+            .observeRecentUserBookmarks()
+            .distinctUntilChanged(),
+        displayConfigFlow,
+    ) { items, [langCode, isSerif] ->
+        normalizeBookmarks(items, false, langCode, isSerif)
+    }.stateIn(
+        viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
 
     private val _collectionItems = MutableStateFlow<List<UserCollectionItemNormalized>>(emptyList())
     val collectionItems: StateFlow<List<UserCollectionItemNormalized>> = _collectionItems
@@ -131,9 +153,10 @@ class UserDataViewModel @Inject constructor(
             repo
                 .observeUserBookmark(hadithId)
                 .map { it != null }
+                .distinctUntilChanged()
                 .stateIn(
                     viewModelScope,
-                    started = SharingStarted.Eagerly,
+                    started = SharingStarted.WhileSubscribed(5_000),
                     initialValue = false,
                 )
         }
@@ -153,22 +176,34 @@ class UserDataViewModel @Inject constructor(
     }
 
     fun loadCollectionItems(collectionId: Long) {
-        viewModelScope.launch {
-            repo.dao
-                .observeUserCollectionItems(collectionId)
-                .distinctUntilChanged()
-                .collect { items ->
-                    _collectionItems.value = normalizeCollectionItems(items)
-                }
+        collectionItemsJob?.cancel()
+        collectionItemsJob = viewModelScope.launch {
+            combine(
+                repo.dao
+                    .observeUserCollectionItems(collectionId)
+                    .distinctUntilChanged(),
+                displayConfigFlow,
+            ) { items, [langCode, isSerif] ->
+                normalizeCollectionItems(items, langCode, isSerif)
+            }.collect { normalized ->
+                _collectionItems.value = normalized
+            }
         }
     }
 
-    private suspend fun normalizeReadHistory(items: List<ReadHistory>, withText: Boolean): List<ReadHistoryNormalized> {
+    private suspend fun normalizeReadHistory(
+        items: List<ReadHistory>,
+        withText: Boolean,
+        langCode: String,
+        serifFontStyle: Boolean,
+    ): List<ReadHistoryNormalized> {
         return normalizeItems(
             items
                 .map { it.hadithId }
                 .distinct(),
             withText,
+            langCode = langCode,
+            serifFontStyle = serifFontStyle,
         ) { index, ui ->
             ReadHistoryNormalized(
                 items[index], ui
@@ -176,12 +211,19 @@ class UserDataViewModel @Inject constructor(
         }
     }
 
-    private suspend fun normalizeBookmarks(items: List<UserBookmark>, withText: Boolean): List<UserBookmarkNormalized> {
+    private suspend fun normalizeBookmarks(
+        items: List<UserBookmark>,
+        withText: Boolean,
+        langCode: String,
+        serifFontStyle: Boolean,
+    ): List<UserBookmarkNormalized> {
         return normalizeItems(
             items
                 .map { it.hadithId }
                 .distinct(),
             withText,
+            langCode = langCode,
+            serifFontStyle = serifFontStyle,
         ) { index, ui ->
             UserBookmarkNormalized(
                 items[index], ui
@@ -189,12 +231,18 @@ class UserDataViewModel @Inject constructor(
         }
     }
 
-    private suspend fun normalizeCollectionItems(items: List<UserCollectionItem>): List<UserCollectionItemNormalized> {
+    private suspend fun normalizeCollectionItems(
+        items: List<UserCollectionItem>,
+        langCode: String,
+        serifFontStyle: Boolean,
+    ): List<UserCollectionItemNormalized> {
         return normalizeItems(
             items
                 .map { it.hadithId }
                 .distinct(),
             true,
+            langCode = langCode,
+            serifFontStyle = serifFontStyle,
         ) { index, ui ->
             UserCollectionItemNormalized(
                 items[index], ui
@@ -202,23 +250,33 @@ class UserDataViewModel @Inject constructor(
         }
     }
 
-    suspend fun getBookmarkViewerItem(hadithId: Int): UserDataUserItem? = normalizeItems(
-        hadithIds = listOf(hadithId),
-        withText = true,
-        truncateText = false,
-    ) { _, item -> item }.firstOrNull()
+    suspend fun getBookmarkViewerItem(hadithId: Int): UserDataUserItem? {
+        val textOption = ReaderPreferences.getHadithTextOption()
+        val langCode = if (textOption == HadithTextOption.ONLY_ARABIC) {
+            "ar"
+        } else {
+            ReaderPreferences.getHadithTranslation()
+        }
+        val serifFontStyle = ReaderPreferences.getIsSerifFontStyle()
+
+        return normalizeItems(
+            hadithIds = listOf(hadithId),
+            withText = true,
+            truncateText = false,
+            langCode = langCode,
+            serifFontStyle = serifFontStyle,
+        ) { _, item -> item }.firstOrNull()
+    }
 
     private suspend fun <RESULT : Any> normalizeItems(
         hadithIds: List<Int>,
         withText: Boolean,
         truncateText: Boolean = true,
+        langCode: String,
+        serifFontStyle: Boolean,
         transform: (Int, UserDataUserItem) -> RESULT,
     ): List<RESULT> = withContext(Dispatchers.IO) {
         if (hadithIds.isEmpty()) return@withContext emptyList()
-
-        val textOption = ReaderPreferences.getHadithTextOption()
-        val langCode = if (textOption == HadithTextOption.ONLY_ARABIC) "ar" else ReaderPreferences.getHadithTranslation()
-        val serifFontStyle = ReaderPreferences.getIsSerifFontStyle()
 
         val hadiths = hadithRepo.getHadithsByIds(
             hadithIds,
@@ -319,5 +377,14 @@ class UserDataViewModel @Inject constructor(
                 )
             )
         }
+    }
+
+    private companion object {
+        fun <K, V> lruCache(maxSize: Int): MutableMap<K, V> =
+            object : LinkedHashMap<K, V>(maxSize, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean {
+                    return size > maxSize
+                }
+            }
     }
 }

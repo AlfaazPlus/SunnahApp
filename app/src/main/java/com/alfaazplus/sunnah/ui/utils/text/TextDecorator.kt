@@ -180,17 +180,21 @@ data class ArabicTextStyleParams(
     val isJustify: Boolean = false,
 )
 
-private val TranslationBaselineFontSize = 16.sp
-private val ArabicBaselineFontSize = 20.sp
+private val BaselineFontSize = 16.sp
 
 private fun buildBaseTextStyle(
     langCode: String,
     role: FontRole,
     fontFamily: FontFamily?,
-    resolvedFontSize: TextUnit,
+    baseFontSize: TextUnit,
     isJustify: Boolean,
 ): TextStyle {
     val metrics = metricsForLang(langCode, role)
+    val resolvedFontSize = if (baseFontSize.isSpecified && metrics.opticalScale != 1f) {
+        (baseFontSize.value * metrics.opticalScale).sp
+    } else {
+        baseFontSize
+    }
 
     val resolvedLetterSpacing = when {
         isJustify && metrics.letterSpacingEm < 0f -> 0.sp
@@ -222,7 +226,7 @@ fun getTranslationTextStyle(
         langCode = langCode,
         role = if (params.isSerif) FontRole.BODY_SERIF else FontRole.BODY,
         fontFamily = fontFamily,
-        resolvedFontSize = TranslationBaselineFontSize * params.sizePercent / 100,
+        baseFontSize = BaselineFontSize * params.sizePercent / 100,
         isJustify = params.isJustify,
     )
 }
@@ -234,7 +238,7 @@ fun getArabicTextStyle(
         langCode = TranslationUtils.ARABIC_LANG,
         role = FontRole.BODY,
         fontFamily = LanguageFontRegistry.bodyFont(TranslationUtils.ARABIC_LANG),
-        resolvedFontSize = ArabicBaselineFontSize * params.sizePercent / 100,
+        baseFontSize = BaselineFontSize * params.sizePercent / 100,
         isJustify = params.isJustify,
     )
 }
@@ -280,8 +284,9 @@ fun textStyle(
     val sized = if (fontSize == TextUnit.Unspecified) {
         base
     } else {
-        val targetFontSize = if (langCode == TranslationUtils.ARABIC_LANG) {
-            (fontSize.value * ArabicBaselineFontSize.value / TranslationBaselineFontSize.value).sp
+        val opticalScale = metricsForLang(langCode).opticalScale
+        val targetFontSize = if (opticalScale != 1f) {
+            (fontSize.value * opticalScale).sp
         } else {
             fontSize
         }

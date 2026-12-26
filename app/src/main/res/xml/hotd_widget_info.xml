@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+        android:description="@string/hotd_widget_description"
+        android:initialKeyguardLayout="@layout/glance_default_loading_layout"
+        android:initialLayout="@layout/glance_default_loading_layout"
+        android:maxResizeWidth="520dp"
+        android:maxResizeHeight="420dp"
+        android:minWidth="180dp"
+        android:minHeight="110dp"
+        android:previewImage="@drawable/hotd_widget_preview"
+        android:resizeMode="horizontal|vertical"
+        android:targetCellWidth="4"
+        android:targetCellHeight="3"
+        android:updatePeriodMillis="1800000"
+        android:widgetCategory="home_screen" />

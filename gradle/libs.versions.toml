@@ -40,7 +40,8 @@ protobufPlugin = "0.10.1"
 protobuf = "4.37.1"
 coil = "3.7.0"
 multiplatformMarkdownRenderer = "0.46.0"
-xz = "1.12"
+xz = "1.13"
+glance = "1.2.0"
 
 [libraries]
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
@@ -107,6 +108,8 @@ multiplatform-markdown-renderer-coil3 = { module = "com.mikepenz:multiplatform-m
 
 protobuf-java = { group = "com.google.protobuf", name = "protobuf-java", version.ref = "protobuf" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
+glance = { module = "androidx.glance:glance", version.ref = "glance" }
+glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 
 [plugins]
 androidx-room3 = { id = "androidx.room3", version.ref = "room3" }

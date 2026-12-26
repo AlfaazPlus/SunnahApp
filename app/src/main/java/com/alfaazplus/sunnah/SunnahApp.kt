@@ -27,6 +27,7 @@ import com.alfaazplus.sunnah.ui.utils.extended.ExceptionHandler
 import com.alfaazplus.sunnah.ui.utils.notification.NotificationUtils
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferencesRepairer
 import com.alfaazplus.sunnah.ui.utils.shared_preference.DataStoreManager
+import com.alfaazplus.sunnah.ui.widgets.HotdWidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +91,8 @@ class SunnahApp : Application(), Configuration.Provider, SingletonImageLoader.Fa
         NotificationUtils.createNotificationChannels(this)
 
         updateTheme()
+
+        HotdWidgetUpdater.startObserver(this)
 
         // Handler for uncaught exceptions
         Thread.setDefaultUncaughtExceptionHandler(ExceptionHandler(this))

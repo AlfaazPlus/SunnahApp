@@ -108,7 +108,7 @@ object LanguageFontRegistry {
         fontId = "bundled:ar_uthmani",
         metrics = FontMetricsMeta(
             lineHeight = 1.8f,
-            opticalScale = 1.0f,
+            opticalScale = 1.2f,
             includeFontPadding = true,
             letterSpacing = 0.0f,
         ),

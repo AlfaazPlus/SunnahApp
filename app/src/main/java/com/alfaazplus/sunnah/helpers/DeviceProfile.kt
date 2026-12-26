@@ -32,6 +32,7 @@ data class CacheProfile(
     val topicImages: Int,
     val referenceModels: Int,
     val fontFamilies: Int,
+    val flowCacheEntries: Int,
 )
 
 data class DeviceProfile(
@@ -81,6 +82,7 @@ data class DeviceProfile(
             topicImages = 12,
             referenceModels = 6,
             fontFamilies = 8,
+            flowCacheEntries = 64,
         )
 
         const val DEFAULT_IO_BUFFER_BYTES = 32 * 1024
@@ -196,6 +198,7 @@ data class DeviceProfile(
                         topicImages = 24,
                         referenceModels = 12,
                         fontFamilies = 16,
+                        flowCacheEntries = 128,
                     ),
                 )
 
@@ -230,6 +233,7 @@ data class DeviceProfile(
                         topicImages = 48,
                         referenceModels = 24,
                         fontFamilies = 32,
+                        flowCacheEntries = 256,
                     ),
                 )
             }

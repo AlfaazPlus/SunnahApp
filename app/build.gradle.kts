@@ -247,6 +247,8 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.multiplatform.markdown.renderer.m3)
     implementation(libs.multiplatform.markdown.renderer.coil3)
+    implementation(libs.glance)
+    implementation(libs.glance.appwidget)
 }
 
 tasks
