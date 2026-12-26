@@ -72,7 +72,7 @@ private fun String?.nullIfBlank(): String? = this?.takeIf { it.isNotBlank() }
  * Iterates length-delimited [BundleEnvelope] messages from [stream].
  *
  * When [pipelineCapacity] > 0, decodes envelopes on [Dispatchers.Default] into a bounded
- * [Channel] so gzip inflate + protobuf parsing overlap with SQLite writes on the consumer.
+ * [Channel] so decompression + protobuf parsing overlap with SQLite writes on the consumer.
  * When [pipelineCapacity] <= 0, parses directly on the caller coroutine with zero extra overhead.
  */
 private suspend fun forEachEnvelope(

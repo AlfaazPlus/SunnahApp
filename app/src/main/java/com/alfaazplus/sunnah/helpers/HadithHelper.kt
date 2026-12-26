@@ -29,8 +29,8 @@ data class HadithGradeText(
 )
 
 object HadithHelper {
-    const val PREBUILT_HADITHS_VERSION = 2
-    const val PREBUILT_EXPLANATIONS_VERSION = 2
+    const val PREBUILT_HADITHS_VERSION = 3
+    const val PREBUILT_EXPLANATIONS_VERSION = 3
 
     private val hotdMutex = Mutex()
 

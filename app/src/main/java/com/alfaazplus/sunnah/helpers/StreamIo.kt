@@ -1,5 +1,6 @@
 package com.alfaazplus.sunnah.helpers
 
+import org.tukaani.xz.XZInputStream
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -7,23 +8,37 @@ import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
 private val HEX_DIGITS = "0123456789abcdef".toCharArray()
+private val XZ_MAGIC = byteArrayOf(0xFD.toByte(), 0x37, 0x7A, 0x58, 0x5A, 0x00)
 
 /**
  * Wraps [raw] in a [BufferedInputStream] sized to [bufferSize] and transparently
- * layers a [GZIPInputStream] (also sized to [bufferSize]) when gzip magic bytes are present.
+ * layers an [XZInputStream] or [GZIPInputStream] when the matching magic bytes are present.
  */
-fun openPossiblyGzipped(
+fun openPossiblyCompressed(
     raw: InputStream,
     bufferSize: Int = DeviceProfile.DEFAULT_IO_BUFFER_BYTES,
 ): InputStream {
     val buffered = BufferedInputStream(raw, bufferSize)
-    buffered.mark(2)
+    buffered.mark(XZ_MAGIC.size)
 
-    val b0 = buffered.read()
-    val b1 = buffered.read()
+    val header = ByteArray(XZ_MAGIC.size)
+    var readTotal = 0
+
+    while (readTotal < header.size) {
+        val count = buffered.read(header, readTotal, header.size - readTotal)
+        if (count <= 0) break
+        readTotal += count
+    }
+
     buffered.reset()
 
-    val isGzip = b0 == 0x1f && b1 == 0x8b
+    if (readTotal >= XZ_MAGIC.size && XZ_MAGIC.indices.all { header[it] == XZ_MAGIC[it] }) {
+        return XZInputStream(buffered)
+    }
+
+    val isGzip = readTotal >= 2 &&
+        (header[0].toInt() and 0xFF) == 0x1F &&
+        (header[1].toInt() and 0xFF) == 0x8B
 
     return if (isGzip) {
         GZIPInputStream(buffered, bufferSize)

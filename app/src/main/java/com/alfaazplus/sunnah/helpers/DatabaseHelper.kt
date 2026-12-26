@@ -8,13 +8,14 @@ import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
 import java.io.InputStream
 
 private fun AssetManager.openPrebuiltStream(base: String): Pair<String, InputStream>? {
-    for (name in listOf("corpus.pb.gz", "corpus.pb")) {
+    for (name in listOf("corpus.pb.xz", "corpus.pb.gz", "corpus.pb")) {
         val path = "$base/$name"
         try {
             return path to open(path)
@@ -60,7 +61,7 @@ object DatabaseHelper {
 
                     val [assetPath, rawStream] = opened
                     try {
-                        openPossiblyGzipped(rawStream, deviceProfile.gzipBufferBytes).use { stream ->
+                        openPossiblyCompressed(rawStream, deviceProfile.decompressBufferBytes).use { stream ->
                             database.importCorpusStream(
                                 stream = stream,
                                 collectionKey = collectionId,
@@ -69,6 +70,8 @@ object DatabaseHelper {
                             )
                         }
                         importedAny = true
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Logger.saveError(e, "DatabaseHelper:$assetPath")
                     }
@@ -107,7 +110,7 @@ object DatabaseHelper {
 
             val [assetPath, rawStream] = opened
             try {
-                openPossiblyGzipped(rawStream, deviceProfile.gzipBufferBytes).use { stream ->
+                openPossiblyCompressed(rawStream, deviceProfile.decompressBufferBytes).use { stream ->
                     explanationsDatabase.withWriteTransaction {
                         explanationsDatabase.importExplanationsCorpusStream(
                             stream = stream,
@@ -119,6 +122,8 @@ object DatabaseHelper {
                 explanationsDatabase.checkpointAndOptimize("explanations_db:assets")
                 AppPreferences.setAssetExplanationsImportedVersion(HadithHelper.PREBUILT_EXPLANATIONS_VERSION)
                 Logger.d("Explanations v2 corpus import finished in ${System.currentTimeMillis() - startTime} ms (tier=${deviceProfile.tier})")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Logger.saveError(e, "DatabaseHelper:$assetPath")
             }

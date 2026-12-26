@@ -30,7 +30,7 @@ import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.bytesToHex
 import com.alfaazplus.sunnah.helpers.checkpointAndOptimize
 import com.alfaazplus.sunnah.helpers.importBundleStream
-import com.alfaazplus.sunnah.helpers.openPossiblyGzipped
+import com.alfaazplus.sunnah.helpers.openPossiblyCompressed
 import com.alfaazplus.sunnah.ui.activities.MainActivity
 import com.alfaazplus.sunnah.ui.search.SearchIndexScheduler
 import com.alfaazplus.sunnah.ui.theme.FontPackManager
@@ -356,9 +356,9 @@ class TranslationDownloadWorker @AssistedInject constructor(
             )
         }
 
-        val metadata = openPossiblyGzipped(
+        val metadata = openPossiblyCompressed(
             raw = source.inputStream(),
-            bufferSize = deviceProfile.gzipBufferBytes,
+            bufferSize = deviceProfile.decompressBufferBytes,
         ).use { stream ->
             database.withWriteTransaction {
                 explanationsDatabase.withWriteTransaction {

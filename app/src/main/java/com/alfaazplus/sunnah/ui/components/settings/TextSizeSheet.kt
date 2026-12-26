@@ -194,7 +194,7 @@ fun HadithTextPreview(
     isJustify: Boolean = false,
     hideTashkeel: Boolean = false,
 ) {
-    // hadith id = nasai_urn_1122120
+    // hadith id = nasai_urn_1122120, Nasai: 2203
     val previewText = remember(translationId, isArabic, hideTashkeel) {
         when {
             isArabic -> if (hideTashkeel) ARABIC_PREVIEW_NO_TASHKEEL else ARABIC_PREVIEW_WITH_TASHKEEL

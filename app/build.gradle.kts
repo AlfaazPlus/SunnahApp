@@ -138,6 +138,10 @@ android {
         resValues = true
     }
 
+    androidResources {
+        noCompress += "xz"
+    }
+
     buildToolsVersion = "36.0.0"
 
     dependenciesInfo {
@@ -224,6 +228,7 @@ dependencies {
 
     implementation(libs.accompanist.permissions)
     implementation(libs.protobuf.java)
+    implementation(libs.xz)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.multiplatform.markdown.renderer.m3)

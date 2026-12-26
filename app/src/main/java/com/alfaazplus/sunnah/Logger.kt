@@ -62,6 +62,7 @@ object Logger {
             val filename = getDateTimeNow(FILE_NAME_DATE_FORMAT)
             val logFile = File(crashDir, "$filename.txt")
 
+            crashDir.mkdirs()
             logFile.createNewFile()
             logFile.writeFileText(trc)
 
@@ -85,6 +86,7 @@ object Logger {
             val filename = getDateTimeNow(FILE_NAME_DATE_FORMAT)
             val logFile = File(suppressedErrorDir, "$filename@${place}.txt")
 
+            suppressedErrorDir.mkdirs()
             logFile.createNewFile()
             logFile.writeFileText(trc)
 

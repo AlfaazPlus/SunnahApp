@@ -87,7 +87,7 @@ data class ResourceManifest(
 /**
  * Metadata for one downloadable resource pack.
  *
- * - Use immutable versioned absolute [url] paths (e.g. `ghraw://AlfaazPlus/SunnahAppInventory/master/translations/v2/ur.v2.pb.gz`
+ * - Use immutable versioned absolute [url] paths (e.g. `ghraw://AlfaazPlus/SunnahAppInventory/master/translations/v2/ur.v2.pb.xz`
  *   or `https://...`) so CDN caches never collide and rollbacks only require republishing the manifest.
  * - Bump [version] and the relevant [sections] entries to trigger updates on v1.1+ clients.
  * - Set [sizeBytes] and [sha256] when available for accurate progress, storage checks, and integrity verification.
