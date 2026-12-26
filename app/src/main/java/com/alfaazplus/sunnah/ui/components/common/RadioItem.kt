@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 
@@ -23,12 +24,13 @@ fun RadioItem(
     subtitleStr: String? = null,
     selected: Boolean,
     enabled: Boolean = true,
+    shape: Shape? = MaterialTheme.shapes.small,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     onClick: () -> Unit,
 ) {
     Row(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .then(if (shape != null) Modifier.clip(shape) else Modifier)
             .clickable(enabled = enabled) { onClick() }
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,

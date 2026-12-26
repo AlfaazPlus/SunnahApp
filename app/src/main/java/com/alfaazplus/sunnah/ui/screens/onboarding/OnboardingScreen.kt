@@ -3,7 +3,7 @@ package com.alfaazplus.sunnah.ui.screens.onboarding
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,19 +19,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Surface
@@ -42,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,8 +55,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.theme.alpha
@@ -64,13 +69,6 @@ import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private val onboardingIcons = listOf(
-    R.drawable.ic_language,
-    R.drawable.ic_theme,
-    R.drawable.ic_translations,
-)
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OnboardingScreen(
     onComplete: (pendingTranslation: String?) -> Unit,
@@ -94,16 +92,21 @@ fun OnboardingScreen(
     )
 
     val appLangCode = LocalAppLocale.current.platformLocale.language.normalizedLanguageCode()
-    var translationManuallyPicked by rememberSaveable { mutableStateOf(false) }
-    var selectedTranslation by rememberSaveable {
-        mutableStateOf(TranslationUtils.DEFAULT_TRANSLATION.langCode)
+    val matchedTranslation = remember(appLangCode) {
+        TranslationUtils
+            .getAvailableTranslations()
+            .firstOrNull { !it.isComingSoon && it.id.normalizedLanguageCode() == appLangCode }
     }
+    val autoTranslationId = matchedTranslation?.id ?: TranslationUtils.DEFAULT_TRANSLATION.langCode
+    val autoTranslationLabel = matchedTranslation?.label ?: TranslationUtils.DEFAULT_TRANSLATION.label
+    val autoNeedsDownload = !TranslationUtils.isBuiltInTranslation(autoTranslationId)
 
-    LaunchedEffect(appLangCode, translationManuallyPicked) {
-        if (!translationManuallyPicked) {
-            val matching = TranslationUtils.getAvailableTranslations()
-                .firstOrNull { !it.isComingSoon && it.id.normalizedLanguageCode() == appLangCode }
-            selectedTranslation = matching?.id ?: TranslationUtils.DEFAULT_TRANSLATION.langCode
+    var followAppLanguage by rememberSaveable { mutableStateOf(true) }
+    var selectedTranslation by rememberSaveable { mutableStateOf(autoTranslationId) }
+
+    LaunchedEffect(autoTranslationId, followAppLanguage) {
+        if (followAppLanguage) {
+            selectedTranslation = autoTranslationId
         }
     }
 
@@ -132,80 +135,93 @@ fun OnboardingScreen(
 
             Column(
                 modifier = Modifier
-                    .background(colorScheme.surfaceContainer)
-                    .padding(start = 20.dp, end = 20.dp, bottom = 28.dp, top = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 12.dp),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.End,
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_step_progress, page + 1, pageCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+
                     TextButton(
                         onClick = { onComplete(null) },
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            stringResource(R.string.skip),
+                            text = stringResource(R.string.skip),
                             style = MaterialTheme.typography.labelLarge,
                             color = colorScheme.onSurfaceVariant,
                         )
                     }
                 }
 
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(96.dp)
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(colorScheme.primary.copy(alpha = 0.10f)),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 18.dp)
+                        .clearAndSetSemantics {},
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(onboardingIcons[page]),
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = colorScheme.primary,
-                    )
-                }
+                    repeat(pageCount) { index ->
+                        val segmentColor by animateColorAsState(
+                            targetValue = if (index <= page) {
+                                colorScheme.primary
+                            } else {
+                                colorScheme.outlineVariant.alpha(0.45f)
+                            },
+                            animationSpec = tween(220),
+                            label = "stepSegment",
+                        )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(segmentColor),
+                        )
+                    }
+                }
 
                 AnimatedContent(
                     targetState = page,
-                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
+                    transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(160)) },
                     label = "onboardingTitle",
                 ) { p ->
                     val item = items[p]
 
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             text = stringResource(item.first),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
+                            modifier = Modifier.semantics { heading() },
                         )
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
                             text = stringResource(item.second),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
                         )
                     }
                 }
             }
-
-            HorizontalDivider(
-                color = colorScheme.outline.alpha(0.2f),
-            )
 
             Box(
                 modifier = Modifier
@@ -222,9 +238,16 @@ fun OnboardingScreen(
                         0 -> OnboardingLanguagePage()
                         1 -> OnboardingThemePage()
                         2 -> OnboardingTranslationsPage(
+                            followAppLanguage = followAppLanguage,
+                            autoTranslationLabel = autoTranslationLabel,
+                            autoNeedsDownload = autoNeedsDownload,
                             selectedId = selectedTranslation,
+                            onFollowAppLanguageSelected = {
+                                followAppLanguage = true
+                                selectedTranslation = autoTranslationId
+                            },
                             onSelected = {
-                                translationManuallyPicked = true
+                                followAppLanguage = false
                                 selectedTranslation = it
                             },
                         )
@@ -232,106 +255,97 @@ fun OnboardingScreen(
                 }
             }
 
-            Surface(
+            HorizontalDivider(
+                color = colorScheme.outlineVariant.alpha(0.35f),
+            )
+
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding(),
-                color = colorScheme.surfaceContainer,
-                shadowElevation = 12.dp,
+                    .background(colorScheme.background)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    if (pagerState.currentPage > 0) {
-                        IconButton(
+                Box(contentAlignment = Alignment.CenterStart) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = page > 0,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(140)),
+                    ) {
+                        TextButton(
                             onClick = {
                                 scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                    pagerState.animateScrollToPage(page - 1)
                                 }
                             },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = colorScheme.onSurfaceVariant,
+                            ),
+                            contentPadding = PaddingValues(start = 8.dp, end = 14.dp),
+                            modifier = Modifier.height(48.dp),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_chevron_left),
-                                contentDescription = stringResource(R.string.back),
-                                tint = colorScheme.onSurface,
-                            )
-                        }
-                    } else {
-                        Spacer(modifier = Modifier.size(48.dp))
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        repeat(pageCount) { i ->
-                            val selected = i == pagerState.currentPage
-                            val dotWidth by animateDpAsState(
-                                targetValue = if (selected) 22.dp else 7.dp,
-                                animationSpec = tween(220),
-                                label = "dotW",
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
                             )
 
-                            if (selected) {
-                                Box(
-                                    modifier = Modifier
-                                        .height(6.dp)
-                                        .width(dotWidth)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(colorScheme.primary),
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(colorScheme.outlineVariant.alpha(0.45f)),
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(2.dp))
+
+                            Text(
+                                text = stringResource(R.string.back),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Medium,
+                            )
                         }
                     }
+                }
 
-                    Button(
-                        onClick = {
-                            if (pagerState.currentPage == lastPage) {
-                                val followAppLanguage = !translationManuallyPicked ||
-                                    selectedTranslation.normalizedLanguageCode() == appLangCode
-
-                                scope.launch {
-                                    ReaderPreferences.setFollowAppLanguage(followAppLanguage)
-                                    onComplete(selectedTranslation)
-                                }
+                Button(
+                    onClick = {
+                        if (page == lastPage) {
+                            val effectiveTranslation = if (followAppLanguage) {
+                                autoTranslationId
                             } else {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                }
+                                selectedTranslation
                             }
+
+                            scope.launch {
+                                ReaderPreferences.setFollowAppLanguage(followAppLanguage)
+                                onComplete(effectiveTranslation)
+                            }
+                        } else {
+                            scope.launch {
+                                pagerState.animateScrollToPage(page + 1)
+                            }
+                        }
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colorScheme.primary,
+                        contentColor = colorScheme.onPrimary,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                    ),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .widthIn(min = 132.dp),
+                ) {
+                    Text(
+                        text = if (page == lastPage) {
+                            stringResource(R.string.getStarted)
+                        } else {
+                            stringResource(R.string.next)
                         },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colorScheme.primary,
-                            contentColor = colorScheme.onPrimary,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 2.dp,
-                            pressedElevation = 4.dp,
-                        ),
-                    ) {
-                        Text(
-                            if (pagerState.currentPage == lastPage) {
-                                stringResource(R.string.getStarted)
-                            } else {
-                                stringResource(R.string.next)
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         }

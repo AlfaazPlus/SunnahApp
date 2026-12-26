@@ -35,4 +35,28 @@ sealed class ReaderLayoutItem {
         val showDivider: Boolean = true,
         override val key: String,
     ) : ReaderLayoutItem(), HadithMethods by hwc
+
+    companion object {
+        private const val HADITH_KEY_PREFIX = "hadith-"
+
+        fun hadithKey(hadithId: Int): String = "$HADITH_KEY_PREFIX$hadithId"
+
+        fun hadithIdFromKey(key: Any?): Int? {
+            val keyStr = key as? String ?: return null
+            if (!keyStr.startsWith(HADITH_KEY_PREFIX)) return null
+
+            val start = HADITH_KEY_PREFIX.length
+            if (start >= keyStr.length) return null
+
+            var result = 0
+
+            for (i in start until keyStr.length) {
+                val digit = keyStr[i] - '0'
+                if (digit !in 0..9 || result > (Int.MAX_VALUE - digit) / 10) return null
+                result = result * 10 + digit
+            }
+
+            return result
+        }
+    }
 }

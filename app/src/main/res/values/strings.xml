@@ -285,6 +285,7 @@
     <string name="setting_up">Preparing your hadith library</string>
     <string name="downloadingTranslationProgress">Downloading translation… %1$d%%</string>
     <string name="setupDontClose">This only happens once.</string>
+    <string name="onboarding_step_progress">Step %1$d of %2$d</string>
     <string name="onboardDescLanguage">Personalize the app in your language. You can change this later in Settings.</string>
     <string name="onboardDescTheme">Choose how the app looks. You can change this later in Settings.</string>
     <string name="onboardDescTranslation">Choose your hadith translation language. It will be downloaded after setup.</string>

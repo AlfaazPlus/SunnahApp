@@ -55,7 +55,7 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data class BooksIndex(
-        val collectionId: String,
+        val collectionId: Int,
     ) : AppRoute
 
     @Serializable

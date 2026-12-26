@@ -1,6 +1,6 @@
 package com.alfaazplus.sunnah.ui.screens.onboarding
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
@@ -22,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,6 +36,7 @@ import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioButton
 import com.alfaazplus.sunnah.ui.components.settings.SettingsRadioCard
 import com.alfaazplus.sunnah.ui.screens.settings.LanguageModel
 import com.alfaazplus.sunnah.ui.screens.settings.availableAppLocales
+import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.app.LocalAppLocale
 import com.alfaazplus.sunnah.ui.utils.app.NumeralSystem
 import com.alfaazplus.sunnah.ui.utils.app.appLocaleForLanguageChange
@@ -48,7 +53,7 @@ fun OnboardingLanguagePage() {
     val availableLocales = availableAppLocales()
 
     val languages = remember(platformLocale, availableLocales) {
-        availableLocales.map { (rawLanguageTag, nativeName) ->
+        availableLocales.map { [rawLanguageTag, nativeName] ->
             val locale = if (rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT) {
                 null
             } else {
@@ -68,7 +73,7 @@ fun OnboardingLanguagePage() {
         }
     }
 
-    val (systemDefaultItem, otherLanguages) = remember(languages) {
+    val [systemDefaultItem, otherLanguages] = remember(languages) {
         val systemDefault = languages.firstOrNull {
             it.rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT
         }
@@ -98,17 +103,19 @@ fun OnboardingLanguagePage() {
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 12.dp,
+                top = 8.dp,
                 bottom = 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (systemDefaultItem != null) {
+                val isSelected = systemDefaultItem.rawLanguageTag == committed
+
                 item(key = "system_default", contentType = "auto_card") {
                     SettingsRadioCard(
                         title = systemDefaultItem.localizedName,
                         subtitle = null,
-                        selected = systemDefaultItem.rawLanguageTag == committed,
+                        selected = isSelected,
                         onClick = { save(systemDefaultItem.rawLanguageTag) },
                     )
                 }
@@ -116,22 +123,18 @@ fun OnboardingLanguagePage() {
 
             if (otherLanguages.isNotEmpty()) {
                 item(key = "languages_group", contentType = "group_card") {
-                    SettingsGroupCard(
-                        modifier = if (systemDefaultItem != null) {
-                            Modifier.padding(top = 12.dp)
-                        } else {
-                            Modifier
-                        },
-                    ) {
-                        otherLanguages.forEachIndexed { index, model ->
-                            OnboardingLanguageItem(
-                                language = model,
-                                isSelected = model.rawLanguageTag == committed,
-                                onSelect = { save(model.rawLanguageTag) },
-                            )
+                    SettingsGroupCard {
+                        Column(modifier = Modifier.selectableGroup()) {
+                            otherLanguages.forEachIndexed { index, model ->
+                                OnboardingLanguageItem(
+                                    language = model,
+                                    isSelected = model.rawLanguageTag == committed,
+                                    onSelect = { save(model.rawLanguageTag) },
+                                )
 
-                            if (index < otherLanguages.lastIndex) {
-                                SettingsGroupDivider(startPadding = 52.dp)
+                                if (index < otherLanguages.lastIndex) {
+                                    SettingsGroupDivider(startPadding = 52.dp)
+                                }
                             }
                         }
                     }
@@ -150,15 +153,22 @@ private fun OnboardingLanguageItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onSelect)
+            .heightIn(min = 52.dp)
+            .background(
+                if (isSelected) colorScheme.primary.alpha(0.08f) else Color.Transparent,
+            )
+            .selectable(
+                selected = isSelected,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsRadioButton(
             selected = isSelected,
-            onClick = onSelect,
+            onClick = null,
         )
 
         Column(

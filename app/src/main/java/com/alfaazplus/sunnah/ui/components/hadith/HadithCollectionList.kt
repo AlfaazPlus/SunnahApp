@@ -40,7 +40,7 @@ import com.alfaazplus.sunnah.ui.viewModels.CollectionListViewModel
 
 @Composable
 fun HadithCollectionList(
-    onCollectionClick: (collectionId: String) -> Unit,
+    onCollectionClick: (collectionId: Int) -> Unit,
     vm: CollectionListViewModel = hiltViewModel(),
 ) {
     val collections by vm.collections.collectAsState()
@@ -58,7 +58,7 @@ fun HadithCollectionList(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 150.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        grouped.forEach { (type, items) ->
+        grouped.forEach { [type, items] ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -105,7 +105,7 @@ fun HadithCollectionList(
                                 cwt = cwt,
                                 translationLangCode = translationLangCode,
                             ) {
-                                onCollectionClick(cwt.collection.id.toString())
+                                onCollectionClick(cwt.collection.id)
                             }
                         }
                     }

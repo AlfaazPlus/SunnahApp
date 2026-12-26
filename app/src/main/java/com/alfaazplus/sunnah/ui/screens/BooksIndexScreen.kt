@@ -67,7 +67,7 @@ private const val BOOK_SEARCH_GRID_KEY = "book_search"
 private val AppBarHeight = 72.dp
 
 @Composable
-fun BooksIndexScreen(collectionId: String) {
+fun BooksIndexScreen(collectionId: Int) {
     val navigator = LocalNavigator.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val gridState = rememberLazyGridState()
@@ -142,7 +142,7 @@ fun BooksIndexScreen(collectionId: String) {
 
 @Composable
 private fun ScreenContent(
-    collectionId: String,
+    collectionId: Int,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     gridState: LazyGridState,
@@ -203,7 +203,12 @@ private fun ScreenContent(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CollectionIcon(collectionId = collectionId, height = 70.dp)
+                        cwt?.collection?.key?.let { key ->
+                            CollectionIcon(
+                                collectionId = key,
+                                height = 70.dp,
+                            )
+                        }
 
                         Spacer(Modifier.height(12.dp))
 

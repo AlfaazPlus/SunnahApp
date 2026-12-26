@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
-import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
@@ -19,24 +19,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.ui.theme.alpha
-
-@Composable
-fun SettingsSectionHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = title,
-        style = typography.labelMedium,
-        color = colorScheme.primary,
-        modifier = modifier.padding(start = 16.dp, bottom = 4.dp),
-    )
-}
 
 @Composable
 fun SettingsGroupCard(
@@ -68,7 +57,7 @@ fun SettingsGroupDivider(
 @Composable
 fun SettingsRadioButton(
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     RadioButton(
@@ -77,7 +66,7 @@ fun SettingsRadioButton(
         modifier = modifier.size(20.dp),
         colors = RadioButtonDefaults.colors(
             selectedColor = colorScheme.primary,
-            unselectedColor = colorScheme.onSurfaceVariant.alpha(0.4f),
+            unselectedColor = colorScheme.onSurfaceVariant.alpha(0.45f),
         ),
     )
 }
@@ -91,10 +80,15 @@ fun SettingsRadioCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shapes.large)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
         shape = shapes.large,
-        color = colorScheme.surfaceContainerLow,
-        onClick = onClick,
     ) {
         Row(
             modifier = Modifier
@@ -106,7 +100,7 @@ fun SettingsRadioCard(
         ) {
             SettingsRadioButton(
                 selected = selected,
-                onClick = onClick,
+                onClick = null,
             )
 
             Column(

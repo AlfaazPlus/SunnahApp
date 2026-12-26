@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.db.entities.v2.HadithGradeCategory
 import com.alfaazplus.sunnah.db.entities.v2.toQueryArgs
+import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.repository.userdata.UserRepository
@@ -39,9 +40,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
-private const val READER_PAGE_SIZE = 40
-private const val READER_PREFETCH_DISTANCE = 8
-
 data class HadithScrollRequest(
     val requestId: Long,
     val hadithId: Int,
@@ -53,8 +51,12 @@ class ReaderViewModel @Inject constructor(
     private val repo: HadithRepository,
     private val userRepo: UserRepository,
     private val explanationsRepo: ExplanationsRepository,
+    deviceProfile: DeviceProfile,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    private val pageSize: Int = deviceProfile.paging.listPageSize
+    private val prefetchDistance: Int = deviceProfile.paging.listPrefetchDistance
 
     val layoutMode = ReaderPreferences
         .hadithLayoutFlow()
@@ -317,7 +319,7 @@ class ReaderViewModel @Inject constructor(
     fun loadMoreItemsIfNeeded(lastVisibleIndex: Int) {
         val data = _preparedData.value ?: return
         if (data.isComplete || isPageLoadComplete) return
-        if (data.items.lastIndex - lastVisibleIndex > READER_PREFETCH_DISTANCE) return
+        if (data.items.lastIndex - lastVisibleIndex > prefetchDistance) return
 
         val params = activeBuildParams ?: return
 
@@ -335,7 +337,7 @@ class ReaderViewModel @Inject constructor(
     fun loadPreviousItemsIfNeeded(firstVisibleIndex: Int) {
         val data = _preparedData.value ?: return
         if (!data.hasPreviousPage || firstPageOffset <= 0) return
-        if (firstVisibleIndex > READER_PREFETCH_DISTANCE) return
+        if (firstVisibleIndex > prefetchDistance) return
 
         val params = activeBuildParams ?: return
 
@@ -398,7 +400,7 @@ class ReaderViewModel @Inject constructor(
         params: TextBuilderParams,
     ) {
         val currentData = _preparedData.value ?: return
-        val prevOffset = (firstPageOffset - READER_PAGE_SIZE).coerceAtLeast(0)
+        val prevOffset = (firstPageOffset - pageSize).coerceAtLeast(0)
         val limit = firstPageOffset - prevOffset
         if (limit <= 0) return
 
@@ -468,7 +470,7 @@ class ReaderViewModel @Inject constructor(
     ) {
         val pageOffset = if (gradeFilter.isEmpty()) {
             val targetOffset = repo.dao.getHadithOffsetInBook(bookId, hadithId)
-            (targetOffset / READER_PAGE_SIZE) * READER_PAGE_SIZE
+            (targetOffset / pageSize) * pageSize
         } else {
             val args = gradeFilter.toQueryArgs()
             val matches = repo.dao.hadithMatchesGradeFilter(
@@ -487,7 +489,7 @@ class ReaderViewModel @Inject constructor(
                     hasGradeFilter = args.hasGradeFilter,
                     includeUngraded = args.includeUngraded,
                 )
-                (targetOffset / READER_PAGE_SIZE) * READER_PAGE_SIZE
+                (targetOffset / pageSize) * pageSize
             } else {
                 // Target hadith is excluded by active filter; start from first matching page.
                 _scrollRequest.value = null
@@ -524,7 +526,7 @@ class ReaderViewModel @Inject constructor(
             bookId = bookId,
             params = params,
             offset = offset,
-            limit = READER_PAGE_SIZE,
+            limit = pageSize,
             emittedChapterIds = emittedChapterIds,
             gradeFilter = gradeFilter,
             explanationsRepo = explanationsRepo,
@@ -587,32 +589,13 @@ class ReaderViewModel @Inject constructor(
         _scrollRequest.value = null
     }
 
-    fun updateLastKnownHadith(index: Int) {
+    fun updateLastKnownHadithId(hadithId: Int) {
         if (_scrollRequest.value != null) {
             return
         }
 
-        val items = _preparedData.value?.items ?: return
-        if (index < 0 || index > items.lastIndex) {
-            return
-        }
-
-        var hadithItem: ReaderLayoutItem.HadithUI? = null
-
-        var target = index
-        while (target <= items.lastIndex) {
-            val item = items[target]
-
-            if (item is ReaderLayoutItem.HadithUI) {
-                hadithItem = item
-                break
-            } else {
-                target++
-            }
-        }
-
-        if (hadithItem != null) {
-            _activeHadithId.value = hadithItem.hadithId
+        if (_activeHadithId.value != hadithId) {
+            _activeHadithId.value = hadithId
         }
     }
 

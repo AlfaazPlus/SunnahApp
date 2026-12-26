@@ -69,7 +69,7 @@ class HadithSetupViewModel @Inject constructor(
             val needsUserDataMigration = !userDataMigrated
 
             if (needsHadithImport || needsExplanationsImport || needsUserDataMigration) {
-                updateSetupProgress(0)
+                updateSetupProgress(0, null)
                 _isSettingUp.value = true
 
                 try {
@@ -227,10 +227,11 @@ class HadithSetupViewModel @Inject constructor(
         }
     }
 
-    private fun updateSetupProgress(progress: Int) {
+    private fun updateSetupProgress(progress: Int, collectionName: String? = null) {
         _setupOverlay.value = SetupOverlayState(
             messageRes = R.string.setting_up,
             progress = progress.coerceIn(0, 100),
+            collectionName = collectionName,
         )
     }
 }

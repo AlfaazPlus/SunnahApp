@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,32 +94,12 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
     val platformLocale = LocalAppLocale.current.platformLocale
     val messageRes = state?.messageRes ?: R.string.setting_up
     val progress = state?.progress
+    val activeCollectionName = state?.collectionName?.takeIf { it.isNotBlank() }
 
     val message = if (progress != null) {
         String.format(platformLocale, stringResource(messageRes), progress)
     } else {
         stringResource(messageRes)
-    }
-
-    val collections = remember {
-        listOf(
-            "Sahih al-Bukhari",
-            "Sahih Muslim",
-            "Sunan an-Nasa'i",
-            "Sunan Abi Dawud",
-            "Jami' at-Tirmidhi",
-            "Sunan Ibn Majah",
-            "Muwatta Malik",
-            "Riyad as-Salihin",
-            "40 Hadith Nawawi",
-        )
-    }
-    val activeCollectionIndex = if (progress != null) {
-        ((progress / 100f) * collections.size)
-            .toInt()
-            .coerceIn(0, collections.lastIndex)
-    } else {
-        0
     }
 
     Box(
@@ -171,7 +150,7 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
                 textAlign = TextAlign.Center,
             )
 
-            if (progress != null) {
+            if (progress != null && progress < 100) {
                 val animatedProgress = animateFloatAsState(
                     targetValue = (progress / 100f).coerceIn(0f, 1f),
                     animationSpec = WavyProgressIndicatorDefaults.ProgressAnimationSpec,
@@ -191,19 +170,21 @@ fun SettingUpOverlay(state: SetupOverlayState? = null) {
                 )
             }
 
-            AnimatedContent(
-                targetState = collections[activeCollectionIndex],
-                transitionSpec = {
-                    (fadeIn() + slideInVertically { it / 2 }).togetherWith(fadeOut() + slideOutVertically { -it / 2 })
-                },
-                label = "active_collection",
-            ) { collectionName ->
-                Text(
-                    text = stringResource(R.string.organizing_collection, collectionName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+            if (activeCollectionName != null) {
+                AnimatedContent(
+                    targetState = activeCollectionName,
+                    transitionSpec = {
+                        (fadeIn() + slideInVertically { it / 2 }).togetherWith(fadeOut() + slideOutVertically { -it / 2 })
+                    },
+                    label = "active_collection",
+                ) { collectionName ->
+                    Text(
+                        text = stringResource(R.string.organizing_collection, collectionName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
             Text(

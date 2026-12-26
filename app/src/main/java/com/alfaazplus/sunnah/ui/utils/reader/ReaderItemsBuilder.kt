@@ -381,7 +381,7 @@ object ReaderItemsBuilder {
             visibleNumbering = numbering,
             gradeText = gradeText,
             showDivider = showDivider,
-            key = "hadith-${hwc.hadith.id}",
+            key = ReaderLayoutItem.hadithKey(hwc.hadith.id),
         )
     }
 

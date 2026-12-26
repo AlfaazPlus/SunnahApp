@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -38,14 +37,6 @@ fun HorizontalReader(
         pageCount = { readerItems.size },
     )
 
-    ReaderPrependAnchorEffect(
-        preparedData = preparedData,
-        scrollRequest = scrollRequest,
-        onShift = { shift ->
-            pagerState.scrollToPage(pagerState.currentPage + shift)
-        },
-    )
-
     DisposableEffect(pagerState) {
         scaffoldController.bottomBar = {
             HorizontalReaderBottomBar(readerVm)
@@ -57,9 +48,20 @@ fun HorizontalReader(
     }
 
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }
+        snapshotFlow {
+            if (pagerState.isScrollInProgress) return@snapshotFlow null
+
+            val settled = pagerState.settledPage
+            pagerState.layoutInfo.visiblePagesInfo
+                .firstOrNull { it.index == settled }
+                ?.let { ReaderLayoutItem.hadithIdFromKey(it.key) }
+        }
             .distinctUntilChanged()
-            .collect { readerVm.updateLastKnownHadith(it) }
+            .collect { hadithId ->
+                if (hadithId != null) {
+                    readerVm.updateLastKnownHadithId(hadithId)
+                }
+            }
     }
 
     LaunchedEffect(pagerState) {
@@ -88,21 +90,20 @@ fun HorizontalReader(
     }
 
     HorizontalPager(
-        state = pagerState, beyondViewportPageCount = beyondViewportPageCount, modifier = Modifier
+        state = pagerState,
+        beyondViewportPageCount = beyondViewportPageCount,
+        key = { page -> readerItems[page].key },
+        modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
     ) { page ->
-        val item = readerItems[page]
-
-        key(item.key) {
-            when (item) {
-                is ReaderLayoutItem.HadithUI -> {
-                    HadithItemView(
-                        hadithUi = item,
-                        isVertical = false,
-                        topContentPadding = topContentPadding,
-                    )
-                }
+        when (val item = readerItems[page]) {
+            is ReaderLayoutItem.HadithUI -> {
+                HadithItemView(
+                    hadithUi = item,
+                    isVertical = false,
+                    topContentPadding = topContentPadding,
+                )
             }
         }
     }

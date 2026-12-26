@@ -6,11 +6,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -59,37 +54,6 @@ internal fun resolveInitialReaderIndex(
 ): Int {
     val targetHadithId = readerVm.scrollRequest.value?.hadithId ?: readerVm.activeHadithId.value
     return resolveReaderItemIndex(items, targetHadithId) ?: 0
-}
-
-@Composable
-internal fun ReaderPrependAnchorEffect(
-    preparedData: ReaderPreparedData,
-    scrollRequest: HadithScrollRequest?,
-    onShift: suspend (Int) -> Unit,
-) {
-    val readerItems = preparedData.items
-    var lastFirstOffset by remember { mutableIntStateOf(preparedData.firstOffset) }
-    var lastFirstKey by remember { mutableStateOf(readerItems.firstOrNull()?.key) }
-
-    LaunchedEffect(preparedData.firstOffset, readerItems) {
-        val currentFirstOffset = preparedData.firstOffset
-
-        if (currentFirstOffset < lastFirstOffset && scrollRequest == null) {
-            val anchorKey = lastFirstKey
-            val shift = if (anchorKey != null) {
-                readerItems.indexOfFirst { it.key == anchorKey }
-            } else {
-                -1
-            }
-
-            if (shift > 0) {
-                onShift(shift)
-            }
-        }
-
-        lastFirstOffset = currentFirstOffset
-        lastFirstKey = readerItems.firstOrNull()?.key
-    }
 }
 
 @Composable

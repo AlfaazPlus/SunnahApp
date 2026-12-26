@@ -7,7 +7,11 @@ import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.db.databases.ExplanationsDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
+import com.alfaazplus.sunnah.ui.utils.app.appPlatformLocale
+import com.alfaazplus.sunnah.ui.utils.app.normalizedLanguageCode
 import com.alfaazplus.sunnah.ui.utils.preferences.AppPreferences
+import com.alfaazplus.sunnah.ui.utils.reader.TranslationUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,18 +38,19 @@ object DatabaseHelper {
     suspend fun populateHadithDataFromAssets(
         context: Context,
         database: HadithDatabase,
-        onProgress: ((Int) -> Unit)? = null,
+        onProgress: ((progress: Int, collectionName: String?) -> Unit)? = null,
     ) {
         val deviceProfile = DeviceProfile.of(context)
         val startTime = System.currentTimeMillis()
         Logger.d("Hadith v2 streaming corpus import started (tier=${deviceProfile.tier})")
 
         var importedAny = false
+        var lastCollectionName: String? = null
         val assets = context.applicationContext.assets
         val collections = HadithHelper.INCLUDED_COLLECTIONS.toList()
         val totalCollections = collections.size.coerceAtLeast(1)
 
-        onProgress?.invoke(0)
+        onProgress?.invoke(0, null)
 
         // Collections stream sequentially in constant memory inside a single write transaction
         // so the overall import stays fast (one fsync) without risking OOM on low-RAM devices.
@@ -55,7 +60,10 @@ object DatabaseHelper {
                     val opened = assets.openCorpusAssetStream(collectionId)
                     if (opened == null) {
                         Logger.d("DatabaseHelper: no corpus asset under prebuilt-hadiths/$collectionId")
-                        onProgress?.invoke(((index + 1) * 100 / totalCollections).coerceIn(0, 100))
+                        onProgress?.invoke(
+                            ((index + 1) * 100 / totalCollections).coerceIn(0, 100),
+                            lastCollectionName,
+                        )
                         return@forEachIndexed
                     }
 
@@ -70,13 +78,18 @@ object DatabaseHelper {
                             )
                         }
                         importedAny = true
+                        lastCollectionName = resolveCollectionTitle(database, collectionId)
+                            ?: lastCollectionName
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         Logger.saveError(e, "DatabaseHelper:$assetPath")
                     }
 
-                    onProgress?.invoke(((index + 1) * 100 / totalCollections).coerceIn(0, 100))
+                    onProgress?.invoke(
+                        ((index + 1) * 100 / totalCollections).coerceIn(0, 100),
+                        lastCollectionName,
+                    )
                 }
             }
         }
@@ -89,7 +102,25 @@ object DatabaseHelper {
             Logger.d("Hadith v2 streaming corpus import skipped (no corpus assets loaded)")
         }
 
-        onProgress?.invoke(100)
+        onProgress?.invoke(100, lastCollectionName)
+    }
+
+    private suspend fun resolveCollectionTitle(
+        database: HadithDatabase,
+        collectionKey: String,
+    ): String? {
+        val collection = database.hadithDao.getCollectionByKey(collectionKey) ?: return null
+        val langCode = appPlatformLocale().language.normalizedLanguageCode()
+        val langCodes = TranslationUtils.metadataLangCodes(langCode)
+        val translations = database.hadithDao.getCollectionTranslations(
+            collectionIds = listOf(collection.id),
+            langCodes = langCodes.map(IdCodes::langCode),
+        )
+
+        return langCodes.firstNotNullOfOrNull { code ->
+            val encoded = IdCodes.langCode(code)
+            translations.firstOrNull { it.lang == encoded }?.title?.takeIf { it.isNotBlank() }
+        }
     }
 
     suspend fun populateExplanationsDataFromAssets(

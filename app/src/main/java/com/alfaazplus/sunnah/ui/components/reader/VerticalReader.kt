@@ -43,24 +43,23 @@ fun VerticalReader(
         initialFirstVisibleItemIndex = initialIndex,
     )
 
-    ReaderPrependAnchorEffect(
-        preparedData = preparedData,
-        scrollRequest = scrollRequest,
-        onShift = { shift ->
-            listState.scrollToItem(
-                listState.firstVisibleItemIndex + shift,
-                listState.firstVisibleItemScrollOffset,
-            )
-        },
-    )
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo
+                .firstNotNullOfOrNull { ReaderLayoutItem.hadithIdFromKey(it.key) }
+        }
+            .distinctUntilChanged()
+            .collect { hadithId ->
+                if (hadithId != null) {
+                    readerVm.updateLastKnownHadithId(hadithId)
+                }
+            }
+    }
 
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .distinctUntilChanged()
-            .collect { firstVisible ->
-                readerVm.updateLastKnownHadith(firstVisible)
-                readerVm.loadPreviousItemsIfNeeded(firstVisible)
-            }
+            .collect { readerVm.loadPreviousItemsIfNeeded(it) }
     }
 
     LaunchedEffect(listState) {
