@@ -29,8 +29,10 @@ android {
         resValue("string", "cleartextTrafficPermitted", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Rasterizing vectors during the build is not reproducible.
         vectorDrawables {
             useSupportLibrary = true
+            generatedDensities()
         }
 
     }
@@ -79,6 +81,10 @@ android {
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
+            isCrunchPngs = false
+
+            // Commit id in META-INF/version-control-info.textproto, for failed RB diffs.
+            vcsInfo.include = true
 
             optimization {
                 enable = true
@@ -88,7 +94,24 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
 
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "proguard-rules-reproducible.pro",
+            )
+        }
+
+        // Play Store build: same as release, plus R8 obfuscation for DEX vitals.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            // initWith copies release ProGuard files, including -dontobfuscate.
+            setProguardFiles(
+                listOf(
+                    getDefaultProguardFile("proguard-android-optimize.txt"),
+                    file("proguard-rules.pro"),
+                ),
+            )
         }
     }
 
@@ -116,6 +139,11 @@ android {
     }
 
     buildToolsVersion = "36.0.0"
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 base {
@@ -209,5 +237,7 @@ tasks
             dependsOn("generateDebugProto")
         } else if (name.contains("Release", ignoreCase = true)) {
             dependsOn("generateReleaseProto")
+        } else if (name.contains("Play", ignoreCase = true)) {
+            dependsOn("generatePlayProto")
         }
     }
