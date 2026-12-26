@@ -99,7 +99,8 @@
     <string name="theme_dark_description">Koyu tema pil tüketimini azaltır ve gözler için daha rahattır</string>
     <string name="theme_default_description">Sistem ayarlarına göre otomatik ayarla</string>
     <string name="dynamic_color">Dinamik Renk</string>
-    <string name="dynamic_color_description">Tema rengini duvar kağıdına göre değiştir</string>
+    <string name="dynamic_color_description">Temayı sistem renklerinizle eşleştirin</string>
+    <string name="theme_amoled_description">Karanlık modda tam siyah yüzeyler kullanın</string>
     <string name="github">GitHub</string>
     <string name="github_description">Sorun bildirmek veya katkıda bulunmak için uygulamanın GitHub deposunu ziyaret edin</string>
     <string name="privacy_policy">Gizlilik Politikası</string>
@@ -184,6 +185,7 @@
     <string name="added_to_bookmarks">Yer imlerine eklendi</string>
     <string name="remove_from_bookmarks">Yer İmlerinden Kaldır</string>
     <string name="add_to_collection">Koleksiyona Ekle</string>
+    <string name="added_to_collection">Koleksiyona Eklendi</string>
     <string name="remove_from_collection">Koleksiyondan Kaldır</string>
     <string name="confirm_remove_hadith_from_collection">Bu hadis koleksiyondan kaldırılsın mı?</string>
     <string name="select_collections">Koleksiyon Seç</string>

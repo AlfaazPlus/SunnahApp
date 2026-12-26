@@ -17,16 +17,68 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
+
+private val BOTTOM_SHEET_HIDE_TIMEOUT = 200.milliseconds
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModalBottomSheetHost(
+    isOpen: Boolean,
+    onDismiss: () -> Unit,
+    sheetContent: @Composable (
+        sheetState: SheetState,
+        onDismissRequest: () -> Unit,
+    ) -> Unit,
+) {
+    var keepComposed by remember { mutableStateOf(isOpen) }
+    val showSheet = isOpen || keepComposed
+
+    if (!showSheet) return
+
+    val sheetState = rememberBottomSheetState(
+        SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+
+    LaunchedEffect(isOpen) {
+        if (isOpen) {
+            keepComposed = true
+        } else {
+            try {
+                // Sheet is visually offscreen before Material3's spring finishes settling;
+                // cap the wait so the invisible Dialog window does not keep blocking touches.
+                withTimeoutOrNull(BOTTOM_SHEET_HIDE_TIMEOUT) {
+                    sheetState.hide()
+                }
+            } finally {
+                keepComposed = false
+            }
+        }
+    }
+
+    sheetContent(sheetState) {
+        keepComposed = false
+        onDismiss()
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,29 +94,27 @@ fun BottomSheetBare(
     dismissible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!isOpen) return
-
-    val sheetState = rememberBottomSheetState(
-        SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        scrimColor = colorScheme.scrim.copy(alpha = 0.5f),
-        containerColor = colorScheme.surface,
-        contentColor = colorScheme.onSurface,
-        dragHandle = if (sheetGesturesEnabled) dragHandle else null,
-        contentWindowInsets = contentWindowInsets,
-        sheetGesturesEnabled = sheetGesturesEnabled,
-        properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = dismissible,
-            shouldDismissOnClickOutside = dismissible,
-        ),
-    ) {
-        header?.invoke()
-        content()
+    ModalBottomSheetHost(
+        isOpen = isOpen,
+        onDismiss = onDismiss,
+    ) { sheetState, onDismissRequest ->
+        ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            sheetState = sheetState,
+            scrimColor = colorScheme.scrim.copy(alpha = 0.5f),
+            containerColor = colorScheme.surface,
+            contentColor = colorScheme.onSurface,
+            dragHandle = if (sheetGesturesEnabled) dragHandle else null,
+            contentWindowInsets = contentWindowInsets,
+            sheetGesturesEnabled = sheetGesturesEnabled && dismissible,
+            properties = ModalBottomSheetProperties(
+                shouldDismissOnBackPress = dismissible,
+                shouldDismissOnClickOutside = dismissible,
+            ),
+        ) {
+            header?.invoke()
+            content()
+        }
     }
 }
 

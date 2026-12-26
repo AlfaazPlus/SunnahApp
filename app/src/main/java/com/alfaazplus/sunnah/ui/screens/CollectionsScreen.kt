@@ -171,7 +171,7 @@ fun CollectionsScreen(viewModel: UserDataViewModel = hiltViewModel()) {
 @Composable
 private fun CollectionListCard(item: UserCollectionWithCount, onClick: () -> Unit) {
     val collection = item.collection
-    val color = collection.color?.let { Color(it.toColorInt()) } ?: colorScheme.primary
+    val color = collection.color?.let { Color(it.toColorInt()) } ?: Color.DarkGray
 
     Surface(
         onClick = onClick,

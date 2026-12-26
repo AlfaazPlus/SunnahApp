@@ -132,7 +132,8 @@
     <string name="theme_dark_description">Dark theme reduces power consumption and is more comfortable for the eyes</string>
     <string name="theme_default_description">Adjust according to the system settings</string>
     <string name="dynamic_color">Dynamic Color</string>
-    <string name="dynamic_color_description">Change theme color based on the wallpaper</string>
+    <string name="dynamic_color_description">Match theme with your system colors</string>
+    <string name="theme_amoled_description">Use pure black surfaces in dark mode</string>
     <string name="github">GitHub</string>
     <string name="github_description">Visit app\'s GitHub repository to report issues or contribute</string>
     <string name="privacy_policy">Privacy Policy</string>
@@ -217,6 +218,7 @@
     <string name="added_to_bookmarks">Added to Bookmarks</string>
     <string name="remove_from_bookmarks">Remove from Bookmarks</string>
     <string name="add_to_collection">Add to Collection</string>
+    <string name="added_to_collection">Added to Collection</string>
     <string name="remove_from_collection">Remove from Collection</string>
     <string name="confirm_remove_hadith_from_collection">Remove this Hadith from the collection?</string>
     <string name="select_collections">Select Collections</string>

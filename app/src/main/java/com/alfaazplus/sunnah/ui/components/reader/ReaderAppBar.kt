@@ -29,7 +29,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +48,7 @@ import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.relations.BookWithTranslation
 import com.alfaazplus.sunnah.ui.navigation.AppRoute
 import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
+import com.alfaazplus.sunnah.ui.components.dialogs.ModalBottomSheetHost
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.hadith.CollectionIcon
 import com.alfaazplus.sunnah.ui.components.reader.dialogs.BookInfoSheet
@@ -102,7 +102,6 @@ fun ReaderAppBar(
 
     var showNavigatorSheet by rememberSaveable { mutableStateOf(false) }
     var showGradeFilterSheet by rememberSaveable { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(true)
 
     val navigator = LocalNavigator.current
 
@@ -248,9 +247,12 @@ fun ReaderAppBar(
     }
 
 
-    if (showNavigatorSheet && !isWideScreen) {
+    ModalBottomSheetHost(
+        isOpen = showNavigatorSheet && !isWideScreen,
+        onDismiss = { showNavigatorSheet = false },
+    ) { sheetState, onDismissRequest ->
         ModalBottomSheet(
-            onDismissRequest = { showNavigatorSheet = false },
+            onDismissRequest = onDismissRequest,
             sheetState = sheetState,
             scrimColor = colorScheme.scrim.alpha(0.5f),
             containerColor = colorScheme.background,

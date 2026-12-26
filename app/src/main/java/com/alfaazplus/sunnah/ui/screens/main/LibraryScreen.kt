@@ -347,7 +347,7 @@ private fun UserBookmarkCard(
 @Composable
 private fun CollectionPreviewItem(collection: UserCollectionWithCount, onClick: () -> Unit) {
     val userCollection = collection.collection
-    val collectionColor = userCollection.color?.let { Color(it.toColorInt()) } ?: colorScheme.primary
+    val collectionColor = userCollection.color?.let { Color(it.toColorInt()) } ?: Color.DarkGray
 
     Row(
         modifier = Modifier

@@ -102,7 +102,8 @@
         کرتی ہے</string>
     <string name="theme_default_description">سسٹم سیٹنگ کے مطابق خودکار تبدیلی</string>
     <string name="dynamic_color">ڈائنامک کلر</string>
-    <string name="dynamic_color_description">وال پیپر کے مطابق تھیم رنگ تبدیل کریں</string>
+    <string name="dynamic_color_description">تھیم کو اپنے سسٹم کے رنگوں سے ہم آہنگ کریں</string>
+    <string name="theme_amoled_description">ڈارک موڈ میں مکمل سیاہ سطحیں استعمال کریں</string>
     <string name="github">گٹ ہب</string>
     <string name="github_description">مسائل رپورٹ کرنے یا تعاون کے لیے ایپ کی GitHub ریپوزٹری دیکھیں</string>
     <string name="privacy_policy">پرائیویسی پالیسی</string>
@@ -208,6 +209,7 @@
     <string name="remove_from_bookmarks">بک مارکس سے ہٹائیں</string>
 
     <string name="add_to_collection">کلیکشن میں شامل کریں</string>
+    <string name="added_to_collection">کلیکشن میں شامل کر دیا گیا</string>
     <string name="remove_from_collection">کلیکشن سے ہٹائیں</string>
     <string name="confirm_remove_hadith_from_collection">کیا آپ اس حدیث کو کلیکشن سے ہٹانا چاہتے ہیں؟</string>
 

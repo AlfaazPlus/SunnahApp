@@ -101,7 +101,8 @@
     <string name="theme_dark_description">গাঢ় থিম চোখের জন্য আরামদায়ক এবং ব্যাটারি কম খরচ করে</string>
     <string name="theme_default_description">ফোনের সেটিং অনুযায়ী নিজে থেকে বদলাবে</string>
     <string name="dynamic_color">ডায়নামিক রং</string>
-    <string name="dynamic_color_description">ওয়ালপেপার অনুযায়ী থিমের রং বদলাবে</string>
+    <string name="dynamic_color_description">থিমকে সিস্টেমের রঙের সাথে মিলিয়ে নিন</string>
+    <string name="theme_amoled_description">ডার্ক মোডে সম্পূর্ণ কালো ব্যাকগ্রাউন্ড ব্যবহার করুন</string>
     <string name="github">GitHub</string>
     <string name="github_description">সমস্যা জানাতে বা অবদান রাখতে অ্যাপের GitHub রিপোজিটরি দেখুন</string>
     <string name="privacy_policy">গোপনীয়তা নীতি</string>
@@ -203,6 +204,7 @@
     <string name="remove_from_bookmarks">বুকমার্ক থেকে সরান</string>
 
     <string name="add_to_collection">সংগ্রহে যোগ করুন</string>
+    <string name="added_to_collection">সংগ্রহে যোগ করা হয়েছে</string>
     <string name="remove_from_collection">সংগ্রহ থেকে সরান</string>
     <string name="confirm_remove_hadith_from_collection">আপনি কি এই হাদিসটি সংগ্রহ থেকে সরাতে চান?</string>
 

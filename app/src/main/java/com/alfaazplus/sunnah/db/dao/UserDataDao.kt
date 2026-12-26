@@ -85,6 +85,9 @@ interface UserDataDao {
     )
     fun getUserCollectionsForHadith(hadithId: Int): Flow<List<UserCollection>>
 
+    @Query("SELECT COUNT(*) FROM user_collection_items WHERE hadith_id = :hadithId")
+    fun observeUserCollectionCountForHadith(hadithId: Int): Flow<Int>
+
     @Query(
         """
         SELECT * FROM user_collection_items

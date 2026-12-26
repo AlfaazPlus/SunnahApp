@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,14 +45,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.helpers.DeviceProfile
-import com.alfaazplus.sunnah.ui.navigation.AppRoute
-import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.Loader
+import com.alfaazplus.sunnah.ui.components.dialogs.ModalBottomSheetHost
+import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.components.reader.HadithItemView
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.LocalReader
 import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
 import com.alfaazplus.sunnah.ui.models.ReaderLayoutItem
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.bottomBorder
 import com.alfaazplus.sunnah.ui.utils.reader.ReaderChangeManager
@@ -77,26 +78,35 @@ fun QuickReference(
     data: QuickReferenceData?,
     onClose: () -> Unit,
 ) {
-    if (data == null || data.hadithIds.isEmpty()) return
+    val isOpen = data != null && data.hadithIds.isNotEmpty()
+    var activeData by remember { mutableStateOf(data) }
+    if (isOpen) {
+        activeData = data
+    }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheetHost(
+        isOpen = isOpen,
+        onDismiss = onClose,
+    ) { sheetState, onDismissRequest ->
+        val currentData = activeData ?: return@ModalBottomSheetHost
 
-    ReaderProvider {
-        val reader = LocalReader.current
+        ReaderProvider {
+            val reader = LocalReader.current
 
-        ModalBottomSheet(
-            onDismissRequest = onClose,
-            sheetState = sheetState,
-            scrimColor = colorScheme.scrim.alpha(0.5f),
-            containerColor = reader.containerColor,
-            contentColor = reader.contentColor,
-            dragHandle = null,
-            contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
-        ) {
-            QuickReferenceContent(
-                data = data,
-                onClose = onClose,
-            )
+            ModalBottomSheet(
+                onDismissRequest = onDismissRequest,
+                sheetState = sheetState,
+                scrimColor = colorScheme.scrim.alpha(0.5f),
+                containerColor = reader.containerColor,
+                contentColor = reader.contentColor,
+                dragHandle = null,
+                contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
+            ) {
+                QuickReferenceContent(
+                    data = currentData,
+                    onClose = onClose,
+                )
+            }
         }
     }
 }
@@ -210,7 +220,10 @@ private fun QuickReferenceContent(
     val resolvedTitle = when {
         !data.title.isNullOrEmpty() -> AnnotatedString(data.title)
         uniqueIds.size == 1 && items.isNotEmpty() -> items.first().visibleNumbering
-        uniqueIds.size > 1 -> AnnotatedString(pluralStringResource(R.plurals.hadith_count, uniqueIds.size, uniqueIds.size))
+        uniqueIds.size > 1 -> AnnotatedString(
+            pluralStringResource(R.plurals.hadith_count, uniqueIds.size, uniqueIds.size)
+        )
+
         else -> AnnotatedString("")
     }
 
@@ -315,12 +328,16 @@ private fun QuickReferenceHeader(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onClose) {
-            Icon(
-                painter = painterResource(R.drawable.ic_x),
-                contentDescription = stringResource(R.string.close),
-                tint = colorScheme.onSurface,
-            )
+        SimpleTooltip(
+            text = stringResource(R.string.close),
+        ) {
+            IconButton(onClick = onClose) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_x),
+                    contentDescription = stringResource(R.string.close),
+                    tint = colorScheme.onSurface,
+                )
+            }
         }
 
         Text(
@@ -332,12 +349,16 @@ private fun QuickReferenceHeader(
         )
 
         if (showOpen) {
-            IconButton(onClick = onOpen) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_open_external),
-                    contentDescription = stringResource(R.string.open_in_reader),
-                    tint = iconTint,
-                )
+            SimpleTooltip(
+                text = stringResource(R.string.open_in_reader),
+            ) {
+                IconButton(onClick = onOpen) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_open_external),
+                        contentDescription = stringResource(R.string.open_in_reader),
+                        tint = iconTint,
+                    )
+                }
             }
         } else {
             Spacer(modifier = Modifier.width(48.dp))

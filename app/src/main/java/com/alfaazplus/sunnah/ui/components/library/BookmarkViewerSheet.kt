@@ -22,7 +22,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -54,6 +53,7 @@ import com.alfaazplus.sunnah.ui.components.common.TextButton
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogAction
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogActionStyle
+import com.alfaazplus.sunnah.ui.components.dialogs.ModalBottomSheetHost
 import com.alfaazplus.sunnah.ui.components.reader.HadithActionBarMode
 import com.alfaazplus.sunnah.ui.components.reader.HadithItemView
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
@@ -92,27 +92,29 @@ fun BookmarkViewerSheet(
     data: BookmarkViewerData?,
     onClose: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-    )
-
-    if (data == null) {
-        return
+    var activeData by remember { mutableStateOf(data) }
+    if (data != null) {
+        activeData = data
     }
 
-    ModalBottomSheet(
-        onDismissRequest = {
-            onClose()
-        },
-        sheetState = sheetState,
-        containerColor = colorScheme.surface,
-        contentColor = colorScheme.onSurface,
-        dragHandle = {},
-    ) {
-        Content(
-            data = data,
-            onClose = onClose,
-        )
+    ModalBottomSheetHost(
+        isOpen = data != null,
+        onDismiss = onClose,
+    ) { sheetState, onDismissRequest ->
+        val currentData = activeData ?: return@ModalBottomSheetHost
+
+        ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            sheetState = sheetState,
+            containerColor = colorScheme.surface,
+            contentColor = colorScheme.onSurface,
+            dragHandle = {},
+        ) {
+            Content(
+                data = currentData,
+                onClose = onClose,
+            )
+        }
     }
 }
 

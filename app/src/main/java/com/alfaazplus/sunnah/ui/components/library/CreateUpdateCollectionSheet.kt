@@ -19,12 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,22 +48,25 @@ import kotlinx.coroutines.launch
 import java.util.Date
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateUpdateCollectionSheet(
     isOpen: Boolean,
     onClose: () -> Unit,
     collectionToUpdate: UserCollection? = null,
 ) {
+    var hasUnsavedChanges by remember(isOpen, collectionToUpdate) { mutableStateOf(false) }
+
     BottomSheet(
         isOpen = isOpen,
         onDismiss = onClose,
+        dismissible = !hasUnsavedChanges,
         title = stringResource(
             if (collectionToUpdate != null) R.string.update_collection else R.string.create_collection
         ),
     ) {
         Content(
             collectionToUpdate = collectionToUpdate,
+            onHasChangesChanged = { hasUnsavedChanges = it },
             onClose = onClose,
         )
     }
@@ -72,6 +75,7 @@ fun CreateUpdateCollectionSheet(
 @Composable
 private fun ColumnScope.Content(
     collectionToUpdate: UserCollection?,
+    onHasChangesChanged: (Boolean) -> Unit,
     onClose: () -> Unit,
     viewModel: UserDataViewModel = hiltViewModel(),
 ) {
@@ -79,6 +83,16 @@ private fun ColumnScope.Content(
     var description by remember(collectionToUpdate) { mutableStateOf(collectionToUpdate?.description ?: "") }
     var color by remember(collectionToUpdate) { mutableStateOf(collectionToUpdate?.color) }
     var iconKey by remember(collectionToUpdate) { mutableStateOf(collectionToUpdate?.iconKey ?: "folder") }
+
+    val hasChanges = if (collectionToUpdate == null) {
+        value.isNotBlank() || description.isNotBlank() || color != null || iconKey != "folder"
+    } else {
+        value != collectionToUpdate.name || description != (collectionToUpdate.description ?: "") || color != collectionToUpdate.color || iconKey != collectionToUpdate.iconKey
+    }
+
+    LaunchedEffect(hasChanges) {
+        onHasChangesChanged(hasChanges)
+    }
 
     val scope = rememberCoroutineScope()
 
@@ -189,7 +203,9 @@ private fun IconSelector(
     onIconSelected: (String) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
@@ -275,7 +291,10 @@ private fun ColorSelector(
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .padding(4.dp)
-                        .border(1.dp, if (selectedColor == null) colorScheme.primary else Color.Transparent, MaterialTheme.shapes.medium)
+                        .border(
+                            1.dp, if (selectedColor == null) colorScheme.primary else Color.Transparent,
+                            MaterialTheme.shapes.medium
+                        )
                         .clip(MaterialTheme.shapes.medium)
                         .clickable {
                             onReset()

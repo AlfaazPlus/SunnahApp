@@ -101,7 +101,8 @@
     <string name="theme_dark_description">Le thème sombre repose les yeux et économise la batterie</string>
     <string name="theme_default_description">S\'adapte automatiquement aux réglages du téléphone</string>
     <string name="dynamic_color">Couleur dynamique</string>
-    <string name="dynamic_color_description">Adapte les couleurs du thème au fond d\'écran</string>
+    <string name="dynamic_color_description">Assortir le thème aux couleurs du système</string>
+    <string name="theme_amoled_description">Utiliser des surfaces noir pur en mode sombre</string>
     <string name="github">GitHub</string>
     <string name="github_description">Consultez le dépôt GitHub pour signaler un problème ou contribuer</string>
     <string name="privacy_policy">Politique de confidentialité</string>
@@ -203,6 +204,7 @@
     <string name="remove_from_bookmarks">Retirer des favoris</string>
 
     <string name="add_to_collection">Ajouter à la collection</string>
+    <string name="added_to_collection">Ajouté à la collection</string>
     <string name="remove_from_collection">Retirer de la collection</string>
     <string name="confirm_remove_hadith_from_collection">Retirer ce hadith de la collection ?</string>
 

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +24,6 @@ import com.alfaazplus.sunnah.ui.components.settings.SettingsItem
 import com.alfaazplus.sunnah.ui.components.settings.SettingsThemeItem
 import com.alfaazplus.sunnah.ui.components.settings.ThemeSelectorSheet
 import com.alfaazplus.sunnah.ui.models.theme.ThemeItem
-import com.alfaazplus.sunnah.ui.theme.colors.ThemeAmoledColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeBlueColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeDefaultColors
 import com.alfaazplus.sunnah.ui.theme.colors.ThemeMonoColors
@@ -36,12 +34,10 @@ import com.alfaazplus.sunnah.ui.theme.colors.ThemeYellowColors
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsThemeScreen() {
     val themeItems = listOf(
         ThemeItem(ThemeUtils.THEME_COLOR_DEFAULT, R.string.theme_default, ThemeDefaultColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_AMOLED, R.string.theme_amoled, ThemeAmoledColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_BLUE, R.string.theme_blue, ThemeBlueColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_RED, R.string.theme_red, ThemeRedColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_PURPLE, R.string.theme_purple, ThemePurpleColors()),
@@ -55,6 +51,7 @@ fun SettingsThemeScreen() {
     val themeMode = ThemeUtils.observeThemeMode()
     val themeColor = ThemeUtils.observeThemeColor()
     val isDynamicColor = ThemeUtils.observeIsDynamicColor()
+    val isAmoled = ThemeUtils.observeIsAmoled()
     var showThemeBottomSheet by remember { mutableStateOf(false) }
 
     val span = 4
@@ -67,8 +64,7 @@ fun SettingsThemeScreen() {
             columns = GridCells.Fixed(span),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .padding(paddingValues),
+            modifier = Modifier.padding(paddingValues),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 150.dp),
         ) {
             fullWidthColumn(span) {
@@ -77,6 +73,7 @@ fun SettingsThemeScreen() {
                     subtitle = ThemeUtils.resolveThemeModeLabel(themeMode),
                 ) { showThemeBottomSheet = true }
             }
+
             if (ThemeUtils.isDynamicColorSupported()) {
                 fullWidthColumn(span) {
                     SwitchItem(
@@ -90,6 +87,20 @@ fun SettingsThemeScreen() {
                     }
                 }
             }
+
+            fullWidthColumn(span) {
+                SwitchItem(
+                    title = R.string.theme_amoled,
+                    subtitle = R.string.theme_amoled_description,
+                    checked = isAmoled,
+                    enabled = isDarkTheme,
+                ) {
+                    coroutineScope.launch {
+                        ThemeUtils.setAmoled(it)
+                    }
+                }
+            }
+
             if (!ThemeUtils.isDynamicColorSupported() || !isDynamicColor) {
                 fullWidthColumn(span) { ListItemCategoryLabel(title = stringResource(R.string.theme_colors)) }
                 items(themeItems.size) { index ->

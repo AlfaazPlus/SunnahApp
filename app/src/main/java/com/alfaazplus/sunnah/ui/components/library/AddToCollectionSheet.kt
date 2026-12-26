@@ -14,16 +14,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,14 +42,15 @@ import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionWithCount
 import com.alfaazplus.sunnah.ui.components.common.Loader
 import com.alfaazplus.sunnah.ui.components.common.SearchTextField
+import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
 import com.alfaazplus.sunnah.ui.screens.main.CollectionsEmptyState
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToCollectionSheet(
     hadithId: Int?,
@@ -67,56 +64,23 @@ fun AddToCollectionSheet(
         },
     )
 
-    val sheetState = rememberModalBottomSheetState(true) { sheetValue ->
-        when (sheetValue) {
-            SheetValue.Hidden -> false
-            SheetValue.Expanded,
-            SheetValue.PartiallyExpanded,
-                -> true
-        }
-    }
-
-    if (hadithId == null) {
-        return
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = {
-            onClose()
-        },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = false,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 24.dp,
-                    end = 16.dp,
-                    top = 8.dp,
-                    bottom = 8.dp
-                ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.add_to_collection),
-                style = MaterialTheme.typography.titleMedium,
-            )
+    BottomSheet(
+        isOpen = hadithId != null,
+        onDismiss = onClose,
+        title = stringResource(R.string.add_to_collection),
+        actions = {
             TextButton(onClick = { showCreateCollectionSheet = true }) {
                 Text(stringResource(R.string.create))
             }
+        },
+    ) {
+        if (hadithId != null) {
+            Content(
+                hadithId = hadithId,
+                onClose = onClose,
+                onCreateCollection = { showCreateCollectionSheet = true },
+            )
         }
-
-        Content(
-            hadithId = hadithId,
-            onClose = onClose,
-            onCreateCollection = { showCreateCollectionSheet = true },
-        )
     }
 }
 
@@ -129,10 +93,11 @@ private fun Content(
     viewModel: UserDataViewModel = hiltViewModel(),
 ) {
 
-    var initialCollectionIds by remember { mutableStateOf(setOf<Long>()) }
-    var selectedCollectionIds by remember { mutableStateOf(setOf<Long>()) }
-    var searchQuery by remember { mutableStateOf("") }
-    var debouncedSearchQuery by remember { mutableStateOf("") }
+    var initialCollectionIds by remember(hadithId) { mutableStateOf<Set<Long>?>(null) }
+    var selectedCollectionIds by remember(hadithId) { mutableStateOf(setOf<Long>()) }
+    var searchQuery by remember(hadithId) { mutableStateOf("") }
+    var debouncedSearchQuery by remember(hadithId) { mutableStateOf("") }
+    var isSaving by remember(hadithId) { mutableStateOf(false) }
 
     LaunchedEffect(searchQuery) {
         delay(250.milliseconds)
@@ -140,8 +105,7 @@ private fun Content(
     }
 
     val collectionsFlow = remember(
-        viewModel,
-        debouncedSearchQuery
+        viewModel, debouncedSearchQuery
     ) {
         viewModel.searchUserCollections(debouncedSearchQuery)
     }
@@ -151,19 +115,19 @@ private fun Content(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(hadithId) {
-        viewModel.repo
+        val currentSelectionIds = viewModel.repo
             .loadCollectionsForHadith(hadithId)
-            .collect { items ->
-                val currentSelectionIds = items
-                    .map { it.id }
-                    .toSet()
+            .first()
+            .map { it.id }
+            .toSet()
 
-                initialCollectionIds = currentSelectionIds
-                selectedCollectionIds = currentSelectionIds
-            }
+        initialCollectionIds = currentSelectionIds
+        selectedCollectionIds = currentSelectionIds
     }
 
-    val isDeleting = initialCollectionIds.isNotEmpty() && selectedCollectionIds.isEmpty()
+    val loadedInitialIds = initialCollectionIds
+    val hasChanges = loadedInitialIds != null && selectedCollectionIds != loadedInitialIds
+    val isDeleting = loadedInitialIds != null && loadedInitialIds.isNotEmpty() && selectedCollectionIds.isEmpty()
 
     Column(
         modifier = Modifier
@@ -174,22 +138,26 @@ private fun Content(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             modifier = Modifier.padding(
-                horizontal = 16.dp,
-                vertical = 8.dp
+                horizontal = 16.dp, vertical = 8.dp
             ),
             singleLine = true,
         )
 
-        if (userCollections == null) {
+        if (userCollections == null || loadedInitialIds == null) {
             Box(
-                modifier = Modifier.padding(36.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(36.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Loader()
             }
         } else if (userCollections.isEmpty()) {
             if (searchQuery.isEmpty()) {
-                CollectionsEmptyState(onCreateCollection = onCreateCollection)
+                CollectionsEmptyState(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    onCreateCollection = onCreateCollection,
+                )
             } else {
                 Box(
                     modifier = Modifier
@@ -198,8 +166,7 @@ private fun Content(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        stringResource(R.string.no_results_found),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        stringResource(R.string.no_results_found), color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -210,8 +177,7 @@ private fun Content(
                     .heightIn(max = 360.dp),
             ) {
                 items(
-                    userCollections.size,
-                    key = { userCollections[it].collection.id }) { index ->
+                    userCollections.size, key = { userCollections[it].collection.id }) { index ->
                     val collection = userCollections[index]
                     CollectionPickerRow(
                         collection = collection,
@@ -233,41 +199,45 @@ private fun Content(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = 16.dp,
-                vertical = 8.dp
+                horizontal = 16.dp, vertical = 8.dp
             ),
         onClick = {
+            if (isSaving || loadedInitialIds == null) return@Button
+
+            isSaving = true
             scope.launch {
-                val removedCollectionIds = initialCollectionIds - selectedCollectionIds
-                val addedOrUpdatedCollectionIds = selectedCollectionIds
+                try {
+                    val removedCollectionIds = loadedInitialIds - selectedCollectionIds
+                    val addedCollectionIds = selectedCollectionIds - loadedInitialIds
 
-                viewModel.repo.removeItemFromUserCollections(
-                    userCollectionIds = removedCollectionIds.toList(),
-                    hadithId = hadithId,
-                )
+                    viewModel.repo.removeItemFromUserCollections(
+                        userCollectionIds = removedCollectionIds.toList(),
+                        hadithId = hadithId,
+                    )
 
-                addedOrUpdatedCollectionIds.forEach {
-                    viewModel.repo.addUserCollectionItem(
-                        UserCollectionItem(
-                            userCollectionId = it,
-                            hadithId = hadithId,
-                            remark = ""
+                    addedCollectionIds.forEach {
+                        viewModel.repo.addUserCollectionItem(
+                            UserCollectionItem(
+                                userCollectionId = it, hadithId = hadithId, remark = ""
+                            )
                         )
-                    )
-                }
+                    }
 
-                val updateIds = (removedCollectionIds + addedOrUpdatedCollectionIds).distinct()
-                if (updateIds.isNotEmpty()) {
-                    viewModel.repo.dao.updateUserCollectionsTimestamp(
-                        ids = updateIds,
-                        updatedAt = Date(),
-                    )
-                }
+                    val updateIds = (removedCollectionIds + addedCollectionIds).distinct()
+                    if (updateIds.isNotEmpty()) {
+                        viewModel.repo.dao.updateUserCollectionsTimestamp(
+                            ids = updateIds,
+                            updatedAt = Date(),
+                        )
+                    }
 
-                onClose()
+                    onClose()
+                } finally {
+                    isSaving = false
+                }
             }
         },
-        enabled = isDeleting || selectedCollectionIds.isNotEmpty(),
+        enabled = hasChanges && !isSaving,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isDeleting) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             contentColor = if (isDeleting) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
@@ -275,7 +245,7 @@ private fun Content(
     ) {
         Text(
             if (isDeleting) stringResource(R.string.remove)
-            else if (initialCollectionIds.isEmpty()) stringResource(R.string.add_to_collection)
+            else if (loadedInitialIds.isNullOrEmpty()) stringResource(R.string.add_to_collection)
             else stringResource(R.string.update),
         )
     }
@@ -288,23 +258,24 @@ private fun CollectionPickerRow(
     onToggle: () -> Unit,
 ) {
     val userCollection = collection.collection
-    val collectionColor = userCollection.color?.let { androidx.compose.ui.graphics.Color(it.toColorInt()) }
-        ?: MaterialTheme.colorScheme.primary
+    val collectionColor = userCollection.color?.let {
+        Color(
+            it.toColorInt()
+        )
+    } ?: Color.DarkGray
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
             .padding(
-                horizontal = 16.dp,
-                vertical = 8.dp
+                horizontal = 16.dp, vertical = 8.dp
             ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
-            checked = checked,
-            onCheckedChange = { onToggle() })
+            checked = checked, onCheckedChange = { onToggle() })
 
         Surface(
             modifier = Modifier.size(40.dp),
@@ -313,29 +284,21 @@ private fun CollectionPickerRow(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    painterResource(collectionIcon(userCollection.iconKey)),
-                    null,
-                    tint = androidx.compose.ui.graphics.Color.White,
-                    modifier = Modifier.size(22.dp)
+                    painterResource(collectionIcon(userCollection.iconKey)), null,
+                    tint = Color.White, modifier = Modifier.size(22.dp)
                 )
             }
         }
 
         Column(Modifier.weight(1f)) {
             Text(
-                userCollection.name,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
+                userCollection.name, style = MaterialTheme.typography.titleSmall, maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 pluralStringResource(
-                    R.plurals.item_count,
-                    collection.itemsCount,
-                    collection.itemsCount
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    R.plurals.item_count, collection.itemsCount, collection.itemsCount
+                ), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

@@ -1,14 +1,16 @@
 package com.alfaazplus.sunnah.ui.components.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -22,12 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.db.relations.CollectionWithTranslation
 import com.alfaazplus.sunnah.ui.components.common.CheckboxItem
 import com.alfaazplus.sunnah.ui.components.common.RadioItem
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheet
@@ -46,15 +48,18 @@ fun SearchFilterSheet(
     searchVm: SearchViewModel,
     vm: CollectionListViewModel = hiltViewModel(),
 ) {
+    val availableCollections by vm.collections.collectAsState()
+    var draft by remember(currentFilters, isOpen) { mutableStateOf(currentFilters) }
+    val density = LocalDensity.current
+    val containerHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val maxListHeight = (containerHeight * 0.7f).coerceAtLeast(240.dp)
+
     BottomSheet(
         title = stringResource(R.string.search_filter),
         icon = R.drawable.ic_filter,
         isOpen = isOpen,
         onDismiss = onClose,
     ) {
-        val availableCollections by vm.collections.collectAsState()
-        var draft by remember(currentFilters, isOpen) { mutableStateOf(currentFilters) }
-
         fun applyFilters() {
             // cleanup
             val finalSelection: Set<String>? = draft.selectedCollections?.let {
@@ -74,43 +79,85 @@ fun SearchFilterSheet(
             onClose()
         }
 
-        Column {
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
+        val translationLangCode = ReaderPreferences.observeHadithTranslation()
+        val effectiveSelected: Set<String> = remember(draft.selectedCollections, availableCollections) {
+            draft.selectedCollections ?: availableCollections
+                .map { it.collection.id.toString() }
+                .toSet()
+        }
+        val allSelected = effectiveSelected.size == availableCollections.size
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = maxListHeight),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+        ) {
+            item(key = "matching_strategy") {
                 MatchingStrategySection(
                     draft = draft,
                     onChange = { draft = it },
                 )
+            }
 
-                CollectionsSection(
-                    draft = draft,
-                    onChange = { draft = it },
-                    available = availableCollections,
+            item(key = "collections_header") {
+                CollectionsHeader(
+                    allSelected = allSelected,
+                    hasCollections = availableCollections.isNotEmpty(),
+                    onToggleAll = {
+                        draft = draft.copy(
+                            selectedCollections = if (allSelected) {
+                            emptySet()
+                        } else {
+                            availableCollections
+                                .map { it.collection.id.toString() }
+                                .toSet()
+                        })
+                    },
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = { draft = SearchFilters() }) {
-                    Text(stringResource(R.string.reset))
-                }
+            items(
+                items = availableCollections,
+                key = { it.collection.id },
+            ) { option ->
+                val collectionId = option.collection.id.toString()
+                val checked = effectiveSelected.contains(collectionId)
 
-                Button(
-                    enabled = draft.isValid && draft != currentFilters,
-                    onClick = { applyFilters() },
-                ) {
-                    Text(stringResource(R.string.apply_filter))
-                }
+                CheckboxItem(
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    title = "${option.getTitle(translationLangCode) ?: ""} (${option.getTitle("ar") ?: ""})",
+                    checked = checked,
+                    onCheckedChange = {
+                        val next = effectiveSelected
+                            .toMutableSet()
+                            .apply {
+                                if (checked) remove(collectionId) else add(collectionId)
+                            }
+
+                        draft = draft.copy(selectedCollections = next)
+                    },
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorScheme.surfaceContainer)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = { draft = SearchFilters() }) {
+                Text(stringResource(R.string.reset))
+            }
+
+            Button(
+                enabled = draft.isValid && draft != currentFilters,
+                onClick = { applyFilters() },
+            ) {
+                Text(stringResource(R.string.apply_filter))
             }
         }
     }
@@ -151,76 +198,31 @@ private fun MatchingStrategySection(
 }
 
 @Composable
-private fun CollectionsSection(
-    draft: SearchFilters,
-    onChange: (SearchFilters) -> Unit,
-    available: List<CollectionWithTranslation>,
+private fun CollectionsHeader(
+    allSelected: Boolean,
+    hasCollections: Boolean,
+    onToggleAll: () -> Unit,
 ) {
-    val translationLangCode = ReaderPreferences.observeHadithTranslation()
-
-    val effectiveSelected: Set<String> = remember(draft.selectedCollections, available) {
-        draft.selectedCollections ?: available
-            .map { it.collection.id.toString() }
-            .toSet()
-    }
-
-    val allSelected = effectiveSelected.size == available.size
-
-    Logger.d(draft.selectedCollections?.size)
-
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.weight(1f)
         ) {
-            Box(
-                modifier = Modifier.weight(1f)
-            ) {
-                SectionTitle(stringResource(R.string.search_in))
-            }
-
-            if (available.isNotEmpty()) {
-                TextButton(
-                    onClick = {
-                        onChange(
-                            draft.copy(
-                            selectedCollections = if (allSelected) emptySet()
-                        else available
-                            .map { it.collection.id.toString() }
-                            .toSet()))
-                    },
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (allSelected) R.string.clear
-                            else R.string.selectAll
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
+            SectionTitle(stringResource(R.string.search_in))
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            for (option in available) {
-                val collectionId = option.collection.id.toString()
-                val checked = effectiveSelected.contains(collectionId)
-
-                CheckboxItem(
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    title = "${option.getTitle(translationLangCode) ?: ""} (${option.getTitle("ar") ?: ""})",
-                    checked = checked,
-                    onCheckedChange = {
-                        val next = effectiveSelected
-                            .toMutableSet()
-                            .apply {
-                                if (checked) remove(collectionId) else add(collectionId)
-                            }
-
-                        onChange(draft.copy(selectedCollections = next))
-                    },
+        if (hasCollections) {
+            TextButton(onClick = onToggleAll) {
+                Text(
+                    text = stringResource(
+                        if (allSelected) R.string.clear
+                        else R.string.selectAll
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
         }

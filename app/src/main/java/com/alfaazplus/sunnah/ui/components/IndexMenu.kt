@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,10 +52,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
-import com.alfaazplus.sunnah.ui.navigation.AppRoute
-import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
+import com.alfaazplus.sunnah.ui.components.dialogs.ModalBottomSheetHost
 import com.alfaazplus.sunnah.ui.components.dialogs.SimpleTooltip
 import com.alfaazplus.sunnah.ui.helpers.NavigationHelper
+import com.alfaazplus.sunnah.ui.navigation.AppRoute
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.theme.alpha
 import com.alfaazplus.sunnah.ui.utils.extension.verticalFadingEdge
 
@@ -132,7 +132,6 @@ private fun getItems(): List<IndexMenuItemGroup> {
 @Composable
 fun IndexMenuButton() {
     var showMenu by rememberSaveable { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(true)
 
     val config = LocalConfiguration.current
     val sheetMaxWidth = config.screenWidthDp.dp * .95f
@@ -156,28 +155,29 @@ fun IndexMenuButton() {
     }
 
 
-    if (!showMenu) return
-
-    ModalBottomSheet(
-        modifier = Modifier.padding(
-            bottom = sheetWidthDiff
-        ),
-        onDismissRequest = {
-            showMenu = false
-        },
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        contentColor = colorScheme.onSurface,
-        shape = shapes.large,
-        scrimColor = Color.Black.alpha(0.5f),
-        dragHandle = null,
-        sheetMaxWidth = minOf(sheetMaxWidth, BottomSheetDefaults.SheetMaxWidth),
-        contentWindowInsets = {
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
-        },
-    ) {
-        IndexMenuContent {
-            showMenu = false
+    ModalBottomSheetHost(
+        isOpen = showMenu,
+        onDismiss = { showMenu = false },
+    ) { sheetState, onDismissRequest ->
+        ModalBottomSheet(
+            modifier = Modifier.padding(
+                bottom = sheetWidthDiff
+            ),
+            onDismissRequest = onDismissRequest,
+            sheetState = sheetState,
+            containerColor = Color.Transparent,
+            contentColor = colorScheme.onSurface,
+            shape = shapes.large,
+            scrimColor = Color.Black.alpha(0.5f),
+            dragHandle = null,
+            sheetMaxWidth = minOf(sheetMaxWidth, BottomSheetDefaults.SheetMaxWidth),
+            contentWindowInsets = {
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
+            },
+        ) {
+            IndexMenuContent {
+                showMenu = false
+            }
         }
     }
 }
@@ -210,7 +210,8 @@ fun IndexMenuContent(
             horizontalArrangement = Arrangement.Start,
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_hamburger), contentDescription = null, modifier = Modifier.size(25.dp)
+                painter = painterResource(id = R.drawable.ic_hamburger), contentDescription = null,
+                modifier = Modifier.size(25.dp)
             )
 
             Text(
@@ -224,7 +225,8 @@ fun IndexMenuContent(
             IconButton(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape), onClick = onClose
+                    .clip(CircleShape),
+                onClick = onClose,
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_x),
@@ -254,7 +256,8 @@ fun IndexMenuContent(
 
                     if (groupIndex < items.lastIndex) {
                         HorizontalDivider(
-                            thickness = 1.dp, color = colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp)
+                            thickness = 1.dp, color = colorScheme.outlineVariant,
+                            modifier = Modifier.padding(vertical = 6.dp)
                         )
                     }
                 }
@@ -280,16 +283,15 @@ private fun IndexMenuItemRow(
             .padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            painter = painterResource(id = item.icon),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
+            painter = painterResource(id = item.icon), contentDescription = null, modifier = Modifier.size(20.dp),
             tint = item.iconTint ?: LocalContentColor.current
         )
 
         Spacer(modifier = Modifier.width(17.dp))
 
         Text(
-            text = stringResource(id = item.title), color = item.textColor ?: colorScheme.onSurface, fontWeight = FontWeight.Medium, maxLines = 1
+            text = stringResource(id = item.title), color = item.textColor ?: colorScheme.onSurface,
+            fontWeight = FontWeight.Medium, maxLines = 1
         )
     }
 }

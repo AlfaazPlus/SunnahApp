@@ -101,7 +101,8 @@
     <string name="theme_dark_description">الوضع الداكن مريح للعين ويوفّر استهلاك البطارية</string>
     <string name="theme_default_description">يتغيّر تلقائياً حسب إعدادات النظام</string>
     <string name="dynamic_color">ألوان ديناميكية</string>
-    <string name="dynamic_color_description">تغيير لون المظهر حسب خلفية الشاشة</string>
+    <string name="dynamic_color_description">مطابقة المظهر مع ألوان النظام</string>
+    <string name="theme_amoled_description">استخدام أسطح سوداء بالكامل في الوضع الداكن</string>
     <string name="github">GitHub</string>
     <string name="github_description">زيارة مستودع GitHub للتطبيق للإبلاغ عن مشكلات أو المساهمة</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
@@ -203,6 +204,7 @@
     <string name="remove_from_bookmarks">إزالة من الإشارات</string>
 
     <string name="add_to_collection">إضافة إلى المجموعة</string>
+    <string name="added_to_collection">تمت الإضافة إلى المجموعة</string>
     <string name="remove_from_collection">إزالة من المجموعة</string>
     <string name="confirm_remove_hadith_from_collection">هل تريد إزالة هذا الحديث من المجموعة؟</string>
 

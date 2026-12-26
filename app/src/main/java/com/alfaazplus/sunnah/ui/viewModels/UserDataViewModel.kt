@@ -50,6 +50,7 @@ class UserDataViewModel @Inject constructor(
 ) : AndroidViewModel(application) {
     private val ctx get() = application.applicationContext
     private val bookmarkCache = mutableMapOf<Int, StateFlow<Boolean>>()
+    private val collectionCountCache = mutableMapOf<Int, StateFlow<Int>>()
 
     val allReadHistory: StateFlow<List<ReadHistoryNormalized>?> = repo.dao
         .observeReadHistory()
@@ -134,6 +135,19 @@ class UserDataViewModel @Inject constructor(
                     viewModelScope,
                     started = SharingStarted.Eagerly,
                     initialValue = false,
+                )
+        }
+    }
+
+    fun getCollectionCount(hadithId: Int): StateFlow<Int> {
+        return collectionCountCache.getOrPut(hadithId) {
+            repo.dao
+                .observeUserCollectionCountForHadith(hadithId)
+                .distinctUntilChanged()
+                .stateIn(
+                    viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5_000),
+                    initialValue = 0,
                 )
         }
     }

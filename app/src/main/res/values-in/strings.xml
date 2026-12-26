@@ -99,7 +99,8 @@
     <string name="theme_dark_description">Tema gelap menghemat daya dan lebih nyaman bagi mata</string>
     <string name="theme_default_description">Sesuaikan dengan pengaturan sistem</string>
     <string name="dynamic_color">Warna Dinamis</string>
-    <string name="dynamic_color_description">Ubah warna tema berdasarkan wallpaper</string>
+    <string name="dynamic_color_description">Sesuaikan tema dengan warna sistem Anda</string>
+    <string name="theme_amoled_description">Gunakan latar belakang hitam pekat dalam mode gelap</string>
     <string name="github">GitHub</string>
     <string name="github_description">Kunjungi repositori GitHub aplikasi untuk melaporkan masalah atau berkontribusi</string>
     <string name="privacy_policy">Kebijakan Privasi</string>
@@ -184,6 +185,7 @@
     <string name="added_to_bookmarks">Ditambahkan ke Penanda</string>
     <string name="remove_from_bookmarks">Hapus dari Penanda</string>
     <string name="add_to_collection">Tambahkan ke Koleksi</string>
+    <string name="added_to_collection">Ditambahkan ke Koleksi</string>
     <string name="remove_from_collection">Hapus dari Koleksi</string>
     <string name="confirm_remove_hadith_from_collection">Hapus hadis ini dari koleksi?</string>
     <string name="select_collections">Pilih Koleksi</string>

@@ -56,11 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
-import com.alfaazplus.sunnah.ui.navigation.AppRoute
-import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialog
 import com.alfaazplus.sunnah.ui.components.dialogs.AlertDialogAction
@@ -69,7 +66,10 @@ import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheetMenu
 import com.alfaazplus.sunnah.ui.components.dialogs.BottomSheetMenuItem
 import com.alfaazplus.sunnah.ui.components.library.CreateUpdateCollectionSheet
 import com.alfaazplus.sunnah.ui.components.library.collectionIcon
+import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
+import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.models.userdata.UserCollectionItemNormalized
+import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.formatDateTimeShort
 import com.alfaazplus.sunnah.ui.utils.text.textDirectionForLang
@@ -322,25 +322,21 @@ private fun CollectionItems(
     collectionItems: List<UserCollectionItemNormalized>,
     header: @Composable () -> Unit,
 ) {
-    val navigator = LocalNavigator.current
+    ActionsProvider {
+        val hadithActions = LocalHadithActions.current
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(
-            start = 16.dp, top = 16.dp, end = 16.dp, bottom = 128.dp
-        ),
-    ) {
-        item { header() }
-        items(collectionItems.size) { index ->
-            CollectionItemCard(collectionItems[index]) { item ->
-                val bookId = item.ui.hwc?.bookId ?: return@CollectionItemCard
-                navigator.navigate(
-                    AppRoute.Reader(
-                        bookId,
-                        item.item.hadithId,
-                    ),
-                )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp, top = 16.dp, end = 16.dp, bottom = 128.dp
+            ),
+        ) {
+            item { header() }
+            items(collectionItems.size) { index ->
+                CollectionItemCard(collectionItems[index]) { item ->
+                    hadithActions.onQuickReferenceRequest(item.item.hadithId)
+                }
             }
         }
     }

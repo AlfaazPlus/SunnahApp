@@ -1,5 +1,7 @@
 package com.alfaazplus.sunnah.ui.components.reader
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -10,10 +12,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
@@ -64,6 +68,12 @@ private fun Content(
     val isBookmarked by viewModel
         .isBookmarked(hadithId)
         .collectAsState()
+
+    val collectionCount by viewModel
+        .getCollectionCount(hadithId)
+        .collectAsState()
+
+    val isInCollection = collectionCount > 0
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -152,8 +162,38 @@ private fun Content(
                         }
                     },
                     BottomSheetMenuItem(
-                        text = stringResource(R.string.add_to_collection),
-                        icon = R.drawable.ic_library,
+                        content = {
+                            val itemColor = if (isInCollection) colorScheme.primary else LocalContentColor.current
+
+                            Icon(
+                                painter = painterResource(R.drawable.ic_library),
+                                contentDescription = null,
+                                tint = itemColor,
+                            )
+
+                            Text(
+                                modifier = Modifier.weight(1f),
+                                text = stringResource(
+                                    if (isInCollection) R.string.added_to_collection else R.string.add_to_collection
+                                ),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = itemColor,
+                            )
+
+                            if (isInCollection) {
+                                Text(
+                                    text = collectionCount.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colorScheme.onPrimaryContainer,
+                                    modifier = Modifier
+                                        .background(
+                                            color = colorScheme.primaryContainer,
+                                            shape = MaterialTheme.shapes.small,
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        },
                     ) {
                         actions.onAddToCollectionRequest(hadithId)
                         onClose()
