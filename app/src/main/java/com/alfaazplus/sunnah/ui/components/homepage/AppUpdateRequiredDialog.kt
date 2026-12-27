@@ -49,7 +49,7 @@ fun AppUpdateRequiredDialog() {
                 text = stringResource(R.string.update),
                 style = AlertDialogActionStyle.Danger,
                 dismissOnClick = false,
-                onClick = { NavigationHelper.openPlayStoreListing(context) },
+                onClick = { NavigationHelper.openAppUpdateListing(context) },
             ),
         )
     } else {
@@ -64,7 +64,7 @@ fun AppUpdateRequiredDialog() {
                 style = AlertDialogActionStyle.Primary,
                 onClick = {
                     UpdateManager.dismissMajorDialog()
-                    NavigationHelper.openPlayStoreListing(context)
+                    NavigationHelper.openAppUpdateListing(context)
                 },
             ),
         )

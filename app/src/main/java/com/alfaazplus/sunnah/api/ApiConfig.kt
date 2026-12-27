@@ -14,6 +14,7 @@ object ApiConfig {
     const val JS_DELIVR_BASE_URL = "${JS_DELIVR_ROOT}AlfaazPlus/SunnahApp@latest/"
     const val GH_RAW_BASE_URL = "${GH_RAW_ROOT}AlfaazPlus/SunnahApp/master/"
     const val GITHUB_REPOSITORY_URL = "https://github.com/AlfaazPlus/SunnahApp"
+    const val GITHUB_RELEASES_LATEST_URL = "https://github.com/AlfaazPlus/SunnahApp/releases/latest"
     const val GITHUB_ISSUES_BUG_REPORT_URL = "https://github.com/AlfaazPlus/SunnahApp/issues/new?template=bug_report.yml"
     const val GITHUB_ISSUES_HADITH_REPORT_URL = "https://github.com/AlfaazPlus/SunnahApp/issues/new?template=hadith_report.yml"
 

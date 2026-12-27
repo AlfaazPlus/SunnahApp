@@ -2,6 +2,9 @@ package com.alfaazplus.sunnah.ui.helpers
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import androidx.core.net.toUri
+import com.alfaazplus.sunnah.BuildConfig
 import com.alfaazplus.sunnah.Logger
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.api.ApiConfig
@@ -10,6 +13,10 @@ import com.alfaazplus.sunnah.ui.utils.browseLink
 
 object NavigationHelper {
     const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.alfaazplus.sunnah"
+    private const val PLAY_STORE_PACKAGE = "com.android.vending"
+
+    @Volatile
+    private var cachedUpdateTarget: AppUpdateTarget? = null
 
     /**
      * Open Quran reference in the QuranApp if installed, otherwise throw/prompt the user to install it.
@@ -73,6 +80,20 @@ object NavigationHelper {
         browseLink(context, PLAY_STORE_URL)
     }
 
+    fun openAppUpdateListing(context: Context) {
+        val target = resolveAppUpdateTarget(context)
+
+        if (target.play) {
+            openPlayStoreListing(context)
+            return
+        }
+
+        val storePackage = target.storePackage
+        if (storePackage != null && openStoreListing(context, storePackage)) return
+
+        browseLink(context, ApiConfig.GITHUB_RELEASES_LATEST_URL)
+    }
+
     fun openQuranAppPlayStoreListing(context: Context) {
         browseLink(context, "https://play.google.com/store/apps/details?id=com.quranapp.android")
     }
@@ -119,7 +140,103 @@ object NavigationHelper {
             Intent.createChooser(intent, context.getString(R.string.share_via))
         )
     }
+
+    private fun resolveAppUpdateTarget(context: Context): AppUpdateTarget {
+        cachedUpdateTarget?.let { return it }
+
+        val target = if (BuildConfig.IS_PLAY_BUILD) {
+            AppUpdateTarget(play = true)
+        } else {
+            resolveNonPlayUpdateTarget(context)
+        }
+
+        cachedUpdateTarget = target
+        return target
+    }
+
+    private fun resolveNonPlayUpdateTarget(context: Context): AppUpdateTarget {
+        val appPackage = context.packageName
+        val names = arrayOfNulls<String>(3)
+        var count = 0
+
+        try {
+            val pm = context.packageManager
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val info = pm.getInstallSourceInfo(appPackage)
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    names[count++] = info.updateOwnerPackageName
+                }
+
+                names[count++] = info.installingPackageName
+                names[count++] = info.initiatingPackageName
+            } else {
+                @Suppress("DEPRECATION")
+                names[count++] = pm.getInstallerPackageName(appPackage)
+            }
+        } catch (_: Exception) {
+            return AppUpdateTarget()
+        }
+
+        var fromPlay = false
+        var storePackage: String? = null
+
+        for (i in 0 until count) {
+            val raw = names[i] ?: continue
+            val name = normalizeStorePackage(raw)
+
+            if (name == PLAY_STORE_PACKAGE) {
+                fromPlay = true
+                break
+            }
+
+            if (storePackage == null && isStoreCandidate(name, appPackage)) {
+                storePackage = name
+            }
+        }
+
+        return if (fromPlay) {
+            AppUpdateTarget(play = true)
+        } else {
+            AppUpdateTarget(storePackage = storePackage)
+        }
+    }
+
+    private fun normalizeStorePackage(packageName: String): String {
+        return when (packageName) {
+            "org.fdroid.fdroid.privileged" -> "org.fdroid.fdroid"
+            "com.aurora.services" -> "com.aurora.store"
+            else -> packageName
+        }
+    }
+
+    private fun isStoreCandidate(packageName: String, appPackage: String): Boolean {
+        if (packageName.isBlank() || packageName == appPackage) return false
+        if (packageName == "com.android.shell") return false
+
+        return !packageName.endsWith(".packageinstaller")
+    }
+
+    private fun openStoreListing(context: Context, storePackage: String): Boolean {
+        val intent = Intent(
+            Intent.ACTION_VIEW,
+            "market://details?id=${context.packageName}".toUri(),
+        ).setPackage(storePackage)
+
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
 }
+
+private class AppUpdateTarget(
+    val play: Boolean = false,
+    val storePackage: String? = null,
+)
 
 object QuranAppContract {
     const val PACKAGE_NAME = "com.quranapp.android"

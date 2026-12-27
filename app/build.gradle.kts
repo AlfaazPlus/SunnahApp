@@ -27,6 +27,7 @@ android {
 
         resValue("string", "app_name_generated", "SunnahApp")
         resValue("string", "cleartextTrafficPermitted", "false")
+        buildConfigField("boolean", "IS_PLAY_BUILD", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Rasterizing vectors during the build is not reproducible.
@@ -105,6 +106,7 @@ android {
         create("play") {
             initWith(getByName("release"))
             matchingFallbacks += "release"
+            buildConfigField("boolean", "IS_PLAY_BUILD", "true")
             // initWith copies release ProGuard files, including -dontobfuscate.
             setProguardFiles(
                 listOf(
