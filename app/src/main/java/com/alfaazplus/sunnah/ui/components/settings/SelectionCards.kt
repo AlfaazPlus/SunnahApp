@@ -89,6 +89,7 @@ fun SettingsRadioCard(
                 onClick = onClick,
             ),
         shape = shapes.large,
+        color = colorScheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier

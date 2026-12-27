@@ -149,6 +149,7 @@ data class ResourcePack(
     /** True when this build is too old to read the pack's schema, format, or minimum app version. */
     fun requiresAppUpdate(appVersionCode: Int): Boolean {
         return appVersionCode < minAppVersion ||
+            (maxAppVersion != null && appVersionCode > maxAppVersion) ||
             format !in ResourceFormats.SUPPORTED_TRANSLATION_FORMATS ||
             schema !in ResourceFormats.SUPPORTED_SCHEMA_VERSIONS
     }

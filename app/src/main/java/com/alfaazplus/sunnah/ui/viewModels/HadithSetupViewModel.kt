@@ -11,6 +11,7 @@ import com.alfaazplus.sunnah.db.databases.HadithDatabase
 import com.alfaazplus.sunnah.db.databases.HadithDatabaseLegacy
 import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabaseLegacy
+import com.alfaazplus.sunnah.db.entities.v2.IdCodes
 import com.alfaazplus.sunnah.helpers.DatabaseHelper
 import com.alfaazplus.sunnah.helpers.HadithHelper
 import com.alfaazplus.sunnah.helpers.UserDataMigrator
@@ -67,76 +68,80 @@ class HadithSetupViewModel @Inject constructor(
             val needsHadithImport = storedVersion != currentVersion
             val needsExplanationsImport = storedExplanationsVersion != currentExplanationsVersion
             val needsUserDataMigration = !userDataMigrated
+            val needsImportWork = needsHadithImport || needsExplanationsImport || needsUserDataMigration
 
-            if (needsHadithImport || needsExplanationsImport || needsUserDataMigration) {
-                updateSetupProgress(0, null)
-                _isSettingUp.value = true
+            try {
+                if (needsImportWork) {
+                    updateSetupProgress(0, null)
+                    _isSettingUp.value = true
 
-                try {
-                    if (needsHadithImport) {
-                        DatabaseHelper.populateHadithDataFromAssets(
-                            context = context,
-                            database = database,
-                            onProgress = ::updateSetupProgress,
-                        )
+                    try {
+                        if (needsHadithImport) {
+                            DatabaseHelper.populateHadithDataFromAssets(
+                                context = context,
+                                database = database,
+                                onProgress = ::updateSetupProgress,
+                            )
+                        }
+
+                        if (needsExplanationsImport) {
+                            DatabaseHelper.populateExplanationsDataFromAssets(
+                                context = context,
+                                explanationsDatabase = explanationsDatabase,
+                            )
+                        }
+
+                        if (needsUserDataMigration) {
+                            UserDataMigrator.migrate(
+                                legacyUserDao = legacyUserDatabase.dao,
+                                legacyHadithDao = legacy.hadithDao,
+                                hadithDaoV2 = database.hadithDao,
+                                userDatabaseV2 = userDatabaseV2,
+                            )
+
+                            AppPreferences.setUserDataV2MigratedVersion(true)
+                        }
+                    } catch (e: SQLiteFullException) {
+                        Logger.d("HadithSetupViewModel: storage full during setup: ${e.message}")
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.hadith_setup_storage_full),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                        return
                     }
-
-                    if (needsExplanationsImport) {
-                        DatabaseHelper.populateExplanationsDataFromAssets(
-                            context = context,
-                            explanationsDatabase = explanationsDatabase,
-                        )
-                    }
-
-                    if (needsUserDataMigration) {
-                        UserDataMigrator.migrate(
-                            legacyUserDao = legacyUserDatabase.dao,
-                            legacyHadithDao = legacy.hadithDao,
-                            hadithDaoV2 = database.hadithDao,
-                            userDatabaseV2 = userDatabaseV2,
-                        )
-
-                        AppPreferences.setUserDataV2MigratedVersion(true)
-                    }
-                } catch (e: SQLiteFullException) {
-                    Logger.d("HadithSetupViewModel: storage full during setup: ${e.message}")
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.hadith_setup_storage_full),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                    return
-                } finally {
-                    _isSettingUp.value = false
-                    _setupOverlay.value = null
                 }
+
+                var pendingTranslationInstalled = false
+                if (!pendingTranslationApplied) {
+                    pendingTranslationInstalled = applyPendingOnboardingTranslation(context)
+                    pendingTranslationApplied = SPAppActions.getPendingHadithTranslation(context).isNullOrBlank()
+                }
+
+                if (needsHadithImport && !pendingTranslationInstalled) {
+                    redownloadSelectedTranslationIfNeeded(context)
+                }
+
+                SearchIndexScheduler.scheduleSearchIndexIfNeeded(
+                    context,
+                    AppPreferences.getAssetHadithsImportedVersion(),
+                )
+
+                _isSetUp.value = true
+            } finally {
+                _isSettingUp.value = false
+                _setupOverlay.value = null
             }
-
-            if (!pendingTranslationApplied) {
-                applyPendingOnboardingTranslation(context)
-                pendingTranslationApplied = SPAppActions.getPendingHadithTranslation(context).isNullOrBlank()
-            }
-
-            if (needsHadithImport) {
-                redownloadSelectedTranslationIfNeeded(context)
-            }
-
-            SearchIndexScheduler.scheduleSearchIndexIfNeeded(
-                context,
-                AppPreferences.getAssetHadithsImportedVersion(),
-            )
-
-            _isSetUp.value = true
         }
     }
 
-    private suspend fun applyPendingOnboardingTranslation(context: Context) {
+    private suspend fun applyPendingOnboardingTranslation(context: Context): Boolean {
         val pendingId = SPAppActions.getPendingHadithTranslation(context)
 
         if (pendingId.isNullOrBlank()) {
-            return
+            return false
         }
 
         val isValid = TranslationUtils.getAvailableTranslations().any {
@@ -145,19 +150,25 @@ class HadithSetupViewModel @Inject constructor(
 
         if (!isValid) {
             SPAppActions.clearPendingHadithTranslation(context)
-            return
+            return false
         }
 
         if (TranslationUtils.isBuiltInTranslation(pendingId)) {
             ReaderPreferences.setHadithTranslation(pendingId)
             SPAppActions.clearPendingHadithTranslation(context)
-            return
+            return false
+        }
+
+        if (isTranslationPresent(pendingId)) {
+            ReaderPreferences.setHadithTranslation(pendingId)
+            SPAppActions.clearPendingHadithTranslation(context)
+            return true
         }
 
         if (!NetworkStateMonitor.isNetworkConnected(context)) {
-            ReaderPreferences.setHadithTranslation(TranslationUtils.DEFAULT_TRANSLATION.langCode)
+            skipTranslationDownload(context, pendingId)
             MessageUtils.showToast(context, R.string.noInternetConnection, Toast.LENGTH_LONG)
-            return
+            return false
         }
 
         _setupOverlay.value = SetupOverlayState(
@@ -166,29 +177,24 @@ class HadithSetupViewModel @Inject constructor(
         )
         _isSettingUp.value = true
 
-        try {
-            val status = TranslationDownloadManager.awaitDownload(
-                context = context,
-                translationId = pendingId,
-                onProgress = { progress ->
-                    _setupOverlay.value = SetupOverlayState(
-                        messageRes = R.string.downloadingTranslationProgress,
-                        progress = progress,
-                    )
-                },
-            )
-            if (status is ResourceDownloadStatus.Completed) {
-                ReaderPreferences.setHadithTranslation(pendingId)
-                SPAppActions.clearPendingHadithTranslation(context)
-            } else {
-                Logger.d("Onboarding translation download failed for $pendingId: $status")
-                ReaderPreferences.setHadithTranslation(TranslationUtils.DEFAULT_TRANSLATION.langCode)
-                SPAppActions.clearPendingHadithTranslation(context)
-            }
-        } finally {
-            _isSettingUp.value = false
-            _setupOverlay.value = null
+        val status = TranslationDownloadManager.awaitDownload(
+            context = context,
+            translationId = pendingId,
+            onProgress = { progress ->
+                _setupOverlay.value = SetupOverlayState(
+                    messageRes = R.string.downloadingTranslationProgress,
+                    progress = progress,
+                )
+            },
+        )
+        if (status is ResourceDownloadStatus.Completed) {
+            ReaderPreferences.setHadithTranslation(pendingId)
+            SPAppActions.clearPendingHadithTranslation(context)
+            return true
         }
+
+        skipTranslationDownload(context, pendingId, status)
+        return false
     }
 
     private suspend fun redownloadSelectedTranslationIfNeeded(context: Context) {
@@ -198,7 +204,10 @@ class HadithSetupViewModel @Inject constructor(
         val isAvailable = TranslationUtils.getAvailableTranslations().any {
             it.id == selected && !it.isComingSoon
         }
-        if (!isAvailable || !NetworkStateMonitor.isNetworkConnected(context)) return
+        if (!isAvailable || !NetworkStateMonitor.isNetworkConnected(context)) {
+            skipTranslationDownload(context, selected)
+            return
+        }
 
         _setupOverlay.value = SetupOverlayState(
             messageRes = R.string.downloadingTranslationProgress,
@@ -206,25 +215,36 @@ class HadithSetupViewModel @Inject constructor(
         )
         _isSettingUp.value = true
 
-        try {
-            val status = TranslationDownloadManager.awaitDownload(
-                context = context,
-                translationId = selected,
-                onProgress = { progress ->
-                    _setupOverlay.value = SetupOverlayState(
-                        messageRes = R.string.downloadingTranslationProgress,
-                        progress = progress,
-                    )
-                },
-            )
+        val status = TranslationDownloadManager.awaitDownload(
+            context = context,
+            translationId = selected,
+            onProgress = { progress ->
+                _setupOverlay.value = SetupOverlayState(
+                    messageRes = R.string.downloadingTranslationProgress,
+                    progress = progress,
+                )
+            },
+        )
 
-            if (status !is ResourceDownloadStatus.Completed) {
-                Logger.d("Skipped failed selected translation restore '$selected': $status")
-            }
-        } finally {
-            _isSettingUp.value = false
-            _setupOverlay.value = null
+        if (status !is ResourceDownloadStatus.Completed) {
+            skipTranslationDownload(context, selected, status)
         }
+    }
+
+    private suspend fun skipTranslationDownload(
+        context: Context,
+        translationId: String,
+        status: ResourceDownloadStatus? = null,
+    ) {
+        Logger.d("Skipping translation download for '$translationId': $status")
+        ReaderPreferences.setHadithTranslation(TranslationUtils.DEFAULT_TRANSLATION.langCode)
+        SPAppActions.clearPendingHadithTranslation(context)
+    }
+
+    private suspend fun isTranslationPresent(translationId: String): Boolean {
+        val langCode = IdCodes.langCode(translationId)
+
+        return langCode > 0 && database.importDao.getDownloadedTranslations(listOf(langCode)).isNotEmpty()
     }
 
     private fun updateSetupProgress(progress: Int, collectionName: String? = null) {

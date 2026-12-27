@@ -241,10 +241,25 @@ class TranslationDownloadWorker @AssistedInject constructor(
             )
         }
 
+        if (pack.isComingSoon) {
+            throw BundleImportException(
+                BundleErrorCode.UNSUPPORTED_FORMAT,
+                "This translation pack is not available yet",
+            )
+        }
+
         if (pack.minAppVersion > BuildConfig.VERSION_CODE) {
             throw BundleImportException(
                 BundleErrorCode.APP_UPDATE_REQUIRED,
                 "App update required (min version ${pack.minAppVersion})",
+            )
+        }
+
+        val maxAppVersion = pack.maxAppVersion
+        if (maxAppVersion != null && BuildConfig.VERSION_CODE > maxAppVersion) {
+            throw BundleImportException(
+                BundleErrorCode.APP_UPDATE_REQUIRED,
+                "App update required (max version $maxAppVersion)",
             )
         }
 
