@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_version">ऐप वर्ज़न</string>
+
+    <string name="next">आगे</string>
+    <string name="skip">छोड़ें</string>
+    <string name="back">पीछे</string>
+    <string name="getStarted">शुरू करें</string>
+    <string name="previous">पिछला</string>
+    <string name="top">ऊपर</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="close">बंद करें</string>
+    <string name="clear">साफ़ करें</string>
+    <string name="delete">हटाएँ</string>
+    <string name="create">बनाएँ</string>
+    <string name="goBack">वापस जाएँ</string>
+    <string name="copy">कॉपी करें</string>
+    <string name="selectAll">सब चुनें</string>
+    <string name="enable">चालू करें</string>
+    <string name="disable">बंद करें</string>
+    <string name="enabled">चालू</string>
+    <string name="disabled">बंद</string>
+    <string name="allow">इजाज़त दें</string>
+    <string name="download">डाउनलोड करें</string>
+    <string name="download_language_resources_title">%1$s की फ़ाइलें डाउनलोड करें?</string>
+    <string name="download_language_resources_msg">पढ़ने और खोजने के लिए %1$s अनुवाद और फ़ॉन्ट डाउनलोड करें।</string>
+    <string name="downloading">डाउनलोड हो रहा है…</string>
+    <string name="downloaded">डाउनलोड हो गया</string>
+    <string name="refresh">रीफ़्रेश करें</string>
+    <string name="retry">फिर से कोशिश करें</string>
+    <string name="download_failed">डाउनलोड नहीं हो पाया</string>
+    <string name="download_error_network_title">कनेक्शन की दिक्कत</string>
+    <string name="download_error_network_desc">कनेक्ट नहीं हो सका। अपना इंटरनेट चेक करें और फिर से कोशिश करें।</string>
+    <string name="download_error_storage_title">स्टोरेज कम है</string>
+    <string name="download_error_storage_desc">अपने फ़ोन में थोड़ी जगह खाली करें और फिर से कोशिश करें।</string>
+    <string name="download_error_incomplete_title">डाउनलोड अधूरा रह गया</string>
+    <string name="download_error_incomplete_desc">डाउनलोड ठीक से पूरा नहीं हुआ। कृपया फिर से कोशिश करें।</string>
+    <string name="download_error_update_title">अपडेट ज़रूरी है</string>
+    <string name="download_error_update_desc">इसे डाउनलोड करने के लिए कृपया ऐप अपडेट करें।</string>
+    <string name="download_error_unknown_desc">अभी डाउनलोड नहीं हो पा रहा है। थोड़ी देर में फिर से कोशिश करें।</string>
+    <string name="viewAll">सब देखें</string>
+
+    <string name="bookNumberTitle">किताब %1$s: %2$s</string>
+
+    <string name="books">किताबें</string>
+    <string name="hadiths">हदीसें</string>
+    <string name="totalBooks">कुल किताबें: %1$d</string>
+    <string name="totalHadiths">कुल हदीसें: %1$d</string>
+    <string name="previousHadith">पिछली हदीस</string>
+    <string name="nextHadith">अगली हदीस</string>
+    <string name="previousBook">पिछली किताब</string>
+    <string name="nextBook">अगली किताब</string>
+
+    <string name="search">खोजें</string>
+    <string name="global_search">ग्लोबल सर्च</string>
+    <string name="search_placeholder">क्या खोजना है, लिखें…</string>
+    <string name="search_book">किताब खोजें…</string>
+    <string name="search_hadith">हदीस खोजें…</string>
+    <string name="search_filter">सर्च फ़िल्टर</string>
+    <string name="search_in">इसमें खोजें…</string>
+    <string name="search_for">क्या खोजें…</string>
+    <string name="search_hint">खोजें…</string>
+    <string name="search_match">मैच</string>
+    <string name="search_match_any_words">कोई भी शब्द</string>
+    <string name="search_match_any_words_desc">ऐसे नतीजे दिखाएँ जिनमें लिखे गए एक या ज़्यादा शब्द हों।</string>
+    <string name="search_match_all_words">सभी शब्द</string>
+    <string name="search_match_all_words_desc">ऐसे नतीजे दिखाएँ जिनमें लिखे गए सभी शब्द हों।</string>
+    <string name="search_match_exact_phrase">बिल्कुल यही वाक्य</string>
+    <string name="search_match_exact_phrase_desc">शब्दों को उसी क्रम में खोजें, जैसे “पिछले गुनाह”।</string>
+    <string name="apply_filter">फ़िल्टर लगाएँ</string>
+    <string name="no_results_found">कुछ नहीं मिला</string>
+    <plurals name="results_found">
+        <item quantity="one">%1$d नतीजा मिला</item>
+        <item quantity="other">%1$d नतीजे मिले</item>
+    </plurals>
+    <string name="search_result_menu">सर्च रिज़ल्ट मेनू</string>
+    <string name="clear_search">सर्च साफ़ करें</string>
+
+    <string name="menu">मेनू</string>
+    <string name="settings">सेटिंग्स</string>
+    <string name="app_settings">ऐप सेटिंग्स</string>
+    <string name="reader_settings">रीडर सेटिंग्स</string>
+    <string name="other_settings">अन्य</string>
+    <string name="advanced_settings">एडवांस्ड सेटिंग्स</string>
+
+    <string name="home">होम</string>
+    <string name="history">हिस्ट्री</string>
+    <string name="library">लाइब्रेरी</string>
+    <string name="theme_default">डिफ़ॉल्ट</string>
+    <string name="theme_amoled">एमोलेड</string>
+    <string name="theme_blue">नीला</string>
+    <string name="theme_red">लाल</string>
+    <string name="theme_purple">बैंगनी</string>
+    <string name="theme_violet">वायलेट</string>
+    <string name="theme_yellow">पीला</string>
+    <string name="theme_mono">मोनो</string>
+    <string name="app_langauge">ऐप की भाषा</string>
+    <string name="app_theme">थीम</string>
+    <string name="theme_colors">थीम के रंग</string>
+    <string name="theme_mode">थीम मोड</string>
+    <string name="light">लाइट (हल्का)</string>
+    <string name="dark">डार्क (गहरा)</string>
+    <string name="system_default">सिस्टम डिफ़ॉल्ट</string>
+    <string name="theme_dark_description">डार्क थीम में बैटरी कम खर्च होती है और यह आँखों के लिए ज़्यादा आरामदायक है</string>
+    <string name="theme_default_description">फ़ोन की सेटिंग के हिसाब से अपने आप बदले</string>
+    <string name="dynamic_color">डायनामिक कलर</string>
+    <string name="dynamic_color_description">थीम को अपने फ़ोन के रंगों से मिलाएँ</string>
+    <string name="theme_amoled_description">डार्क मोड में पूरी तरह ब्लैक बैकग्राउंड रखें</string>
+    <string name="github">GitHub</string>
+    <string name="github_description">कोई दिक्कत बताने या मदद करने के लिए ऐप के GitHub पेज पर जाएँ</string>
+    <string name="privacy_policy">प्राइवेसी पॉलिसी</string>
+    <string name="about_us">हमारे बारे में</string>
+    <string name="rate_app">ऐप को रेट करें</string>
+    <string name="share_app">ऐप शेयर करें</string>
+    <string name="share_app_msg">SunnahApp पैगंबर ﷺ की सुन्नत पढ़ने और समझने के लिए एक मुफ़्त और ओपन-सोर्स ऐप है। इसमें अनुवाद, बेहतर सर्च, रिमाइंडर और कई दूसरे फ़ीचर के साथ एक साफ़ और आसान इंटरफ़ेस है।\n\nअभी डाउनलोड करें:\n%1$s</string>
+    <string name="install_quranapp">QuranApp इंस्टॉल करें</string>
+    <string name="install_quranapp_description">इस क़ुरआन हवाले को अनुवाद, लफ़्ज़-ब-लफ़्ज़ मतलब, तिलावत और बहुत कुछ के साथ पढ़ें। QuranApp मुफ़्त, महफ़ूज़ और ओपन सोर्स है</string>
+    <string name="install_quranapp_description_short">मुफ़्त, महफ़ूज़ और ओपन सोर्स</string>
+    <string name="install_from_google_play">Google Play से इंस्टॉल करें</string>
+    <string name="install_from_github">GitHub से इंस्टॉल करें</string>
+    <string name="donate">हमारा साथ दें (डोनेट)</string>
+    <string name="reader_layout">रीडर लेआउट</string>
+    <string name="hadith_layout_description">हॉरिजॉन्टल — हदीसें दाएँ-बाएँ स्क्रॉल होती हैं।\nवर्टिकल — हदीसें ऊपर-नीचे स्क्रॉल होती हैं।</string>
+    <string name="horizontal">हॉरिजॉन्टल</string>
+    <string name="vertical">वर्टिकल</string>
+    <string name="add">जोड़ें</string>
+    <string name="label_new">नया</string>
+    <string name="remove">हटाएँ</string>
+    <string name="update">अपडेट करें</string>
+    <string name="edit">एडिट करें</string>
+    <string name="done">हो गया</string>
+    <string name="reset">रीसेट करें</string>
+    <string name="select_color">रंग चुनें</string>
+    <string name="select_icon">आइकन चुनें</string>
+    <string name="change_to_horizontal_layout">हॉरिजॉन्टल लेआउट में बदलें</string>
+    <string name="change_to_vertical_layout">वर्टिकल लेआउट में बदलें</string>
+    <string name="text_size_and_style">टेक्स्ट का साइज़ और स्टाइल</string>
+    <string name="serif_font_style">सेरिफ़ फ़ॉन्ट स्टाइल</string>
+    <string name="download_fonts_pending">फ़ॉन्ट डाउनलोड बाकी है</string>
+    <string name="justify_text">टेक्स्ट जस्टिफ़ाई करें</string>
+    <string name="hide_tashkeel">ज़ेर-ज़बर (तश्कील) छिपाएँ</string>
+    <string name="arabic_text_size">अरबी टेक्स्ट का साइज़</string>
+    <string name="translation_text_size">अनुवाद टेक्स्ट का साइज़</string>
+    <string name="hadith_text_option">हदीस टेक्स्ट ऑप्शन</string>
+    <string name="show_arabic_and_translation">अरबी और अनुवाद दोनों दिखाएँ</string>
+    <string name="show_only_arabic">सिर्फ़ अरबी दिखाएँ</string>
+    <string name="show_only_translation">सिर्फ़ अनुवाद दिखाएँ</string>
+    <string name="show_sanad">सनद दिखाएँ</string>
+    <string name="show_sanad_description">हदीस में रावियों का सिलसिला (सनद) दिखाएँ</string>
+    <string name="keep_screen_on_title">पढ़ते समय स्क्रीन चालू रखें</string>
+    <string name="keep_screen_on_description">पढ़ते समय स्क्रीन बंद नहीं होती। बैटरी बचाने के लिए इसे बंद कर दें।</string>
+    <string name="show_chapter">बाब दिखाएँ</string>
+    <string name="manage_collections">कलेक्शन मैनेज करें</string>
+    <string name="about_collection">इस कलेक्शन के बारे में</string>
+    <string name="delete_collection">कलेक्शन हटाएँ?</string>
+    <string name="collection_name">कलेक्शन का नाम</string>
+    <string name="collection_name_hint">कलेक्शन का नाम लिखें</string>
+    <string name="description">तफ़सील</string>
+    <string name="collection_description_hint">कलेक्शन की तफ़सील लिखें</string>
+    <string name="msg_delete_collection">क्या आप वाकई इस कलेक्शन को हटाना चाहते हैं?</string>
+    <string name="msg_collection_deleted">कलेक्शन हटा दिया गया।</string>
+    <string name="narrators_chain">रावियों का सिलसिला</string>
+    <string name="desc_narrators_chain">रावियों का सिलसिला देखें</string>
+    <string name="scholar_info">आलिम की जानकारी</string>
+    <string name="scholars">उलमा</string>
+    <string name="scholar_rank_prophet">पैगंबर (नबी)</string>
+    <string name="scholar_rank_companion">सहाबी (सहाबा)</string>
+    <string name="scholar_rank_follower">ताबिई (ताबिऊन)</string>
+    <string name="scholar_rank_successor">तबा ताबिई (ताबिउत-ताबिईन)</string>
+    <string name="scholar_rank_3rd_century">तीसरी सदी हिजरी के आलिम</string>
+    <string name="scholar_rank_4th_century">चौथी सदी हिजरी के आलिम</string>
+    <string name="scholar_rank_5th_century">पाँचवीं सदी हिजरी के आलिम</string>
+    <string name="scholar_kunya">कुनियत: %1$s</string>
+    <string name="scholar_lifespan_places">उम्र और जगहें</string>
+    <string name="scholar_academic_lineage">इल्मी सिलसिला</string>
+    <string name="scholar_family">परिवार</string>
+    <string name="scholar_biography">जीवनी</string>
+    <string name="scholar_teachers">उस्ताद</string>
+    <string name="scholar_students">शागिर्द</string>
+    <string name="scholar_birth">पैदाइश</string>
+    <string name="scholar_death">वफ़ात</string>
+    <string name="scholar_death_cause">वफ़ात का सबब</string>
+    <string name="scholar_places_of_stay">रहने की जगहें</string>
+    <string name="scholar_parents">माता-पिता</string>
+    <string name="scholar_siblings">भाई-बहन</string>
+    <string name="scholar_spouses">जीवनसाथी</string>
+    <string name="scholar_children">औलाद</string>
+    <string name="read_more">और पढ़ें</string>
+    <string name="show_less">कम दिखाएँ</string>
+    <string name="copy_hadith_number">हदीस नंबर कॉपी करें</string>
+    <string name="add_to_bookmarks">बुकमार्क में जोड़ें</string>
+    <string name="added_to_bookmarks">बुकमार्क में जोड़ दिया गया</string>
+    <string name="remove_from_bookmarks">बुकमार्क से हटाएँ</string>
+    <string name="add_to_collection">कलेक्शन में जोड़ें</string>
+    <string name="added_to_collection">कलेक्शन में जोड़ दिया गया</string>
+    <string name="remove_from_collection">कलेक्शन से हटाएँ</string>
+    <string name="confirm_remove_hadith_from_collection">इस हदीस को कलेक्शन से हटाएँ?</string>
+    <string name="select_collections">कलेक्शन चुनें</string>
+    <string name="bookmarks">बुकमार्क</string>
+    <string name="delete_all_bookmarks">सभी बुकमार्क हटाएँ?</string>
+    <string name="delete_bookmark_confirmation">बुकमार्क हटाएँ?</string>
+    <string name="all_bookmarks_deleted">सभी बुकमार्क हटा दिए गए।</string>
+    <string name="collections">कलेक्शन</string>
+    <string name="no_collections">अभी कोई कलेक्शन नहीं बनाया गया है।</string>
+    <string name="no_collection_items">इस कलेक्शन में कोई हदीस नहीं है। आसानी से पढ़ने के लिए आप अपनी पसंदीदा हदीसें कलेक्शन में सेव कर सकते हैं।</string>
+    <string name="create_collection">कलेक्शन बनाएँ</string>
+    <string name="update_collection">कलेक्शन अपडेट करें</string>
+    <string name="msg_delete_user_collection">क्या आप वाकई इस कलेक्शन को हटाना चाहते हैं? इसमें सेव की गई आपकी सभी हदीसें हट जाएँगी।</string>
+    <string name="copied_to_clipboard">क्लिपबोर्ड पर कॉपी हो गया</string>
+    <string name="paste_log_github_issue">लॉग क्लिपबोर्ड पर कॉपी हो गया है। कृपया इसे GitHub इश्यू में पेस्ट करें।</string>
+    <string name="paste_reference_github_issue">हदीस का हवाला क्लिपबोर्ड पर कॉपी हो गया है। कृपया इसे GitHub इश्यू में पेस्ट करें।</string>
+    <string name="hadith_of_the_day">आज की हदीस</string>
+    <string name="hotd_widget_description">आपकी थीम से मेल खाने वाला सादा और सुकून भरा रोज़ाना हदीस कार्ड।</string>
+    <string name="add_widget_to_home">होम स्क्रीन पर विजेट जोड़ें</string>
+    <string name="add_widget_to_home_desc">अपनी होम स्क्रीन पर आज की हदीस देखें।</string>
+    <string name="widget_pin_unsupported">आपका लॉन्चर अपने आप विजेट पिन नहीं कर सकता। इसे होम स्क्रीन विजेट मेनू से जोड़ें।</string>
+    <string name="widget_empty_hint">अपनी लाइब्रेरी सेटअप पूरा करने के लिए SunnahApp खोलें।</string>
+    <string name="hadith_options">हदीस के विकल्प</string>
+    <string name="share_this_hadith">यह हदीस शेयर करें</string>
+    <string name="copy_hadith_text">हदीस कॉपी करें</string>
+    <string name="report_issue">दिक्कत बताएँ</string>
+    <string name="note">नोट</string>
+    <string name="optional_note">वैकल्पिक नोट</string>
+    <string name="no_hadith_content">हदीस का टेक्स्ट उपलब्ध नहीं है।</string>
+    <string name="no_note">कोई नोट नहीं लिखा है</string>
+    <string name="open_in_reader">रीडर में खोलें</string>
+    <string name="quick_reference_not_found">यह हवाला लोड नहीं हो सका।</string>
+    <string name="hadith_references">हदीस के हवाले</string>
+    <string name="ref_type_sunnahcom">हवाला</string>
+    <string name="ref_type_app">ऐप हवाला</string>
+    <string name="ref_type_in_book">किताब के अंदर का हवाला</string>
+    <string name="ref_type_english_translation">अंग्रेज़ी हवाला</string>
+    <string name="ref_type_arabic_english_book">अरबी/अंग्रेज़ी किताब का हवाला</string>
+    <string name="ref_type_arabic">अरबी हवाला</string>
+    <string name="ref_type_us_msa">USC-MSA वेब (अंग्रेज़ी) हवाला</string>
+    <string name="ref_deprecated">(अब इस्तेमाल में नहीं)</string>
+    <string name="no_references">कोई हवाला नहीं मिला।</string>
+    <string name="no_bookmarks">अभी कोई बुकमार्क नहीं है।</string>
+    <string name="reading_history">पढ़ने की हिस्ट्री</string>
+    <string name="no_reading_history">आपकी पढ़ने की हिस्ट्री यहाँ दिखेगी।</string>
+    <string name="clear_reading_history">पढ़ने की हिस्ट्री साफ़ करें?</string>
+    <string name="reading_history_cleared">पढ़ने की हिस्ट्री साफ़ हो गई।</string>
+    <string name="action_cannot_be_undone">यह काम वापस नहीं किया जा सकता।</string>
+    <string name="last_crash_log">आख़िरी क्रैश लॉग</string>
+    <string name="app_logs">ऐप लॉग</string>
+    <string name="app_logs_desc">क्रैश लॉग, छिपे हुए लॉग</string>
+    <string name="crash_logs">क्रैश लॉग</string>
+    <string name="suppressed_logs">छिपे हुए लॉग</string>
+    <string name="log_removed">लॉग हटा दिया गया</string>
+    <string name="create_issue">इश्यू बनाएँ</string>
+    <string name="no_logs_found">कोई लॉग नहीं मिला</string>
+    <string name="resource_download_source">डाउनलोड सोर्स</string>
+    <string name="resource_download_source_desc">अगर एक सोर्स काम न कर रहा हो, तो दूसरे सोर्स से हदीस फ़ाइलें डाउनलोड करने के लिए इसे चुनें।</string>
+    <string name="open_github_issues">GitHub इश्यू खोलें</string>
+    <string name="daily_reminder">रोज़ाना रिमाइंडर</string>
+    <string name="daily_reminder_desc">रोज़ हदीस पढ़ने के लिए रिमाइंडर पाएँ।</string>
+    <string name="notification_permission">नोटिफ़िकेशन परमिशन</string>
+    <string name="notification_permission_desc">रोज़ाना हदीस रिमाइंडर पाने के लिए कृपया नोटिफ़िकेशन की इजाज़त दें।</string>
+    <string name="download_collection_first">इसे इस्तेमाल करने के लिए कृपया पहले कम से कम एक हदीस किताब डाउनलोड करें।</string>
+    <string name="setting_up">आपकी हदीस लाइब्रेरी तैयार हो रही है</string>
+    <string name="downloadingTranslationProgress">अनुवाद डाउनलोड हो रहा है… %1$d%%</string>
+    <string name="setupDontClose">यह सिर्फ़ एक बार होता है।</string>
+    <string name="onboarding_step_progress">स्टेप %1$d / %2$d</string>
+    <string name="onboardDescLanguage">ऐप को अपनी भाषा में सेट करें। इसे आप बाद में सेटिंग्स से बदल सकते हैं।</string>
+    <string name="onboardDescTheme">चुनें कि ऐप कैसा दिखे। इसे आप बाद में सेटिंग्स से बदल सकते हैं।</string>
+    <string name="onboardDescTranslation">अपनी हदीस अनुवाद भाषा चुनें। यह सेटअप के बाद डाउनलोड होगी।</string>
+    <string name="onboardTranslationWillDownload">सेटअप के बाद डाउनलोड होगा</string>
+    <string name="noInternetConnection">इंटरनेट कनेक्शन नहीं है</string>
+    <string name="selectABook">पहले कोई किताब चुनें।</string>
+    <string name="chapter">बाब</string>
+    <string name="workInProgress">काम चल रहा है</string>
+    <string name="selectTranslation">अनुवाद चुनें</string>
+    <string name="same_as_app_language">ऐप की भाषा जैसा ही</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">डाउनलोड के लिए उपलब्ध</string>
+    <string name="info">जानकारी</string>
+    <string name="book_info">किताब की जानकारी</string>
+    <string name="book_section_preamble">शुरुआत</string>
+    <string name="book_section_intro">परिचय</string>
+    <string name="book_section_notes">नोट्स</string>
+    <string name="book_no_details">इस किताब की कोई और जानकारी नहीं है।</string>
+    <string name="deleteTranslation">अनुवाद हटाएँ?</string>
+    <string name="updateAvailable">अपडेट उपलब्ध है</string>
+    <string name="updateApp">डाउनलोड करने के लिए ऐप अपडेट करें</string>
+    <string name="comingSoon">जल्द आ रहा है</string>
+    <string name="msgTranslationUpdateAvailable">आपके अनुवाद का नया वर्ज़न आ गया है।</string>
+
+    <string name="primaryCollections">मुख्य किताबें</string>
+    <string name="selection">चुनाव</string>
+
+    <string name="no_translation_available">इस आइटम के लिए %1$s अनुवाद अभी नहीं है।</string>
+
+    <string name="hadith_grade_label_format">दर्जा: %1$s</string>
+
+    <string name="hadith_grade_sahih">सहीह</string>
+    <string name="hadith_grade_sahih_desc">सहीह और भरोसेमंद हदीस</string>
+
+    <string name="hadith_grade_sahih_maqtu">सहीह मक़तू‘</string>
+    <string name="hadith_grade_sahih_maqtu_desc">ताबिई से आई हुई सहीह रिवायत</string>
+
+    <string name="hadith_grade_sahih_marfu">सहीह मरफ़ू‘</string>
+    <string name="hadith_grade_sahih_marfu_desc">पैगंबर ﷺ तक पहुँचने वाली सहीह रिवायत</string>
+
+    <string name="hadith_grade_sahih_mauquf">सहीह मौक़ूफ़</string>
+    <string name="hadith_grade_sahih_mauquf_desc">सहाबी से आई हुई सहीह रिवायत</string>
+
+    <string name="hadith_grade_sahih_mauquf_marfu">सहीह मौक़ूफ़ (मरफ़ू‘ के हुक्म में)</string>
+    <string name="hadith_grade_sahih_mauquf_marfu_desc">सहाबी की रिवायत जिसे मरफ़ू‘ माना जाता है</string>
+
+    <string name="hadith_grade_sahih_mutawatir">सहीह मुतवातिर</string>
+    <string name="hadith_grade_sahih_mutawatir_desc">बहुत से लोगों से लगातार बयान की गई सहीह हदीस</string>
+
+    <string name="hadith_grade_hasan">हसन</string>
+    <string name="hadith_grade_hasan_desc">अच्छी और भरोसेमंद हदीस</string>
+
+    <string name="hadith_grade_hasan_sahih">हसन सहीह</string>
+    <string name="hadith_grade_hasan_sahih_desc">हसन और सहीह के बीच के दर्जे की हदीस</string>
+
+    <string name="hadith_grade_hasan_maqtu">हसन मक़तू‘</string>
+    <string name="hadith_grade_hasan_maqtu_desc">ताबिई से आई हुई अच्छी रिवायत</string>
+
+    <string name="hadith_grade_hasan_mauquf">हसन मौक़ूफ़</string>
+    <string name="hadith_grade_hasan_mauquf_desc">सहाबी से आई हुई अच्छी रिवायत</string>
+
+    <string name="hadith_grade_hasan_li_ghairih">हसन लि-ग़ैरिही</string>
+    <string name="hadith_grade_hasan_li_ghairih_desc">दूसरी सनदों के सहारे मज़बूत हुई कमज़ोर रिवायत</string>
+
+    <string name="hadith_grade_daif">ज़ईफ़</string>
+    <string name="hadith_grade_daif_desc">कमज़ोर हदीस</string>
+
+    <string name="hadith_grade_daif_jiddan">बहुत कमज़ोर (ज़ईफ़ जिद्दन)</string>
+    <string name="hadith_grade_daif_jiddan_desc">बहुत ज़्यादा कमज़ोर हदीस</string>
+
+    <string name="hadith_grade_daif_maqtu">ज़ईफ़ मक़तू‘</string>
+    <string name="hadith_grade_daif_maqtu_desc">ताबिई से आई हुई कमज़ोर रिवायत</string>
+
+    <string name="hadith_grade_daif_maqtu_munkar">ज़ईफ़ मुनकर मक़तू‘</string>
+    <string name="hadith_grade_daif_maqtu_munkar_desc">ताबिई से आई हुई खारिज की गई कमज़ोर रिवायत</string>
+
+    <string name="hadith_grade_daif_marfu">ज़ईफ़ मरफ़ू‘</string>
+    <string name="hadith_grade_daif_marfu_desc">पैगंबर ﷺ की तरफ़ मंसूब कमज़ोर रिवायत</string>
+
+    <string name="hadith_grade_daif_mauquf">ज़ईफ़ मौक़ूफ़</string>
+    <string name="hadith_grade_daif_mauquf_desc">सहाबी से आई हुई कमज़ोर रिवायत</string>
+
+    <string name="hadith_grade_daif_munkar">ज़ईफ़ मुनकर</string>
+    <string name="hadith_grade_daif_munkar_desc">भरोसेमंद रावियों के ख़िलाफ़ कमज़ोर रिवायत</string>
+
+    <string name="hadith_grade_daif_mursal">ज़ईफ़ मुरसल</string>
+    <string name="hadith_grade_daif_mursal_desc">ऐसी रिवायत जिसकी सनद में सहाबी का नाम छूटा हो</string>
+
+    <string name="hadith_grade_maqtu">मक़तू‘</string>
+    <string name="hadith_grade_maqtu_desc">ताबिई से आई हुई रिवायत</string>
+
+    <string name="hadith_grade_mauquf">मौक़ूफ़</string>
+    <string name="hadith_grade_mauquf_desc">सहाबी से आई हुई रिवायत</string>
+
+    <string name="hadith_grade_munkar">मुनकर</string>
+    <string name="hadith_grade_munkar_desc">टकराव या कमज़ोरी की वजह से खारिज रिवायत</string>
+
+    <string name="hadith_grade_mawdu">मौज़ू‘</string>
+    <string name="hadith_grade_mawdu_desc">गढ़ी हुई (मनगढ़ंत) हदीस</string>
+
+    <string name="hadith_grade_shadh">शाज़</string>
+    <string name="hadith_grade_shadh_desc">ज़्यादा मज़बूत रिवायतों के ख़िलाफ़ अलग रिवायत</string>
+
+    <string name="hadith_grade_shadh_anha">शाज़ अन्हा</string>
+    <string name="hadith_grade_shadh_anha_desc">अलग तरह की रिवायत</string>
+
+    <string name="hadith_grade_shadh_maqtu">शाज़ मक़तू‘</string>
+    <string name="hadith_grade_shadh_maqtu_desc">ताबिई से आई हुई अलग रिवायत</string>
+
+    <string name="hadith_grade_other">अन्य</string>
+    <string name="hadith_grade_ungraded">दर्जा तय नहीं</string>
+    <string name="reader_grade_filter_title">दर्जे के हिसाब से फ़िल्टर करें</string>
+    <string name="reader_grade_filter_note">चुनी हुई कैटेगरी में कम से कम एक आलिम के दर्जे वाली हदीसें दिखाता है। किसी रिवायत पर उलमा की राय अलग हो सकती है।</string>
+    <string name="reader_grade_filter_empty">इस किताब में चुने हुए फ़िल्टर के हिसाब से कोई हदीस नहीं मिली।</string>
+    <string name="clear_filter">फ़िल्टर हटाएँ</string>
+
+    <string name="msgUpdateAvailable">अपडेट आ गया है! नए फ़ीचर पाने के लिए कृपया ऐप अपडेट करें।</string>
+    <string name="msgUpdateAvailable4Dialog">अपडेट आ गया है!\nकृपया ऐप अपडेट करें।</string>
+    <string name="msgUpdateAvailable2Continue">अपडेट ज़रूरी है!\nआगे बढ़ने के लिए कृपया ऐप अपडेट करें।</string>
+    <string name="later">बाद में</string>
+    <string name="whats_new">नया क्या है</string>
+    <string name="translations">अनुवाद</string>
+    <plurals name="n_updates">
+        <item quantity="one">%1$d अपडेट</item>
+        <item quantity="other">%1$d अपडेट</item>
+    </plurals>
+
+    <string name="searchTips">हदीसें, किताबें या उलमा खोजें</string>
+    <string name="search_tips_title">सर्च टिप्स</string>
+    <string name="search_tip_hadith_number">नंबर से हदीस खोजें</string>
+    <string name="search_tip_book_number">नंबर से किताब खोजें</string>
+    <string name="search_tip_book_hadith">सीधे किसी किताब और हदीस पर जाएँ</string>
+    <string name="search_tip_translation">अनुवाद और तशरीह में खोजें</string>
+    <string name="search_tip_translation_query">रहम</string>
+    <string name="search_tip_arabic">अरबी टेक्स्ट में खोजें</string>
+    <string name="search_tip_scholar">नाम से आलिम खोजें</string>
+    <string name="recent_searches">हाल की खोजें</string>
+    <string name="clear_search_history">सर्च हिस्ट्री साफ़ करें?</string>
+    <string name="clear_search_history_msg">इससे आपकी हाल की सभी खोजें हट जाएँगी।</string>
+    <string name="remove_all">सब हटाएँ</string>
+    <string name="searchIndexingInProgress">हदीस सर्च तैयार हो रहा है। पूरा होने तक नतीजे अधूरे हो सकते हैं।</string>
+    <string name="more_options">और विकल्प</string>
+    <string name="related_hadiths">मिलती-जुलती हदीसें</string>
+    <string name="hadithComparison">हदीस तुलना</string>
+    <string name="hadith_number">हदीस %1$s</string>
+    <string name="compare_hadiths">हदीसों की तुलना करें</string>
+    <string name="no_related_hadiths">मिलती-जुलती कोई हदीस नहीं मिली</string>
+    <string name="no_narrators_found">कोई रावी नहीं मिला</string>
+    <string name="hadith_not_found">हदीस नहीं मिली</string>
+    <string name="no_hadith_text">कोई टेक्स्ट उपलब्ध नहीं है</string>
+    <string name="select_for_comparison">तुलना के लिए चुनें</string>
+    <string name="selected_for_comparison">तुलना के लिए चुना गया</string>
+    <string name="read_hadith">पढ़ें »</string>
+    <string name="select_two_hadiths_to_compare">तुलना के लिए दो हदीसें चुनें</string>
+    <string name="collapse">छोटा करें</string>
+    <string name="expand">बड़ा करें</string>
+
+    <string name="updated_just_now">अभी अपडेट हुआ</string>
+    <plurals name="updated_minutes">
+        <item quantity="one">%1$d मिनट पहले अपडेट हुआ</item>
+        <item quantity="other">%1$d मिनट पहले अपडेट हुआ</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">%1$d घंटे पहले अपडेट हुआ</item>
+        <item quantity="other">%1$d घंटे पहले अपडेट हुआ</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">%1$d दिन पहले अपडेट हुआ</item>
+        <item quantity="other">%1$d दिन पहले अपडेट हुआ</item>
+    </plurals>
+    <plurals name="item_count">
+        <item quantity="one">%1$d आइटम</item>
+        <item quantity="other">%1$d आइटम</item>
+    </plurals>
+
+    <string name="interests">पसंद</string>
+
+    <string name="share_via">इसके ज़रिए शेयर करें</string>
+    <string name="indexing_hadith_data">हदीस डेटा इंडेक्स हो रहा है</string>
+    <string name="reader_book_number">किताब %1$s</string>
+    <string name="organizing_collection">%1$s तैयार हो रहा है…</string>
+    <string name="hadith_setup_storage_full">हदीस डेटाबेस सेटअप करने के लिए फ़ोन में जगह कम है।</string>
+
+    <string name="explore">एक्सप्लोर</string>
+    <string name="explanations">तशरीह</string>
+    <string name="explanation">हदीस</string>
+    <string name="explanations_subtitle">कैटेगरी के हिसाब से हदीसें और उनकी तशरीह देखें</string>
+    <string name="no_explanations_found">कोई हदीस नहीं मिली</string>
+    <string name="explore_search_placeholder">हदीसें खोजें…</string>
+    <string name="explore_open_global_search">ग्लोबल सर्च में खोजें</string>
+    <string name="explore_featured_label">ख़ास हदीस</string>
+    <string name="explore_continue_reading">आगे पढ़ें</string>
+    <string name="explore_filter_all">सभी</string>
+    <string name="explore_filter_sahih">सहीह</string>
+    <string name="explore_categories">कैटेगरी</string>
+    <string name="explore_subcategories">सब-कैटेगरी</string>
+    <string name="explore_loading_more">और हदीसें लोड हो रही हैं</string>
+    <string name="explore_section_explanation">तशरीह</string>
+    <string name="commentary">शरह</string>
+    <string name="explore_section_benefits">अहम बातें</string>
+    <string name="explore_section_related">मिलता-जुलता</string>
+    <string name="explore_section_references">हवाले</string>
+    <string name="explore_share_explanation">हदीस शेयर करें</string>
+    <string name="explore_copy_explanation">हदीस कॉपी करें</string>
+    <string name="explore_explanations_for_hadith">इस हदीस की तशरीह</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$d सब-कैटेगरी</item>
+        <item quantity="other">%1$d सब-कैटेगरी</item>
+    </plurals>
+    <string name="all_collections">सभी किताबें</string>
+    <string name="reference_not_found">हवाले लोड नहीं हो सके।</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$d हदीस</item>
+        <item quantity="other">%1$d हदीसें</item>
+    </plurals>
+</resources>

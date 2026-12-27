@@ -1,0 +1,495 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_version">Версия приложения</string>
+
+    <string name="next">Далее</string>
+    <string name="skip">Пропустить</string>
+    <string name="back">Назад</string>
+    <string name="getStarted">Начать</string>
+    <string name="previous">Предыдущий</string>
+    <string name="top">Наверх</string>
+    <string name="cancel">Отмена</string>
+    <string name="close">Закрыть</string>
+    <string name="clear">Очистить</string>
+    <string name="delete">Удалить</string>
+    <string name="create">Создать</string>
+    <string name="goBack">Вернуться</string>
+    <string name="copy">Копировать</string>
+    <string name="selectAll">Выбрать всё</string>
+    <string name="enable">Включить</string>
+    <string name="disable">Выключить</string>
+    <string name="enabled">Включено</string>
+    <string name="disabled">Выключено</string>
+    <string name="allow">Разрешить</string>
+    <string name="download">Скачать</string>
+    <string name="download_language_resources_title">Скачать ресурсы для языка «%1$s»?</string>
+    <string name="download_language_resources_msg">Скачайте перевод и шрифты (%1$s) для чтения и поиска.</string>
+    <string name="downloading">Загрузка…</string>
+    <string name="downloaded">Загружено</string>
+    <string name="refresh">Обновить</string>
+    <string name="retry">Повторить</string>
+    <string name="download_failed">Ошибка загрузки</string>
+    <string name="download_error_network_title">Ошибка подключения</string>
+    <string name="download_error_network_desc">Не удалось подключиться. Проверьте интернет и повторите попытку.</string>
+    <string name="download_error_storage_title">Недостаточно памяти</string>
+    <string name="download_error_storage_desc">Освободите место на устройстве и повторите попытку.</string>
+    <string name="download_error_incomplete_title">Загрузка не завершена</string>
+    <string name="download_error_incomplete_desc">Загрузка завершилась с ошибкой. Пожалуйста, попробуйте снова.</string>
+    <string name="download_error_update_title">Требуется обновление</string>
+    <string name="download_error_update_desc">Пожалуйста, обновите приложение, чтобы скачать это.</string>
+    <string name="download_error_unknown_desc">Не удалось скачать сейчас. Пожалуйста, попробуйте через некоторое время.</string>
+    <string name="viewAll">Показать все</string>
+
+    <string name="bookNumberTitle">Книга %1$s: %2$s</string>
+
+    <string name="books">Книги</string>
+    <string name="hadiths">Хадисы</string>
+    <string name="totalBooks">Всего книг: %1$d</string>
+    <string name="totalHadiths">Всего хадисов: %1$d</string>
+    <string name="previousHadith">Предыдущий хадис</string>
+    <string name="nextHadith">Следующий хадис</string>
+    <string name="previousBook">Предыдущая книга</string>
+    <string name="nextBook">Следующая книга</string>
+
+    <string name="search">Поиск</string>
+    <string name="global_search">Глобальный поиск</string>
+    <string name="search_placeholder">Введите запрос…</string>
+    <string name="search_book">Поиск книги…</string>
+    <string name="search_hadith">Поиск хадиса…</string>
+    <string name="search_filter">Фильтр поиска</string>
+    <string name="search_in">Искать в…</string>
+    <string name="search_for">Что искать…</string>
+    <string name="search_hint">Поиск…</string>
+    <string name="search_match">Совпадение</string>
+    <string name="search_match_any_words">Любые слова</string>
+    <string name="search_match_any_words_desc">Находить результаты, содержащие одно или несколько слов запроса.</string>
+    <string name="search_match_all_words">Все слова</string>
+    <string name="search_match_all_words_desc">Находить результаты, содержащие все слова запроса.</string>
+    <string name="search_match_exact_phrase">Точная фраза</string>
+    <string name="search_match_exact_phrase_desc">Находить слова в том же порядке, например «прежние грехи».</string>
+    <string name="apply_filter">Применить фильтр</string>
+    <string name="no_results_found">Ничего не найдено</string>
+    <plurals name="results_found">
+        <item quantity="one">Найден %1$d результат</item>
+        <item quantity="few">Найдено %1$d результата</item>
+        <item quantity="many">Найдено %1$d результатов</item>
+        <item quantity="other">Найдено %1$d результата</item>
+    </plurals>
+    <string name="search_result_menu">Меню результата поиска</string>
+    <string name="clear_search">Очистить поиск</string>
+
+    <string name="menu">Меню</string>
+    <string name="settings">Настройки</string>
+    <string name="app_settings">Настройки приложения</string>
+    <string name="reader_settings">Настройки чтения</string>
+    <string name="other_settings">Другое</string>
+    <string name="advanced_settings">Расширенные настройки</string>
+
+    <string name="home">Главная</string>
+    <string name="history">История</string>
+    <string name="library">Библиотека</string>
+    <string name="theme_default">По умолчанию</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_blue">Синяя</string>
+    <string name="theme_red">Красная</string>
+    <string name="theme_purple">Пурпурная</string>
+    <string name="theme_violet">Фиолетовая</string>
+    <string name="theme_yellow">Жёлтая</string>
+    <string name="theme_mono">Монохромная</string>
+    <string name="app_langauge">Язык приложения</string>
+    <string name="app_theme">Тема</string>
+    <string name="theme_colors">Цвета темы</string>
+    <string name="theme_mode">Режим темы</string>
+    <string name="light">Светлый</string>
+    <string name="dark">Тёмный</string>
+    <string name="system_default">Как в системе</string>
+    <string name="theme_dark_description">Тёмная тема снижает расход заряда и удобнее для глаз</string>
+    <string name="theme_default_description">Подстраиваться под системные настройки</string>
+    <string name="dynamic_color">Динамические цвета</string>
+    <string name="dynamic_color_description">Подбирать тему под цвета вашей системы</string>
+    <string name="theme_amoled_description">Использовать чисто чёрный фон в тёмном режиме</string>
+    <string name="github">GitHub</string>
+    <string name="github_description">Посетите репозиторий приложения на GitHub, чтобы сообщить о проблеме или внести вклад</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="about_us">О нас</string>
+    <string name="rate_app">Оценить приложение</string>
+    <string name="share_app">Поделиться приложением</string>
+    <string name="share_app_msg">SunnahApp — бесплатное приложение с открытым исходным кодом для чтения и изучения Сунны Пророка ﷺ. Удобный интерфейс, переводы, расширенный поиск, напоминания и многое другое.\n\nСКАЧАТЬ СЕЙЧАС:\n%1$s</string>
+    <string name="install_quranapp">Установить QuranApp</string>
+    <string name="install_quranapp_description">Читайте этот фрагмент Корана с переводами, пословным смыслом, чтением и многим другим. QuranApp — бесплатное, безопасное приложение с открытым кодом</string>
+    <string name="install_quranapp_description_short">Бесплатный, безопасный и с открытым кодом</string>
+    <string name="install_from_google_play">Установить из Google Play</string>
+    <string name="install_from_github">Установить с GitHub</string>
+    <string name="donate">Поддержать нас</string>
+    <string name="reader_layout">Макет чтения</string>
+    <string name="hadith_layout_description">Горизонтальный — хадисы пролистываются влево и вправо.\nВертикальный — хадисы прокручиваются вверх и вниз.</string>
+    <string name="horizontal">Горизонтальный</string>
+    <string name="vertical">Вертикальный</string>
+    <string name="add">Добавить</string>
+    <string name="label_new">Новое</string>
+    <string name="remove">Удалить</string>
+    <string name="update">Обновить</string>
+    <string name="edit">Изменить</string>
+    <string name="done">Готово</string>
+    <string name="reset">Сбросить</string>
+    <string name="select_color">Выбрать цвет</string>
+    <string name="select_icon">Выбрать значок</string>
+    <string name="change_to_horizontal_layout">Переключить на горизонтальный макет</string>
+    <string name="change_to_vertical_layout">Переключить на вертикальный макет</string>
+    <string name="text_size_and_style">Размер и стиль текста</string>
+    <string name="serif_font_style">Шрифт с засечками (Serif)</string>
+    <string name="download_fonts_pending">Ожидается загрузка шрифтов</string>
+    <string name="justify_text">Выравнивание по ширине</string>
+    <string name="hide_tashkeel">Скрыть огласовки (ташкиль)</string>
+    <string name="arabic_text_size">Размер арабского текста</string>
+    <string name="translation_text_size">Размер текста перевода</string>
+    <string name="hadith_text_option">Отображение текста хадиса</string>
+    <string name="show_arabic_and_translation">Показывать арабский текст и перевод</string>
+    <string name="show_only_arabic">Показывать только арабский текст</string>
+    <string name="show_only_translation">Показывать только перевод</string>
+    <string name="show_sanad">Показывать иснад (санад)</string>
+    <string name="show_sanad_description">Показывать цепочку передатчиков в текстах хадисов</string>
+    <string name="keep_screen_on_title">Не выключать экран при чтении</string>
+    <string name="keep_screen_on_description">Не даёт экрану гаснуть во время чтения. Выключите для экономии заряда.</string>
+    <string name="show_chapter">Показывать главу</string>
+    <string name="manage_collections">Управление коллекциями</string>
+    <string name="about_collection">Об этой коллекции</string>
+    <string name="delete_collection">Удалить коллекцию?</string>
+    <string name="collection_name">Название коллекции</string>
+    <string name="collection_name_hint">Введите название коллекции</string>
+    <string name="description">Описание</string>
+    <string name="collection_description_hint">Введите описание коллекции</string>
+    <string name="msg_delete_collection">Вы уверены, что хотите удалить эту коллекцию?</string>
+    <string name="msg_collection_deleted">Коллекция успешно удалена.</string>
+    <string name="narrators_chain">Цепочка передатчиков</string>
+    <string name="desc_narrators_chain">Посмотреть цепочку передатчиков</string>
+    <string name="scholar_info">Информация об учёном</string>
+    <string name="scholars">Учёные</string>
+    <string name="scholar_rank_prophet">Пророк</string>
+    <string name="scholar_rank_companion">Сподвижник (сахаба)</string>
+    <string name="scholar_rank_follower">Последователь (табиин)</string>
+    <string name="scholar_rank_successor">Последователь последователей (таби табиин)</string>
+    <string name="scholar_rank_3rd_century">Учёный III века по хиджре</string>
+    <string name="scholar_rank_4th_century">Учёный IV века по хиджре</string>
+    <string name="scholar_rank_5th_century">Учёный V века по хиджре</string>
+    <string name="scholar_kunya">Кунья: %1$s</string>
+    <string name="scholar_lifespan_places">Годы жизни и места</string>
+    <string name="scholar_academic_lineage">Научная преемственность</string>
+    <string name="scholar_family">Семья</string>
+    <string name="scholar_biography">Биография</string>
+    <string name="scholar_teachers">Учителя</string>
+    <string name="scholar_students">Ученики</string>
+    <string name="scholar_birth">Рождение</string>
+    <string name="scholar_death">Смерть</string>
+    <string name="scholar_death_cause">Причина смерти</string>
+    <string name="scholar_places_of_stay">Места проживания</string>
+    <string name="scholar_parents">Родители</string>
+    <string name="scholar_siblings">Братья и сёстры</string>
+    <string name="scholar_spouses">Супруги</string>
+    <string name="scholar_children">Дети</string>
+    <string name="read_more">Читать далее</string>
+    <string name="show_less">Свернуть</string>
+    <string name="copy_hadith_number">Копировать номер хадиса</string>
+    <string name="add_to_bookmarks">Добавить в закладки</string>
+    <string name="added_to_bookmarks">Добавлено в закладки</string>
+    <string name="remove_from_bookmarks">Удалить из закладок</string>
+    <string name="add_to_collection">Добавить в коллекцию</string>
+    <string name="added_to_collection">Добавлено в коллекцию</string>
+    <string name="remove_from_collection">Удалить из коллекции</string>
+    <string name="confirm_remove_hadith_from_collection">Удалить этот хадис из коллекции?</string>
+    <string name="select_collections">Выбрать коллекции</string>
+    <string name="bookmarks">Закладки</string>
+    <string name="delete_all_bookmarks">Удалить все закладки?</string>
+    <string name="delete_bookmark_confirmation">Удалить закладку?</string>
+    <string name="all_bookmarks_deleted">Все закладки удалены.</string>
+    <string name="collections">Коллекции</string>
+    <string name="no_collections">Коллекции ещё не созданы.</string>
+    <string name="no_collection_items">В этой коллекции нет хадисов. Вы можете упорядочить любимые хадисы по коллекциям для удобного доступа.</string>
+    <string name="create_collection">Создать коллекцию</string>
+    <string name="update_collection">Обновить коллекцию</string>
+    <string name="msg_delete_user_collection">Вы уверены, что хотите удалить эту коллекцию? Все сохранённые в ней хадисы будут удалены.</string>
+    <string name="copied_to_clipboard">Скопировано в буфер обмена</string>
+    <string name="paste_log_github_issue">Журнал скопирован в буфер обмена. Пожалуйста, вставьте его в issue на GitHub.</string>
+    <string name="paste_reference_github_issue">Ссылка на хадис скопирована в буфер обмена. Пожалуйста, вставьте её в issue на GitHub.</string>
+    <string name="hadith_of_the_day">Хадис дня</string>
+    <string name="hotd_widget_description">Спокойная карточка ежедневного хадиса в стиле вашей темы.</string>
+    <string name="add_widget_to_home">Добавить виджет на главный экран</string>
+    <string name="add_widget_to_home_desc">Показывать хадис дня на главном экране.</string>
+    <string name="widget_pin_unsupported">Ваш лаунчер не поддерживает автоматическое закрепление виджетов. Добавьте его через меню виджетов на главном экране.</string>
+    <string name="widget_empty_hint">Откройте SunnahApp, чтобы завершить настройку библиотеки.</string>
+    <string name="hadith_options">Параметры хадиса</string>
+    <string name="share_this_hadith">Поделиться этим хадисом</string>
+    <string name="copy_hadith_text">Копировать текст хадиса</string>
+    <string name="report_issue">Сообщить о проблеме</string>
+    <string name="note">Заметка</string>
+    <string name="optional_note">Необязательная заметка</string>
+    <string name="no_hadith_content">Текст хадиса недоступен.</string>
+    <string name="no_note">Заметка не добавлена</string>
+    <string name="open_in_reader">Открыть в читалке</string>
+    <string name="quick_reference_not_found">Не удалось загрузить указанный хадис.</string>
+    <string name="hadith_references">Ссылки на хадис</string>
+    <string name="ref_type_sunnahcom">Ссылка</string>
+    <string name="ref_type_app">Ссылка в приложении</string>
+    <string name="ref_type_in_book">Ссылка в книге</string>
+    <string name="ref_type_english_translation">Английская ссылка</string>
+    <string name="ref_type_arabic_english_book">Арабско-английская ссылка на книгу</string>
+    <string name="ref_type_arabic">Арабская ссылка</string>
+    <string name="ref_type_us_msa">Веб-ссылка USC-MSA (англ.)</string>
+    <string name="ref_deprecated">(устарело)</string>
+    <string name="no_references">Ссылки отсутствуют.</string>
+    <string name="no_bookmarks">Закладок пока нет.</string>
+    <string name="reading_history">История чтения</string>
+    <string name="no_reading_history">Здесь появится ваша история чтения.</string>
+    <string name="clear_reading_history">Очистить историю чтения?</string>
+    <string name="reading_history_cleared">История чтения очищена.</string>
+    <string name="action_cannot_be_undone">Это действие нельзя отменить.</string>
+    <string name="last_crash_log">Последний журнал сбоя</string>
+    <string name="app_logs">Журналы приложения</string>
+    <string name="app_logs_desc">Журналы сбоев, подавленные журналы</string>
+    <string name="crash_logs">Журналы сбоев</string>
+    <string name="suppressed_logs">Подавленные журналы</string>
+    <string name="log_removed">Журнал удалён</string>
+    <string name="create_issue">Создать issue</string>
+    <string name="no_logs_found">Журналы не найдены</string>
+    <string name="resource_download_source">Источник загрузки ресурсов</string>
+    <string name="resource_download_source_desc">Используйте этот параметр для загрузки ресурсов хадисов из другого источника, если основной не работает.</string>
+    <string name="open_github_issues">Открыть issues на GitHub</string>
+    <string name="daily_reminder">Ежедневное напоминание</string>
+    <string name="daily_reminder_desc">Получайте ежедневное напоминание о хадисе.</string>
+    <string name="notification_permission">Разрешение на уведомления</string>
+    <string name="notification_permission_desc">Пожалуйста, разрешите уведомления, чтобы получать ежедневные напоминания о хадисах.</string>
+    <string name="download_collection_first">Чтобы использовать эту функцию, сначала скачайте хотя бы один сборник хадисов.</string>
+    <string name="setting_up">Подготовка вашей библиотеки хадисов</string>
+    <string name="downloadingTranslationProgress">Загрузка перевода… %1$d%%</string>
+    <string name="setupDontClose">Это происходит только один раз.</string>
+    <string name="onboarding_step_progress">Шаг %1$d из %2$d</string>
+    <string name="onboardDescLanguage">Настройте приложение на своём языке. Это можно изменить позже в настройках.</string>
+    <string name="onboardDescTheme">Выберите внешний вид приложения. Это можно изменить позже в настройках.</string>
+    <string name="onboardDescTranslation">Выберите язык перевода хадисов. Он будет скачан после настройки.</string>
+    <string name="onboardTranslationWillDownload">Будет скачан после настройки</string>
+    <string name="noInternetConnection">Нет подключения к интернету</string>
+    <string name="selectABook">Сначала выберите книгу.</string>
+    <string name="chapter">Глава</string>
+    <string name="workInProgress">В разработке</string>
+    <string name="selectTranslation">Выбрать перевод</string>
+    <string name="same_as_app_language">Как язык приложения</string>
+    <string name="same_as_app_language_format">%1$s (%2$s)</string>
+    <string name="available_to_download">Доступно для загрузки</string>
+    <string name="info">Информация</string>
+    <string name="book_info">Информация о книге</string>
+    <string name="book_section_preamble">Предисловие</string>
+    <string name="book_section_intro">Введение</string>
+    <string name="book_section_notes">Примечания</string>
+    <string name="book_no_details">Дополнительной информации для этой книги нет.</string>
+    <string name="deleteTranslation">Удалить перевод?</string>
+    <string name="updateAvailable">Доступно обновление</string>
+    <string name="updateApp">Обновите приложение для загрузки</string>
+    <string name="comingSoon">Скоро</string>
+    <string name="msgTranslationUpdateAvailable">Доступна более новая версия вашего перевода.</string>
+
+    <string name="primaryCollections">Основные сборники</string>
+    <string name="selection">Подборка</string>
+
+    <string name="no_translation_available">Перевод (%1$s) недоступен для этого элемента.</string>
+
+    <string name="hadith_grade_label_format">Степень: %1$s</string>
+
+    <string name="hadith_grade_sahih">Сахих</string>
+    <string name="hadith_grade_sahih_desc">Достоверный хадис</string>
+
+    <string name="hadith_grade_sahih_maqtu">Сахих макту</string>
+    <string name="hadith_grade_sahih_maqtu_desc">Достоверное сообщение от табиина</string>
+
+    <string name="hadith_grade_sahih_marfu">Сахих марфу</string>
+    <string name="hadith_grade_sahih_marfu_desc">Достоверное сообщение, возводимое к Пророку ﷺ</string>
+
+    <string name="hadith_grade_sahih_mauquf">Сахих маукуф</string>
+    <string name="hadith_grade_sahih_mauquf_desc">Достоверное сообщение от сподвижника</string>
+
+    <string name="hadith_grade_sahih_mauquf_marfu">Сахих маукуф в положении марфу</string>
+    <string name="hadith_grade_sahih_mauquf_marfu_desc">Сообщение от сподвижника, приравниваемое к пророческому</string>
+
+    <string name="hadith_grade_sahih_mutawatir">Сахих мутаватир</string>
+    <string name="hadith_grade_sahih_mutawatir_desc">Достоверный хадис, переданный множеством путей</string>
+
+    <string name="hadith_grade_hasan">Хасан</string>
+    <string name="hadith_grade_hasan_desc">Хороший и надёжный хадис</string>
+
+    <string name="hadith_grade_hasan_sahih">Хасан сахих</string>
+    <string name="hadith_grade_hasan_sahih_desc">Хадис со степенью между хасан и сахих</string>
+
+    <string name="hadith_grade_hasan_maqtu">Хасан макту</string>
+    <string name="hadith_grade_hasan_maqtu_desc">Хорошее сообщение от табиина</string>
+
+    <string name="hadith_grade_hasan_mauquf">Хасан маукуф</string>
+    <string name="hadith_grade_hasan_mauquf_desc">Хорошее сообщение от сподвижника</string>
+
+    <string name="hadith_grade_hasan_li_ghairih">Хасан ли-гайрихи</string>
+    <string name="hadith_grade_hasan_li_ghairih_desc">Слабое сообщение, усиленное другими цепочками</string>
+
+    <string name="hadith_grade_daif">Даиф</string>
+    <string name="hadith_grade_daif_desc">Слабый хадис</string>
+
+    <string name="hadith_grade_daif_jiddan">Очень слабый</string>
+    <string name="hadith_grade_daif_jiddan_desc">Крайне слабый хадис</string>
+
+    <string name="hadith_grade_daif_maqtu">Слабый макту</string>
+    <string name="hadith_grade_daif_maqtu_desc">Слабое сообщение от табиина</string>
+
+    <string name="hadith_grade_daif_maqtu_munkar">Слабый мункар макту</string>
+    <string name="hadith_grade_daif_maqtu_munkar_desc">Отвергаемое слабое сообщение от табиина</string>
+
+    <string name="hadith_grade_daif_marfu">Слабый марфу</string>
+    <string name="hadith_grade_daif_marfu_desc">Слабое сообщение, возводимое к Пророку ﷺ</string>
+
+    <string name="hadith_grade_daif_mauquf">Слабый маукуф</string>
+    <string name="hadith_grade_daif_mauquf_desc">Слабое сообщение от сподвижника</string>
+
+    <string name="hadith_grade_daif_munkar">Слабый мункар</string>
+    <string name="hadith_grade_daif_munkar_desc">Слабое сообщение, противоречащее надёжным передатчикам</string>
+
+    <string name="hadith_grade_daif_mursal">Слабый мурсаль</string>
+    <string name="hadith_grade_daif_mursal_desc">Сообщение с пропущенным сподвижником в цепочке</string>
+
+    <string name="hadith_grade_maqtu">Макту</string>
+    <string name="hadith_grade_maqtu_desc">Сообщение от табиина</string>
+
+    <string name="hadith_grade_mauquf">Маукуф</string>
+    <string name="hadith_grade_mauquf_desc">Сообщение от сподвижника</string>
+
+    <string name="hadith_grade_munkar">Мункар</string>
+    <string name="hadith_grade_munkar_desc">Отвергаемое сообщение из-за противоречия или слабости</string>
+
+    <string name="hadith_grade_mawdu">Мауду</string>
+    <string name="hadith_grade_mawdu_desc">Вымышленный хадис</string>
+
+    <string name="hadith_grade_shadh">Шазз</string>
+    <string name="hadith_grade_shadh_desc">Аномальный (отклоняющийся) хадис, противоречащий более сильным сообщениям</string>
+
+    <string name="hadith_grade_shadh_anha">Шазз анха</string>
+    <string name="hadith_grade_shadh_anha_desc">Аномальный вариант сообщения</string>
+
+    <string name="hadith_grade_shadh_maqtu">Шазз макту</string>
+    <string name="hadith_grade_shadh_maqtu_desc">Аномальное сообщение от табиина</string>
+
+    <string name="hadith_grade_other">Другое</string>
+    <string name="hadith_grade_ungraded">Без оценки</string>
+    <string name="reader_grade_filter_title">Фильтр по степени достоверности</string>
+    <string name="reader_grade_filter_note">Показывает хадисы хотя бы с одной научной оценкой в выбранных категориях. Мнения учёных могут различаться.</string>
+    <string name="reader_grade_filter_empty">В этой книге нет хадисов, соответствующих выбранным фильтрам достоверности.</string>
+    <string name="clear_filter">Сбросить фильтр</string>
+
+    <string name="msgUpdateAvailable">ДОСТУПНО ОБНОВЛЕНИЕ! Пожалуйста, обновите приложение, чтобы получить новые функции.</string>
+    <string name="msgUpdateAvailable4Dialog">ДОСТУПНО ОБНОВЛЕНИЕ!\nПожалуйста, обновите приложение.</string>
+    <string name="msgUpdateAvailable2Continue">ТРЕБУЕТСЯ ОБНОВЛЕНИЕ!\nПожалуйста, обновите приложение для продолжения.</string>
+    <string name="later">Позже</string>
+    <string name="whats_new">Что нового</string>
+    <string name="translations">Переводы</string>
+    <plurals name="n_updates">
+        <item quantity="one">%1$d обновление</item>
+        <item quantity="few">%1$d обновления</item>
+        <item quantity="many">%1$d обновлений</item>
+        <item quantity="other">%1$d обновления</item>
+    </plurals>
+
+    <string name="searchTips">Ищите хадисы, книги или учёных</string>
+    <string name="search_tips_title">Советы по поиску</string>
+    <string name="search_tip_hadith_number">Найти хадис по номеру</string>
+    <string name="search_tip_book_number">Найти книгу по номеру</string>
+    <string name="search_tip_book_hadith">Перейти к книге и хадису</string>
+    <string name="search_tip_translation">Искать по переводам и толкованиям</string>
+    <string name="search_tip_translation_query">милость</string>
+    <string name="search_tip_arabic">Искать в арабском тексте</string>
+    <string name="search_tip_scholar">Искать учёных по имени</string>
+    <string name="recent_searches">Недавние запросы</string>
+    <string name="clear_search_history">Очистить историю поиска?</string>
+    <string name="clear_search_history_msg">Это удалит все ваши недавние поисковые запросы.</string>
+    <string name="remove_all">Удалить все</string>
+    <string name="searchIndexingInProgress">Подготовка поиска по хадисам. Результаты могут быть неполными до завершения индексации.</string>
+    <string name="more_options">Ещё</string>
+    <string name="related_hadiths">Связанные хадисы</string>
+    <string name="hadithComparison">Сравнение хадисов</string>
+    <string name="hadith_number">Хадис %1$s</string>
+    <string name="compare_hadiths">Сравнить хадисы</string>
+    <string name="no_related_hadiths">Связанные хадисы не найдены</string>
+    <string name="no_narrators_found">Передатчики не найдены</string>
+    <string name="hadith_not_found">Хадис не найден</string>
+    <string name="no_hadith_text">Текст отсутствует</string>
+    <string name="select_for_comparison">Выбрать для сравнения</string>
+    <string name="selected_for_comparison">Выбрано для сравнения</string>
+    <string name="read_hadith">Читать »</string>
+    <string name="select_two_hadiths_to_compare">Выберите два хадиса для сравнения</string>
+    <string name="collapse">Свернуть</string>
+    <string name="expand">Развернуть</string>
+
+    <string name="updated_just_now">Обновлено только что</string>
+    <plurals name="updated_minutes">
+        <item quantity="one">Обновлено %1$d минуту назад</item>
+        <item quantity="few">Обновлено %1$d минуты назад</item>
+        <item quantity="many">Обновлено %1$d минут назад</item>
+        <item quantity="other">Обновлено %1$d минуты назад</item>
+    </plurals>
+    <plurals name="updated_hours">
+        <item quantity="one">Обновлено %1$d час назад</item>
+        <item quantity="few">Обновлено %1$d часа назад</item>
+        <item quantity="many">Обновлено %1$d часов назад</item>
+        <item quantity="other">Обновлено %1$d часа назад</item>
+    </plurals>
+    <plurals name="updated_days">
+        <item quantity="one">Обновлено %1$d день назад</item>
+        <item quantity="few">Обновлено %1$d дня назад</item>
+        <item quantity="many">Обновлено %1$d дней назад</item>
+        <item quantity="other">Обновлено %1$d дня назад</item>
+    </plurals>
+    <plurals name="item_count">
+        <item quantity="one">%1$d элемент</item>
+        <item quantity="few">%1$d элемента</item>
+        <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элемента</item>
+    </plurals>
+
+    <string name="interests">Интересы</string>
+
+    <string name="share_via">Поделиться через</string>
+    <string name="indexing_hadith_data">Индексация данных хадисов</string>
+    <string name="reader_book_number">Книга %1$s</string>
+    <string name="organizing_collection">Подготовка: %1$s…</string>
+    <string name="hadith_setup_storage_full">Недостаточно места для настройки базы данных хадисов.</string>
+
+    <string name="explore">Обзор</string>
+    <string name="explanations">Толкования</string>
+    <string name="explanation">Хадис</string>
+    <string name="explanations_subtitle">Просматривайте хадисы и толкования по категориям</string>
+    <string name="no_explanations_found">Хадисы не найдены</string>
+    <string name="explore_search_placeholder">Поиск хадисов…</string>
+    <string name="explore_open_global_search">Искать в глобальном поиске</string>
+    <string name="explore_featured_label">Избранный хадис</string>
+    <string name="explore_continue_reading">Продолжить чтение</string>
+    <string name="explore_filter_all">Все</string>
+    <string name="explore_filter_sahih">Достоверные (сахих)</string>
+    <string name="explore_categories">Категории</string>
+    <string name="explore_subcategories">Подкатегории</string>
+    <string name="explore_loading_more">Загрузка хадисов…</string>
+    <string name="explore_section_explanation">Толкование</string>
+    <string name="commentary">Комментарий (шарх)</string>
+    <string name="explore_section_benefits">Основные выводы</string>
+    <string name="explore_section_related">Связанное</string>
+    <string name="explore_section_references">Ссылки</string>
+    <string name="explore_share_explanation">Поделиться хадисом</string>
+    <string name="explore_copy_explanation">Копировать хадис</string>
+    <string name="explore_explanations_for_hadith">Толкования этого хадиса</string>
+    <plurals name="subcategory_count">
+        <item quantity="one">%1$d подкатегория</item>
+        <item quantity="few">%1$d подкатегории</item>
+        <item quantity="many">%1$d подкатегорий</item>
+        <item quantity="other">%1$d подкатегории</item>
+    </plurals>
+    <string name="all_collections">Все сборники</string>
+    <string name="reference_not_found">Не удалось загрузить связанные элементы.</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%1$d хадис</item>
+        <item quantity="few">%1$d хадиса</item>
+        <item quantity="many">%1$d хадисов</item>
+        <item quantity="other">%1$d хадиса</item>
+    </plurals>
+</resources>
