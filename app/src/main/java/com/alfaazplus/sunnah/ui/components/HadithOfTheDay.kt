@@ -19,7 +19,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alfaazplus.sunnah.R
@@ -42,11 +45,14 @@ import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
 import com.alfaazplus.sunnah.ui.components.common.IconButton
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
+import com.alfaazplus.sunnah.ui.components.settings.DailyReminderSheet
 import com.alfaazplus.sunnah.ui.models.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.theme.FontRole
 import com.alfaazplus.sunnah.ui.theme.LanguageFontRegistry
 import com.alfaazplus.sunnah.ui.theme.tightTextStyle
+import com.alfaazplus.sunnah.ui.utils.keys.Keys
 import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
+import com.alfaazplus.sunnah.ui.utils.shared_preference.DataStoreManager
 import com.alfaazplus.sunnah.ui.utils.text.HadithRichTextColors
 import com.alfaazplus.sunnah.ui.utils.text.buildHadithAnnotatedString
 import com.alfaazplus.sunnah.ui.utils.text.forLanguage
@@ -226,6 +232,9 @@ private fun HotdFooter(
     val context = LocalContext.current
     val resources = LocalResources.current
     val iconTint = Color.LightGray
+    val hotdEnabled = DataStoreManager.observe(booleanPreferencesKey(Keys.DAILY_REMINDER), false)
+
+    var showDailyReminderSheet by remember { mutableStateOf(false) }
 
     HorizontalDivider(
         color = palette.mutedSurface,
@@ -254,6 +263,15 @@ private fun HotdFooter(
         Spacer(Modifier.weight(1f))
 
         IconButton(
+            painter = painterResource(id = R.drawable.bell),
+            contentDescription = stringResource(R.string.daily_reminder),
+            tint = if (hotdEnabled) MaterialTheme.colorScheme.primary else iconTint,
+            small = true,
+        ) {
+            showDailyReminderSheet = true
+        }
+
+        IconButton(
             painter = painterResource(id = R.drawable.ic_share),
             tint = iconTint,
             small = true,
@@ -277,6 +295,13 @@ private fun HotdFooter(
             )
         }
     }
+
+    DailyReminderSheet(
+        isOpen = showDailyReminderSheet,
+        onClose = {
+            showDailyReminderSheet = false
+        },
+    )
 }
 
 @Composable

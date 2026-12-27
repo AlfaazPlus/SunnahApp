@@ -163,7 +163,8 @@ interface ExplanationsDao {
         "SELECT COUNT(*) " +
             "FROM explanation_translations t " +
             "INNER JOIN explanations e ON e.id = t.explanation_id " +
-            "WHERE t.lang = :lang AND e.grade_id IN (:gradeIds)"
+            "WHERE t.lang = :lang AND e.grade_id IN (:gradeIds) " +
+            "AND EXISTS (SELECT 1 FROM explanation_hadith_links hl WHERE hl.explanation_id = e.id)"
     )
     suspend fun countHotdCandidates(
         lang: String,
@@ -175,6 +176,7 @@ interface ExplanationsDao {
             "FROM explanation_translations t " +
             "INNER JOIN explanations e ON e.id = t.explanation_id " +
             "WHERE t.lang = :lang AND e.grade_id IN (:gradeIds) " +
+            "AND EXISTS (SELECT 1 FROM explanation_hadith_links hl WHERE hl.explanation_id = e.id) " +
             "LIMIT 1 OFFSET :offset"
     )
     suspend fun getHotdCandidateByOffset(
@@ -188,6 +190,7 @@ interface ExplanationsDao {
             "FROM explanation_translations t " +
             "INNER JOIN explanations e ON e.id = t.explanation_id " +
             "WHERE e.id = :explanationId AND t.lang = :lang " +
+            "AND EXISTS (SELECT 1 FROM explanation_hadith_links hl WHERE hl.explanation_id = e.id) " +
             "LIMIT 1"
     )
     suspend fun getHotdByIdAndLang(

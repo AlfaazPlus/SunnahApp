@@ -1,27 +1,22 @@
 package com.alfaazplus.sunnah.ui.screens.main
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.ui.navigation.AppRoute
@@ -45,23 +40,14 @@ fun HomeScreen() {
             AppBar(
                 showNavigationIcon = false,
                 titleContent = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.logo_icon),
-                            contentDescription = stringResource(R.string.app_name),
-                            tint = colorResource(R.color.primary),
-                        )
-
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = typography.titleLarge,
-                            color = colorScheme.onSurface,
-                            fontWeight = FontWeight.Black,
-                        )
-                    }
+                    Image(
+                        painter = painterResource(R.drawable.logo_full),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .height(32.dp)
+                            .aspectRatio(703f / 128f),
+                    )
                 },
                 actions = {
                     IndexMenuButton()

@@ -85,6 +85,9 @@ jobs:
           test -f "$RELEASE_APK"
           test -f "$MAPPING"
 
+          mv "$RELEASE_APK" "${OUTPUT}/SunnahApp-${VERSION_NAME}.apk"
+          RELEASE_APK="${OUTPUT}/SunnahApp-${VERSION_NAME}.apk"
+
           sha256sum "$RELEASE_APK" > "$CHECKSUM"
 
           gzip -9 -k "$MAPPING"

@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -392,13 +393,22 @@ def copy_apk(src: Path, dest: Path) -> None:
 
 
 def download_release_apk(tag: str, dest: Path) -> Path:
-    url = (
-        "https://github.com/AlfaazPlus/SunnahApp/releases/download/"
-        f"{tag}/{tag}-release.apk"
-    )
+    base_url = f"https://github.com/AlfaazPlus/SunnahApp/releases/download/{tag}"
+    url = f"{base_url}/SunnahApp-{tag}.apk"
     dest.parent.mkdir(parents=True, exist_ok=True)
     print(f"Downloading {url}", flush=True)
-    urllib.request.urlretrieve(url, dest)
+
+    try:
+        urllib.request.urlretrieve(url, dest)
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+
+        # Older releases used the Gradle output filename.
+        url = f"{base_url}/{tag}-release.apk"
+        print(f"Downloading {url}", flush=True)
+        urllib.request.urlretrieve(url, dest)
+
     return dest
 
 
