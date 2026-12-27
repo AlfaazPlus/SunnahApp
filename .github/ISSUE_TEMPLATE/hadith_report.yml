@@ -1,0 +1,54 @@
+name: ⚠️ Hadith report
+description: Report an issue with a Hadith, translation, grade, or explanation in the app.
+title: "[Hadith Report]: "
+labels: ["hadith report"]
+assignees:
+  - faisalcodes
+body:
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the issue
+      placeholder: |
+        Kindly provide a proper explanation...
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      placeholder: |
+        Attach screenshots or videos.
+    validations:
+      required: true
+
+  - type: input
+    id: hadith-reference
+    attributes:
+      label: Collection and Hadith number
+      description: |
+        The app copies the Hadith reference when you choose Report an Issue. Paste it here, and add the collection name if you have it.
+      placeholder: |
+        Example: Bukhari, Hadith 1
+    validations:
+      required: true
+
+  - type: input
+    id: translation-language
+    attributes:
+      label: Translation language
+      description: |
+        The translation language shown when you saw the issue, if it applies.
+      placeholder: |
+        Example: English
+
+  - type: input
+    id: sunnahapp-version
+    attributes:
+      label: SunnahApp version
+      description: |
+        You can find your SunnahApp version in **Menu > About Us**.
+    validations:
+      required: true

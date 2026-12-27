@@ -1,0 +1,77 @@
+The SunnahApp is a private, offline-ready mobile application for reading and studying the Sunnah of the Prophet (peace be upon him). Its easy-to-navigate and clean design helps users explore major Hadith collections with translations, narrator chains, and scholar information.
+
+~~~~~~~
+
+<h3>Features of the SunnahApp</h3>
+
+The following features are the reason why you should use the SunnahApp.
+
+<b>🛡️ Privacy</b>
+
+- Open source
+- Free of advertisements and in-app purchases
+- Privacy-sensitive permissions such as storage, location, and camera are not requested
+- Free of analytics and tracking
+- Personal data is neither collected nor shared
+
+<b>📚 Collections</b>
+
+- Sahih al-Bukhari
+- Sahih Muslim
+- Sunan an-Nasa'i
+- Sunan Abi Dawud
+- Jami' at-Tirmidhi
+- Sunan Ibn Majah
+- Muwatta Malik
+- Riyad as-Salihin
+- Forty Hadith
+- Available offline after the first setup
+
+<b>📙 Translations</b>
+
+- 5+ translations
+- Available offline after download
+
+<b>📖 Reader</b>
+
+- Horizontal or vertical layout
+- Show Arabic and translation, Arabic only, or translation only
+- Adjustable Arabic and translation text size
+- Hide tashkeel
+- Show or hide the Sanad
+- Scholarly grades, with a filter by grading in a book
+
+<b>🔗 Narrators and scholars</b>
+
+- Narrator chain for a Hadith
+- Scholar biography, teachers, students, family, and places of stay
+
+<b>🔍 Search</b>
+
+- Search translations, explanations, and Arabic text
+- Search scholars by name
+- Find a Hadith or book by number
+- Match any words, all words, or an exact phrase
+- Search history
+
+<b>📝 Bookmarks</b>
+
+- Save Hadiths for later reading
+- Add notes to bookmarks
+
+<b>📂 Collections</b>
+
+- Create personal Hadith collections
+- Add notes to collected Hadiths
+
+<b>🔥 Additional features</b>
+
+- Daily Hadith reminder
+- Hadith of the Day home screen widget
+- Explore hadiths and explanations by category
+- Related Hadiths and comparison
+- Backup and restore
+- Light and dark themes, with Material colors and dynamic color
+- App interface available in 6+ languages
+
+<i>🐞 To report an issue or request a new feature, kindly visit the GitHub repository at <a href='https://github.com/AlfaazPlus/SunnahApp'>Github</a>.</i>
