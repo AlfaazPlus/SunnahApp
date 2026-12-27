@@ -142,6 +142,8 @@
     <string name="show_only_translation">Tampilkan terjemahan saja</string>
     <string name="show_sanad">Tampilkan Sanad</string>
     <string name="show_sanad_description">Tampilkan rangkaian perawi dalam teks hadis</string>
+    <string name="keep_screen_on_title">Biarkan layar tetap menyala saat membaca</string>
+    <string name="keep_screen_on_description">Mencegah layar mati saat membaca. Matikan untuk menghemat baterai.</string>
     <string name="show_chapter">Tampilkan Bab</string>
     <string name="manage_collections">Kelola Koleksi</string>
     <string name="about_collection">Tentang koleksi ini</string>
@@ -467,4 +469,10 @@
     <string name="same_as_app_language">Sama dengan bahasa aplikasi</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>
     <string name="available_to_download">Tersedia untuk diunduh</string>
+    <string name="hotd_widget_description">Kartu Hadis Hari Ini yang tenang dan selaras dengan tema Anda.</string>
+    <string name="add_widget_to_home">Tambahkan widget ke layar utama</string>
+    <string name="add_widget_to_home_desc">Tampilkan Hadis Hari Ini di layar utama Anda.</string>
+    <string name="widget_pin_unsupported">Peluncur Anda tidak mendukung penyematan widget otomatis. Tambahkan melalui pemilih widget di layar utama.</string>
+    <string name="widget_empty_hint">Buka SunnahApp untuk menyelesaikan penyiapan perpustakaan Anda.</string>
+    <string name="onboarding_step_progress">Langkah %1$d dari %2$d</string>
 </resources>

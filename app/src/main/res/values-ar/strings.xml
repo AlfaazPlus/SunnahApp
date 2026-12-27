@@ -164,6 +164,9 @@
     <string name="show_sanad">إظهار السند</string>
     <string name="show_sanad_description">إظهار سلسلة رواة الحديث</string>
 
+    <string name="keep_screen_on_title">إبقاء الشاشة مضاءة أثناء القراءة</string>
+    <string name="keep_screen_on_description">يمنع إطفاء الشاشة أثناء القراءة. عطّله لتوفير البطارية.</string>
+
     <string name="show_chapter">إظهار الباب</string>
 
     <string name="manage_collections">إدارة المجموعات</string>
@@ -552,6 +555,12 @@
     <string name="same_as_app_language">نفس لغة التطبيق</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>
     <string name="available_to_download">متاح للتنزيل</string>
+    <string name="hotd_widget_description">بطاقة هادئة لحديث اليوم متناسقة مع مظهر تطبيقك.</string>
+    <string name="add_widget_to_home">إضافة الأداة إلى الشاشة الرئيسية</string>
+    <string name="add_widget_to_home_desc">اعرض حديث اليوم على شاشتك الرئيسية.</string>
+    <string name="widget_pin_unsupported">مشغّل التطبيقات لا يدعم تثبيت الأدوات تلقائيًا. أضفها من منتقي الأدوات في الشاشة الرئيسية.</string>
+    <string name="widget_empty_hint">افتح SunnahApp لإكمال إعداد مكتبتك.</string>
+    <string name="onboarding_step_progress">الخطوة %1$d من %2$d</string>
 
     <!-- Notification channel labels -->
 </resources>

@@ -41,6 +41,7 @@ object ReaderPreferences {
     val KEY_TEXT_SIZE_PER_ARABIC = PrefKey(intPreferencesKey("text_size_arabic"), 100)
     val KEY_TEXT_SIZE_PER_TRANSLATION = PrefKey(intPreferencesKey("text_size_translation"), 100)
     val KEY_IS_SANAD_ENABLED = PrefKey(booleanPreferencesKey("show_sanad"), true)
+    val KEY_KEEP_SCREEN_ON = PrefKey(booleanPreferencesKey("keep_screen_on"), true)
     val KEY_IS_SERIF_FONT_STYLE = PrefKey(booleanPreferencesKey("serif_font_style"), false)
     val KEY_IS_JUSTIFY_TEXT = PrefKey(booleanPreferencesKey("justify_text"), true)
     val KEY_HIDE_TASHKEEL = PrefKey(booleanPreferencesKey("hide_tashkeel"), false)
@@ -139,6 +140,15 @@ object ReaderPreferences {
 
     fun isSanadEnabledFlow(): Flow<Boolean> {
         return DataStoreManager.flow(KEY_IS_SANAD_ENABLED)
+    }
+
+    @Composable
+    fun observeKeepScreenOn(): Boolean {
+        return DataStoreManager.observe(KEY_KEEP_SCREEN_ON)
+    }
+
+    suspend fun setKeepScreenOn(enabled: Boolean) {
+        DataStoreManager.write(KEY_KEEP_SCREEN_ON, enabled)
     }
 
     @Composable

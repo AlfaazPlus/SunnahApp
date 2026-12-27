@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +57,7 @@ import com.alfaazplus.sunnah.ui.components.reader.ReaderLayout
 import com.alfaazplus.sunnah.ui.components.reader.ReaderNavigator
 import com.alfaazplus.sunnah.ui.components.reader.ReaderProvider
 import com.alfaazplus.sunnah.ui.theme.alpha
+import com.alfaazplus.sunnah.ui.utils.preferences.ReaderPreferences
 import com.alfaazplus.sunnah.ui.utils.text.ComposeUiConfig
 import com.alfaazplus.sunnah.ui.viewModels.ReaderViewModel
 
@@ -77,6 +79,7 @@ fun ReaderScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val colors by rememberUpdatedState(colorScheme)
+    val shouldKeepScreenOn = ReaderPreferences.observeKeepScreenOn()
 
     val showTwoPane = currentWindowAdaptiveInfoV2().windowSizeClass.isAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
@@ -161,6 +164,7 @@ fun ReaderScreen(
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(if (shouldKeepScreenOn) Modifier.keepScreenOn() else Modifier)
                         .nestedScroll(headerScrollConnection),
                     containerColor = reader.containerColor,
                     contentColor = reader.contentColor,

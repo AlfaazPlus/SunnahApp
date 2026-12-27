@@ -169,6 +169,9 @@
     <string name="show_sanad">سند دکھائیں</string>
     <string name="show_sanad_description">حدیث میں راویوں کی مکمل سند دکھائیں</string>
 
+    <string name="keep_screen_on_title">مطالعہ کے دوران اسکرین آن رکھیں</string>
+    <string name="keep_screen_on_description">مطالعہ کے دوران اسکرین بند نہیں ہوگی۔ بیٹری بچانے کے لیے بند کریں۔</string>
+
     <string name="show_chapter">باب دکھائیں</string>
 
     <string name="manage_collections">کلیکشنز مینیج کریں</string>
@@ -559,6 +562,12 @@
     <string name="same_as_app_language">ایپ کی زبان کے مطابق</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>
     <string name="available_to_download">ڈاؤن لوڈ کے لیے دستیاب</string>
+    <string name="hotd_widget_description">آپ کے تھیم سے ہم آہنگ آج کی حدیث کا پُرسکون کارڈ۔</string>
+    <string name="add_widget_to_home">ہوم اسکرین پر ویجیٹ شامل کریں</string>
+    <string name="add_widget_to_home_desc">اپنی ہوم اسکرین پر آج کی حدیث دکھائیں۔</string>
+    <string name="widget_pin_unsupported">آپ کا لانچر خودکار طور پر ویجیٹ پن کرنے کی سہولت نہیں دیتا۔ اسے ہوم اسکرین ویجیٹ پکر سے شامل کریں۔</string>
+    <string name="widget_empty_hint">اپنی لائبریری کا سیٹ اپ مکمل کرنے کے لیے SunnahApp کھولیں۔</string>
+    <string name="onboarding_step_progress">مرحلہ %1$d از %2$d</string>
 
     <!-- Notification channel labels -->
 </resources>

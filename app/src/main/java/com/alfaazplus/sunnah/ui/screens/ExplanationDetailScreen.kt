@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -143,6 +144,7 @@ private fun ExplanationDetailContent(
     val translationSizePercent = ReaderPreferences.observeTextSizePercentTranslation()
     val isSerif = ReaderPreferences.observeIsSerifFontStyle()
     val isJustify = ReaderPreferences.observeIsJustifyText()
+    val shouldKeepScreenOn = ReaderPreferences.observeKeepScreenOn()
     var showTextSizeSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(explanationId) {
@@ -180,7 +182,9 @@ private fun ExplanationDetailContent(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier
+            .then(if (shouldKeepScreenOn) Modifier.keepScreenOn() else Modifier)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = colorScheme.surface,
         topBar = {
             AppBar(
@@ -403,7 +407,6 @@ private fun ExplanationDetailPage(
     val lang = content.model.lang
     val hideTashkeel = ReaderPreferences.observeHideTashkeel()
     val stripArabicTashkeel = lang == "ar" && hideTashkeel
-    val context = LocalContext.current
     val contentDirection = remember(lang) {
         if (StringUtils.isRtlLanguage(lang)) LayoutDirection.Rtl else LayoutDirection.Ltr
     }
@@ -745,7 +748,6 @@ private fun ExplanationDetailPage(
                     nextId = nextExplanationId,
                     previousLabel = previousLabel,
                     nextLabel = nextLabel,
-                    lang = lang,
                     onOpenAdjacent = onOpenAdjacent,
                 )
             }
@@ -970,7 +972,6 @@ private fun NavigationFooter(
     nextId: Int?,
     previousLabel: String,
     nextLabel: String,
-    lang: String,
     onOpenAdjacent: (Int) -> Unit,
 ) {
     Row(

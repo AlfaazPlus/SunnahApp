@@ -164,6 +164,9 @@
     <string name="show_sanad">Afficher la chaîne (sanad)</string>
     <string name="show_sanad_description">Afficher la chaîne des rapporteurs dans le hadith</string>
 
+    <string name="keep_screen_on_title">Garder l\'écran allumé pendant la lecture</string>
+    <string name="keep_screen_on_description">Empêche l\'écran de s\'éteindre pendant la lecture. Désactivez pour économiser la batterie.</string>
+
     <string name="show_chapter">Afficher le chapitre</string>
 
     <string name="manage_collections">Gérer les collections</string>
@@ -547,6 +550,12 @@
     <string name="same_as_app_language">Identique à la langue de l’application</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>
     <string name="available_to_download">Disponible au téléchargement</string>
+    <string name="hotd_widget_description">Carte sobre du Hadith du jour assortie à votre thème.</string>
+    <string name="add_widget_to_home">Ajouter le widget à l\'écran d\'accueil</string>
+    <string name="add_widget_to_home_desc">Afficher le Hadith du jour sur votre écran d\'accueil.</string>
+    <string name="widget_pin_unsupported">Votre lanceur ne prend pas en charge l\'épinglage automatique des widgets. Ajoutez-le depuis le sélecteur de widgets de l\'écran d\'accueil.</string>
+    <string name="widget_empty_hint">Ouvrez SunnahApp pour terminer la configuration de votre bibliothèque.</string>
+    <string name="onboarding_step_progress">Étape %1$d sur %2$d</string>
 
     <!-- Notification channel labels -->
 </resources>

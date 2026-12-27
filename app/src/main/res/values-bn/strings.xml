@@ -164,6 +164,9 @@
     <string name="show_sanad">সনদ দেখান</string>
     <string name="show_sanad_description">হাদীসে রাবীদের সনদ দেখান</string>
 
+    <string name="keep_screen_on_title">পড়ার সময় স্ক্রিন চালু রাখুন</string>
+    <string name="keep_screen_on_description">পড়ার সময় স্ক্রিন বন্ধ হবে না। ব্যাটারি বাঁচাতে এটি বন্ধ করুন।</string>
+
     <string name="show_chapter">বাব দেখান</string>
 
     <string name="manage_collections">সংগ্রহ পরিচালনা</string>
@@ -547,6 +550,12 @@
     <string name="same_as_app_language">অ্যাপের ভাষার মতোই</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>
     <string name="available_to_download">ডাউনলোডের জন্য উপলব্ধ</string>
+    <string name="hotd_widget_description">আপনার থিমের সাথে মানানসই শান্ত আজকের হাদীস কার্ড।</string>
+    <string name="add_widget_to_home">হোম স্ক্রিনে উইজেট যোগ করুন</string>
+    <string name="add_widget_to_home_desc">আপনার হোম স্ক্রিনে আজকের হাদীস দেখান।</string>
+    <string name="widget_pin_unsupported">আপনার লঞ্চার স্বয়ংক্রিয়ভাবে উইজেট পিন করা সমর্থন করে না। হোম স্ক্রিনের উইজেট পিকার থেকে এটি যোগ করুন।</string>
+    <string name="widget_empty_hint">আপনার লাইব্রেরি সেটআপ শেষ করতে SunnahApp খুলুন।</string>
+    <string name="onboarding_step_progress">ধাপ %1$d / %2$d</string>
 
     <!-- Notification channel labels -->
 </resources>

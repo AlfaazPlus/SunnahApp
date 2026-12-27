@@ -177,6 +177,8 @@
     <string name="show_only_translation">Show only translation</string>
     <string name="show_sanad">Show Sanad</string>
     <string name="show_sanad_description">Show the chain of narrators in Hadith texts</string>
+    <string name="keep_screen_on_title">Keep screen on while reading</string>
+    <string name="keep_screen_on_description">Prevents the screen from turning off while reading. Turn off to save battery.</string>
     <string name="show_chapter">Show Chapter</string>
     <string name="manage_collections">Manage Collections</string>
     <string name="about_collection">About this collection</string>

@@ -142,6 +142,8 @@
     <string name="show_only_translation">Yalnızca çeviriyi göster</string>
     <string name="show_sanad">Senedi Göster</string>
     <string name="show_sanad_description">Hadis metinlerinde râvi zincirini göster</string>
+    <string name="keep_screen_on_title">Okurken ekranı açık tut</string>
+    <string name="keep_screen_on_description">Okurken ekranın kapanmasını engeller. Pil tasarrufu için kapatın.</string>
     <string name="show_chapter">Bölümü Göster</string>
     <string name="manage_collections">Koleksiyonları Yönet</string>
     <string name="about_collection">Bu koleksiyon hakkında</string>
@@ -468,4 +470,10 @@
     <string name="same_as_app_language">Uygulama diliyle aynı</string>
     <string name="same_as_app_language_format">%1$s (%2$s)</string>
     <string name="available_to_download">İndirilebilir</string>
+    <string name="hotd_widget_description">Temanızla uyumlu sade bir Günün Hadisi kartı.</string>
+    <string name="add_widget_to_home">Widget\'ı ana ekrana ekle</string>
+    <string name="add_widget_to_home_desc">Ana ekranınızda Günün Hadisi\'ni gösterin.</string>
+    <string name="widget_pin_unsupported">Başlatıcınız widget\'ları otomatik sabitlemeyi desteklemiyor. Ana ekran widget seçicisinden ekleyin.</string>
+    <string name="widget_empty_hint">Kitaplık kurulumunu tamamlamak için SunnahApp\'i açın.</string>
+    <string name="onboarding_step_progress">Adım %1$d / %2$d</string>
 </resources>

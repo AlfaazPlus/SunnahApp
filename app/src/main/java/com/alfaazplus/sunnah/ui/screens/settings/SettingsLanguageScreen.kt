@@ -86,7 +86,7 @@ fun availableAppLocales(): Set<Pair<String, String>> {
     )
 
     return allLocales
-        .filter { (tag, _) ->
+        .filter { [tag, _] ->
             when (tag) {
                 SPAppConfigs.LOCALE_DEFAULT,
                 TranslationUtils.ENGLISH_LANG,
@@ -112,7 +112,7 @@ fun SettingsLanguageScreen(
     var pendingDownloadId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val languages = remember(platformLocale, availableLocales) {
-        availableLocales.map { (rawLanguageTag, nativeName) ->
+        availableLocales.map { [rawLanguageTag, nativeName] ->
             val locale = if (rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT) {
                 null
             } else {
@@ -162,7 +162,7 @@ fun SettingsLanguageScreen(
         }
     }
 
-    val (systemDefaultItem, otherLanguages) = remember(filteredLanguages) {
+    val [systemDefaultItem, otherLanguages] = remember(filteredLanguages) {
         val systemDefault = filteredLanguages.firstOrNull {
             it.rawLanguageTag == SPAppConfigs.LOCALE_DEFAULT
         }

@@ -148,6 +148,16 @@ fun SettingsScreen(
                 }
             }
 
+            SwitchItem(
+                title = R.string.keep_screen_on_title,
+                subtitle = R.string.keep_screen_on_description,
+                checked = ReaderPreferences.observeKeepScreenOn(),
+            ) {
+                coroutineScope.launch {
+                    ReaderPreferences.setKeepScreenOn(it)
+                }
+            }
+
             if (!showReaderSettingsOnly) {
                 val context = LocalContext.current
 
