@@ -1,0 +1,105 @@
+[
+  {
+    "id": "01-home",
+    "name": "Home",
+    "title": "Explore the Sunnah",
+    "subtitle": "Daily Hadith and major collections, available offline"
+  },
+  {
+    "id": "02-books",
+    "name": "Books index",
+    "title": "Find the Book You Need",
+    "subtitle": "Browse and search the books in every collection"
+  },
+  {
+    "id": "03-reader",
+    "name": "Reader",
+    "title": "Read Arabic and Translations",
+    "subtitle": "With chapters, grades, commentary, and references"
+  },
+  {
+    "id": "04-reader-settings",
+    "name": "Reader settings",
+    "title": "Make Reading Your Own",
+    "subtitle": "Customize layout, text size, Sanad, and tashkeel"
+  },
+  {
+    "id": "05-narrators",
+    "name": "Narrator chain",
+    "title": "Follow the Chain of Narrators",
+    "subtitle": "See how each Hadith was transmitted"
+  },
+  {
+    "id": "06-scholar",
+    "name": "Scholar profile",
+    "title": "Learn About the Scholars",
+    "subtitle": "Biographies, teachers, students, and family"
+  },
+  {
+    "id": "07-related",
+    "name": "Related Hadiths",
+    "title": "Compare Related Narrations",
+    "subtitle": "Study different narrations and their narrator chains"
+  },
+  {
+    "id": "08-explore",
+    "name": "Explore",
+    "title": "Discover Hadiths by Topic",
+    "subtitle": "Browse categories or continue where you left off"
+  },
+  {
+    "id": "09-explanation",
+    "name": "Explanation details",
+    "title": "Understand Each Hadith",
+    "subtitle": "Explanations, key takeaways, related items, and references"
+  },
+  {
+    "id": "10-search",
+    "name": "Search results",
+    "title": "Search Across Collections",
+    "subtitle": "Find Hadiths, books, scholars, and explanations"
+  },
+  {
+    "id": "11-library",
+    "name": "Library",
+    "title": "Your Personal Library",
+    "subtitle": "Reading history, bookmarks, notes, and collections"
+  },
+  {
+    "id": "12-collection",
+    "name": "Personal collection",
+    "title": "Create Your Own Collections",
+    "subtitle": "Organize Hadiths and add your personal notes"
+  },
+  {
+    "id": "13-translations",
+    "name": "Translations",
+    "title": "Read in Your Language",
+    "subtitle": "Download translations and read them offline"
+  },
+  {
+    "id": "14-theme",
+    "name": "Theme",
+    "title": "Choose Your Appearance",
+    "subtitle": "Light, dark, and AMOLED themes with custom colors"
+  },
+  {
+    "id": "15-language",
+    "name": "App language",
+    "title": "Available in Many Languages",
+    "subtitle": "Choose the language of the app interface"
+  },
+  {
+    "id": "16-backup",
+    "name": "Backup and restore",
+    "title": "Keep Your Data Private",
+    "subtitle": "Export, import, and automatically back up your data"
+  },
+  {
+    "id": "17-widget",
+    "name": "Home screen widget",
+    "title": "A Daily Reminder of the Sunnah",
+    "subtitle": "Hadith of the Day widget and daily notifications",
+    "allow_launcher": true
+  }
+]

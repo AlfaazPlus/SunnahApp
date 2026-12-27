@@ -68,10 +68,6 @@ height="80">](https://github.com/alfaazplus/sunnahapp/releases/latest)
       <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_7.png" alt='Screenshot 7' width='24%' />
       <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_8.png" alt='Screenshot 8' width='24%' />
 </div>
-<div style="width:100%;">
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_9.png" alt='Screenshot 9' width='24%' />
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_10.png" alt='Screenshot 10' width='24%' />
-</div>
 
 ## Features
 

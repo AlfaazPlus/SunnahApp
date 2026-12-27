@@ -1,3 +1,5 @@
+<img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt='SunnahApp banner' />
+
 ## Features of SunnahApp
 
 A private, offline-ready app for reading and studying the Sunnah.
@@ -63,7 +65,6 @@ See the [SunnahApp website](https://sunnah.alfaazplus.com/) for screenshots and 
 - Continue reading
 - Browse hadiths and explanations by category
 - Commentary, key takeaways, related items, and references
-- Source: [HadeethEnc](https://hadeethenc.com/)
 
 ### Related Hadiths
 
