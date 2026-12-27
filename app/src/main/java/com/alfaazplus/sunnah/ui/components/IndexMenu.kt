@@ -87,6 +87,12 @@ private fun getItems(): List<IndexMenuItemGroup> {
                         navigator.navigate(AppRoute.Settings(showReaderSettingsOnly = false))
                     },
                 ),
+                IndexMenuItem(
+                    R.drawable.icon_import_export, R.string.backup_restore,
+                    onClick = {
+                        navigator.navigate(AppRoute.Backup)
+                    },
+                ),
             )
         ),
         IndexMenuItemGroup(

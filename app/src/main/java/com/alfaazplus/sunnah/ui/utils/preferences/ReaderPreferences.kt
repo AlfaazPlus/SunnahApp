@@ -82,6 +82,12 @@ object ReaderPreferences {
             .map { HadithLayout.fromValue(it) }
     }
 
+    suspend fun getHadithLayout(): HadithLayout {
+        return DataStoreManager
+            .readFirst(KEY_HADITH_LAYOUT)
+            .let { HadithLayout.fromValue(it) }
+    }
+
     suspend fun setHadithLayout(layout: HadithLayout) {
         DataStoreManager.write(KEY_HADITH_LAYOUT, layout.value)
     }
@@ -129,8 +135,28 @@ object ReaderPreferences {
         return DataStoreManager.flow(KEY_TEXT_SIZE_PER_TRANSLATION)
     }
 
+    suspend fun getTextSizePercentArabic(): Int {
+        return DataStoreManager.readFirst(KEY_TEXT_SIZE_PER_ARABIC)
+    }
+
+    suspend fun setTextSizePercentArabic(percent: Int) {
+        DataStoreManager.write(KEY_TEXT_SIZE_PER_ARABIC, percent)
+    }
+
+    suspend fun getTextSizePercentTranslation(): Int {
+        return DataStoreManager.readFirst(KEY_TEXT_SIZE_PER_TRANSLATION)
+    }
+
+    suspend fun setTextSizePercentTranslation(percent: Int) {
+        DataStoreManager.write(KEY_TEXT_SIZE_PER_TRANSLATION, percent)
+    }
+
     suspend fun getIsSanadEnabled(): Boolean {
         return DataStoreManager.readFirst(KEY_IS_SANAD_ENABLED)
+    }
+
+    suspend fun setIsSanadEnabled(enabled: Boolean) {
+        DataStoreManager.write(KEY_IS_SANAD_ENABLED, enabled)
     }
 
     @Composable
@@ -145,6 +171,10 @@ object ReaderPreferences {
     @Composable
     fun observeKeepScreenOn(): Boolean {
         return DataStoreManager.observe(KEY_KEEP_SCREEN_ON)
+    }
+
+    suspend fun getKeepScreenOn(): Boolean {
+        return DataStoreManager.readFirst(KEY_KEEP_SCREEN_ON)
     }
 
     suspend fun setKeepScreenOn(enabled: Boolean) {
@@ -164,6 +194,10 @@ object ReaderPreferences {
         return DataStoreManager.readFirst(KEY_IS_SERIF_FONT_STYLE)
     }
 
+    suspend fun setIsSerifFontStyle(enabled: Boolean) {
+        DataStoreManager.write(KEY_IS_SERIF_FONT_STYLE, enabled)
+    }
+
     @Composable
     fun observeIsJustifyText(): Boolean {
         return DataStoreManager.observe(KEY_IS_JUSTIFY_TEXT)
@@ -175,6 +209,10 @@ object ReaderPreferences {
 
     suspend fun getIsJustifyText(): Boolean {
         return DataStoreManager.readFirst(KEY_IS_JUSTIFY_TEXT)
+    }
+
+    suspend fun setIsJustifyText(enabled: Boolean) {
+        DataStoreManager.write(KEY_IS_JUSTIFY_TEXT, enabled)
     }
 
     @Composable

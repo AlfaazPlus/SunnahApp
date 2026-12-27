@@ -35,6 +35,11 @@ data class CacheProfile(
     val flowCacheEntries: Int,
 )
 
+data class BackupProfile(
+    val maxCompressedBytes: Int,
+    val maxPlainBytes: Int,
+)
+
 data class DeviceProfile(
     val tier: DeviceTier,
     val totalRamMb: Int,
@@ -50,6 +55,7 @@ data class DeviceProfile(
     val searchIndex: SearchIndexConfig,
     val paging: PagingProfile,
     val caches: CacheProfile,
+    val backup: BackupProfile,
 ) {
     companion object {
         private const val BYTES_PER_MB = 1024L * 1024L
@@ -86,6 +92,16 @@ data class DeviceProfile(
         )
 
         const val DEFAULT_IO_BUFFER_BYTES = 32 * 1024
+
+        val DEFAULT_BACKUP = BackupProfile(
+            maxCompressedBytes = 4 * 1024 * 1024,
+            maxPlainBytes = 16 * 1024 * 1024,
+        )
+
+        val SCALED_BACKUP = BackupProfile(
+            maxCompressedBytes = 8 * 1024 * 1024,
+            maxPlainBytes = 32 * 1024 * 1024,
+        )
 
         @Volatile
         private var cached: DeviceProfile? = null
@@ -165,6 +181,7 @@ data class DeviceProfile(
                     searchIndex = DEFAULT_SEARCH_INDEX,
                     paging = DEFAULT_PAGING,
                     caches = DEFAULT_CACHES,
+                    backup = DEFAULT_BACKUP,
                 )
 
                 DeviceTier.MEDIUM -> DeviceProfile(
@@ -200,6 +217,7 @@ data class DeviceProfile(
                         fontFamilies = 16,
                         flowCacheEntries = 128,
                     ),
+                    backup = SCALED_BACKUP,
                 )
 
                 DeviceTier.HIGH -> DeviceProfile(
@@ -235,6 +253,7 @@ data class DeviceProfile(
                         fontFamilies = 32,
                         flowCacheEntries = 256,
                     ),
+                    backup = SCALED_BACKUP,
                 )
             }
         }

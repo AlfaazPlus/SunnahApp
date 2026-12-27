@@ -188,8 +188,9 @@ private fun SuppressedLogs() {
                     val (datetimeStr, location) = logFile.nameWithoutExtension.split("@")
 
                     val logText = logFile.readFileText()
-                    val logShort = if (logText.length > 200) logText.substring(0, 200) + "... ${logText.length - 200} more chars"
-                    else logText
+                    val logShort =
+                        if (logText.length > 200) logText.substring(0, 200) + "... ${logText.length - 200} more chars"
+                        else logText
 
                     val parsedDate = datetimeStr.toDate(Logger.FILE_NAME_DATE_FORMAT)
                     val formattedDateTime = parsedDate?.formatted() ?: logFile.name
@@ -270,8 +271,9 @@ private fun CrashLogs() {
                 .sortedByDescending { it.lastModified() }
                 .map { logFile ->
                     val logText = logFile.readFileText()
-                    val logShort = if (logText.length > 200) logText.substring(0, 200) + "... ${logText.length - 200} more chars"
-                    else logText
+                    val logShort =
+                        if (logText.length > 200) logText.substring(0, 200) + "... ${logText.length - 200} more chars"
+                        else logText
 
                     val parsedDate = logFile.name.toDate(Logger.FILE_NAME_DATE_FORMAT)
                     val formattedDateTime = parsedDate?.formatted() ?: logFile.name
@@ -346,7 +348,7 @@ fun AppLogsScreen() {
     val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
-        topBar = { AppBar(title = stringResource(R.string.app_logs)) },
+        topBar = { AppBar(title = stringResource(R.string.app_logs), shadowElevation = 0.dp) },
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -373,8 +375,7 @@ fun AppLogsScreen() {
             }
 
             HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
+                state = pagerState, modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
             ) { page ->

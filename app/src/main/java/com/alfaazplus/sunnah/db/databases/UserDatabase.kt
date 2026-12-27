@@ -22,7 +22,7 @@ import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
         ReadHistory::class,
         SearchHistory::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ColumnTypeConverters(UserDbConverters::class)

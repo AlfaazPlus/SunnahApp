@@ -108,6 +108,9 @@ interface HadithDao {
     @Query("SELECT * FROM hadiths WHERE hadiths.id = :id")
     suspend fun getHadithById(id: Int): HadithEntity?
 
+    @Query("SELECT id FROM hadiths ORDER BY id")
+    suspend fun getAllHadithIds(): IntArray
+
     @Query("SELECT id FROM hadiths WHERE id = :urn LIMIT 1")
     suspend fun getHadithIdByUrn(urn: Int): Int?
 

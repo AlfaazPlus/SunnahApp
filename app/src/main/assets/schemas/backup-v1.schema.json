@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.alfaazplus.com/sunnah/backup-v1.schema.json",
+  "title": "SunnahApp backup V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formatVersion",
+    "exportedAt",
+    "data"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://schema.alfaazplus.com/sunnah/backup-v1.schema.json"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "exportedAt": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bookmarks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bookmark"
+          }
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/collection"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(?:[zZ]|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "hadithId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "remark": {
+      "type": "string"
+    },
+    "bookmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hadithId"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "hadithId": {
+          "$ref": "#/$defs/hadithId"
+        },
+        "remark": {
+          "$ref": "#/$defs/remark"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/dateTime"
+        }
+      }
+    },
+    "collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "items"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "iconKey": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/collectionItem"
+          }
+        }
+      }
+    },
+    "collectionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hadithId"
+      ],
+      "properties": {
+        "hadithId": {
+          "$ref": "#/$defs/hadithId"
+        },
+        "remark": {
+          "$ref": "#/$defs/remark"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/dateTime"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

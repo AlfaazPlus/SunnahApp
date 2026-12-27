@@ -33,6 +33,10 @@
 # Keep all api models
 -keep class com.alfaazplus.sunnah.api.models.** { *; }
 
+# Backup schema validation uses kotlinx.serialization JSON trees at runtime.
+-keep class io.github.optimumcode.json.schema.** { *; }
+-keep class kotlinx.serialization.json.** { *; }
+
 # Keep @Serializable companions, generated serializers, and enum names for
 # Retrofit, Navigation 3, Room, WorkManager, and JSON under R8 full mode.
 -if @kotlinx.serialization.Serializable class **

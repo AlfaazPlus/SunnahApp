@@ -61,6 +61,21 @@ interface UserDataDao {
     @Query("SELECT * FROM user_collections WHERE id = :id")
     fun observeUserCollectionById(id: Long): Flow<UserCollection?>
 
+    @Query("SELECT * FROM user_collections")
+    suspend fun getAllUserCollections(): List<UserCollection>
+
+    @Query("SELECT * FROM user_collections WHERE stable_id = :stableId LIMIT 1")
+    suspend fun getUserCollectionByStableId(stableId: String): UserCollection?
+
+    @Query("SELECT * FROM user_collections WHERE name = :name LIMIT 1")
+    suspend fun getUserCollectionByName(name: String): UserCollection?
+
+    @Query("SELECT * FROM user_collection_items WHERE collection_id = :collectionId")
+    suspend fun getUserCollectionItems(collectionId: Long): List<UserCollectionItem>
+
+    @Query("SELECT * FROM user_collection_items")
+    suspend fun getAllUserCollectionItems(): List<UserCollectionItem>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun createUserCollection(userCollection: UserCollection): Long
 
@@ -141,8 +156,17 @@ interface UserDataDao {
     @Query("SELECT * FROM user_bookmarks ORDER BY updated_at DESC")
     fun observeUserBookmarks(): Flow<List<UserBookmark>>
 
+    @Query("SELECT * FROM user_bookmarks")
+    suspend fun getAllUserBookmarks(): List<UserBookmark>
+
     @Query("SELECT * FROM user_bookmarks WHERE hadith_id = :hadithId")
     fun observeUserBookmark(hadithId: Int): Flow<UserBookmark?>
+
+    @Query("SELECT * FROM user_bookmarks WHERE hadith_id = :hadithId LIMIT 1")
+    suspend fun getUserBookmarkByHadithId(hadithId: Int): UserBookmark?
+
+    @Query("SELECT * FROM user_bookmarks WHERE stable_id = :stableId LIMIT 1")
+    suspend fun getUserBookmarkByStableId(stableId: String): UserBookmark?
 
     @Query("SELECT * FROM user_bookmarks WHERE id = :id")
     suspend fun getUserBookmarkById(id: Long): UserBookmark

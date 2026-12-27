@@ -16,6 +16,7 @@ import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.databases.UserDatabaseLegacy
 import com.alfaazplus.sunnah.db.migrations.USER_DB_MIGRATION_2_TO_3
 import com.alfaazplus.sunnah.db.migrations.USER_DB_MIGRATION_3_TO_4
+import com.alfaazplus.sunnah.db.migrations.USER_DB_MIGRATION_4_TO_5
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.copyStream
 import com.alfaazplus.sunnah.repository.explanations.ExplanationsRepository
@@ -77,7 +78,11 @@ object AppModule {
     fun provideUserDatabase(app: Application): UserDatabase {
         return Room
             .databaseBuilder(app, UserDatabase::class.java, "user_db_2")
-            .addMigrations(USER_DB_MIGRATION_2_TO_3, USER_DB_MIGRATION_3_TO_4)
+            .addMigrations(
+                USER_DB_MIGRATION_2_TO_3,
+                USER_DB_MIGRATION_3_TO_4,
+                USER_DB_MIGRATION_4_TO_5,
+            )
             .build()
     }
 
@@ -115,7 +120,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideUserRepository(hadithDb: HadithDatabase, userDb: UserDatabase): UserRepository {
-        return UserRepository(hadithDb.hadithDao, userDb.dao)
+        return UserRepository(hadithDb.hadithDao, userDb.dao, userDb)
     }
 
     @Provides

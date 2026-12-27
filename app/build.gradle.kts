@@ -245,6 +245,8 @@ dependencies {
     implementation(libs.xz)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.okio)
+    implementation(libs.jsonSchemaValidator)
     implementation(libs.multiplatform.markdown.renderer.m3)
     implementation(libs.multiplatform.markdown.renderer.coil3)
     implementation(libs.glance)

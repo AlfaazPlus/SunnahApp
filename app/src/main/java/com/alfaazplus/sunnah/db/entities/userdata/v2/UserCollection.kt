@@ -4,13 +4,13 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.Ignore
+import androidx.room3.Index
 import androidx.room3.PrimaryKey
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Date
 
 @Entity(
     tableName = "user_collections",
+    indices = [Index(value = ["stable_id"], unique = true)],
 )
 data class UserCollection(
     @ColumnInfo(name = "id")
@@ -28,6 +28,8 @@ data class UserCollection(
     val createdAt: Date = Date(),
     @ColumnInfo(name = "updated_at")
     val updatedAt: Date = Date(),
+    @ColumnInfo(name = "stable_id")
+    val stableId: String = newStableId(),
 ) {
     @Ignore
     var itemsCount: Int = 0

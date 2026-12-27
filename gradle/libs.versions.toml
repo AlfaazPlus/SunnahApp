@@ -39,6 +39,8 @@ accompanist = "0.37.3"
 protobufPlugin = "0.10.1"
 protobuf = "4.37.1"
 coil = "3.7.0"
+okio = "3.18.2"
+jsonSchemaValidator = "0.5.5"
 multiplatformMarkdownRenderer = "0.46.0"
 xz = "1.13"
 glance = "1.2.0"
@@ -102,6 +104,8 @@ androidx-room3-paging = { module = "androidx.room3:room3-paging", version.ref = 
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+jsonSchemaValidator = { module = "io.github.optimumcode:json-schema-validator", version.ref = "jsonSchemaValidator" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 multiplatform-markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "multiplatformMarkdownRenderer" }
 multiplatform-markdown-renderer-coil3 = { module = "com.mikepenz:multiplatform-markdown-renderer-coil3", version.ref = "multiplatformMarkdownRenderer" }

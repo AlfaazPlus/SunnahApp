@@ -2,11 +2,13 @@ package com.alfaazplus.sunnah.repository.userdata
 
 import com.alfaazplus.sunnah.db.dao.HadithDao
 import com.alfaazplus.sunnah.db.dao.UserDataDao
+import com.alfaazplus.sunnah.db.databases.UserDatabase
 import com.alfaazplus.sunnah.db.entities.userdata.v2.ReadHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.SearchHistory
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserBookmark
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollectionItem
+import com.alfaazplus.sunnah.db.entities.userdata.v2.withStableId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,6 +20,7 @@ import java.util.Locale
 class UserRepository(
     val hadithDao: HadithDao,
     val dao: UserDataDao,
+    val database: UserDatabase,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeUserCollectionById(id: Long): Flow<UserCollection?> {
@@ -37,7 +40,7 @@ class UserRepository(
     }
 
     suspend fun addUserCollection(userCollection: UserCollection) {
-        dao.createUserCollection(userCollection)
+        dao.createUserCollection(userCollection.withStableId())
     }
 
     suspend fun updateUserCollection(userCollection: UserCollection) {
@@ -96,7 +99,7 @@ class UserRepository(
     }
 
     suspend fun addUserBookmark(userBookmark: UserBookmark): UserBookmark {
-        val id = dao.createUserBookmark(userBookmark)
+        val id = dao.createUserBookmark(userBookmark.withStableId())
         return dao.getUserBookmarkById(id)
     }
 

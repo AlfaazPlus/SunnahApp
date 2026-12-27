@@ -40,6 +40,7 @@ import com.alfaazplus.sunnah.ui.screens.main.MainScreen
 import com.alfaazplus.sunnah.ui.screens.main.SearchScreen
 import com.alfaazplus.sunnah.ui.screens.settings.AdvancedSettingsScreen
 import com.alfaazplus.sunnah.ui.screens.settings.AppLogsScreen
+import com.alfaazplus.sunnah.ui.screens.settings.BackupScreen
 import com.alfaazplus.sunnah.ui.screens.settings.SettingsLanguageScreen
 import com.alfaazplus.sunnah.ui.screens.settings.SettingsScreen
 import com.alfaazplus.sunnah.ui.screens.settings.SettingsThemeScreen
@@ -124,6 +125,9 @@ fun MainApp(intentFlow: StateFlow<Intent?>) {
                     }
                     entry<AppRoute.SettingsAdvanced> {
                         AdvancedSettingsScreen()
+                    }
+                    entry<AppRoute.Backup> {
+                        BackupScreen()
                     }
                     entry<AppRoute.SettingsLanguage> {
                         SettingsLanguageScreen()

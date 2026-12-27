@@ -30,6 +30,7 @@ import com.alfaazplus.sunnah.ui.components.HadithOfTheDay
 import com.alfaazplus.sunnah.ui.components.IndexMenuButton
 import com.alfaazplus.sunnah.ui.components.common.AppBar
 import com.alfaazplus.sunnah.ui.components.hadith.HadithCollectionList
+import com.alfaazplus.sunnah.ui.components.homepage.AutoBackupDeletedBanner
 import com.alfaazplus.sunnah.ui.components.homepage.HomeUpdatesBanner
 
 @Composable
@@ -74,6 +75,7 @@ fun HomeScreen() {
                 .padding(it)
                 .verticalScroll(rememberScrollState())
         ) {
+            AutoBackupDeletedBanner()
             HomeUpdatesBanner()
             HadithOfTheDay()
             HadithCollectionList(

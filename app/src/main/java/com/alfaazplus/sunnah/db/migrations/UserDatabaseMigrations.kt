@@ -129,3 +129,43 @@ val USER_DB_MIGRATION_3_TO_4 = object : Migration(3, 4) {
         )
     }
 }
+
+val USER_DB_MIGRATION_4_TO_5 = object : Migration(4, 5) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "ALTER TABLE `user_bookmarks` ADD COLUMN `stable_id` TEXT NOT NULL DEFAULT ''",
+        )
+        connection.execSQL(
+            """
+            UPDATE `user_bookmarks` SET `stable_id` = lower(
+                hex(randomblob(4)) || '-' ||
+                hex(randomblob(2)) || '-' ||
+                '4' || substr(hex(randomblob(2)), 2, 3) || '-' ||
+                substr('89ab', (abs(random()) % 4) + 1, 1) || substr(hex(randomblob(2)), 2, 3) || '-' ||
+                hex(randomblob(6))
+            ) WHERE `stable_id` = ''
+            """.trimIndent(),
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_user_bookmarks_stable_id` ON `user_bookmarks` (`stable_id`)",
+        )
+
+        connection.execSQL(
+            "ALTER TABLE `user_collections` ADD COLUMN `stable_id` TEXT NOT NULL DEFAULT ''",
+        )
+        connection.execSQL(
+            """
+            UPDATE `user_collections` SET `stable_id` = lower(
+                hex(randomblob(4)) || '-' ||
+                hex(randomblob(2)) || '-' ||
+                '4' || substr(hex(randomblob(2)), 2, 3) || '-' ||
+                substr('89ab', (abs(random()) % 4) + 1, 1) || substr(hex(randomblob(2)), 2, 3) || '-' ||
+                hex(randomblob(6))
+            ) WHERE `stable_id` = ''
+            """.trimIndent(),
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_user_collections_stable_id` ON `user_collections` (`stable_id`)",
+        )
+    }
+}

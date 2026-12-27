@@ -102,6 +102,10 @@ object ThemeUtils {
         return DataStoreManager.observe(KEY_THEME_DYNAMIC_COLOR)
     }
 
+    fun getDynamicColor(): Boolean {
+        return DataStoreManager.read(KEY_THEME_DYNAMIC_COLOR)
+    }
+
     suspend fun setDynamicColor(isDynamicColor: Boolean) {
         DataStoreManager.write(KEY_THEME_DYNAMIC_COLOR, isDynamicColor)
     }
@@ -109,6 +113,10 @@ object ThemeUtils {
     @Composable
     fun observeIsAmoled(): Boolean {
         return DataStoreManager.observe(KEY_THEME_AMOLED)
+    }
+
+    fun getAmoled(): Boolean {
+        return DataStoreManager.read(KEY_THEME_AMOLED)
     }
 
     suspend fun setAmoled(isAmoled: Boolean) {

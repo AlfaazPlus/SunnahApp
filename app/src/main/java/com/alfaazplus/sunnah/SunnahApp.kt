@@ -16,6 +16,8 @@ import com.alfaazplus.sunnah.api.DownloadSourceUtils
 import com.alfaazplus.sunnah.api.RetrofitInstance
 import com.alfaazplus.sunnah.helpers.DeviceProfile
 import com.alfaazplus.sunnah.helpers.DeviceTier
+import com.alfaazplus.sunnah.backup.AutoBackup
+import com.alfaazplus.sunnah.backup.BackupPreferences
 import com.alfaazplus.sunnah.repository.hadith.HadithRepository
 import com.alfaazplus.sunnah.ui.theme.FontPackManager
 import com.alfaazplus.sunnah.ui.utils.ThemeUtils
@@ -109,6 +111,13 @@ class SunnahApp : Application(), Configuration.Provider, SingletonImageLoader.Fa
                 .collect { langCode ->
                     readerPreferencesRepairer.syncWithAppLanguage(langCode)
                 }
+        }
+
+        appScope.launch {
+            if (!BackupPreferences.isEnabled()) return@launch
+
+            AutoBackup.ensureAvailable(this@SunnahApp)
+            AutoBackup.schedule(this@SunnahApp)
         }
     }
 
