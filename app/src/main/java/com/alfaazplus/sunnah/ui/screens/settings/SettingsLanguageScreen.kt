@@ -187,12 +187,17 @@ fun SettingsLanguageScreen(
         val needsDownload = matchingRow != null &&
             !matchingRow.isComingSoon &&
             !matchingRow.requiresAppUpdate &&
-            (!matchingRow.isDownloaded || matchingRow.hasMissingFonts) &&
-            translationUiState.downloadStates[matchingRow.id] == null
+            !TranslationUtils.isBuiltInTranslation(matchingRow.id) &&
+            (!matchingRow.isDownloaded || matchingRow.hasMissingFonts)
 
         if (needsDownload) {
             pendingDownloadId = matchingRow.id
         }
+    }
+
+    fun skipPendingLanguageDownload() {
+        pendingDownloadId = null
+        translationVm.useEnglishFallback()
     }
 
     val selectedTag = committed
@@ -265,7 +270,7 @@ fun SettingsLanguageScreen(
     if (pendingRow != null) {
         AlertDialog(
             isOpen = true,
-            onClose = { pendingDownloadId = null },
+            onClose = { skipPendingLanguageDownload() },
             title = stringResource(R.string.download_language_resources_title, pendingRow.title),
             actions = listOf(
                 AlertDialogAction(
@@ -274,13 +279,10 @@ fun SettingsLanguageScreen(
                 AlertDialogAction(
                     text = stringResource(R.string.download),
                     style = AlertDialogActionStyle.Primary,
+                    dismissOnClick = false,
                     onClick = {
-                        if (!pendingRow.isDownloaded) {
-                            translationVm.startDownload(pendingRow.id)
-                        } else if (pendingRow.hasMissingFonts) {
-                            translationVm.retryFonts(pendingRow.id)
-                        }
-
+                        pendingDownloadId = null
+                        translationVm.downloadAndSelectFollowAppLanguage()
                         navigator.navigate(AppRoute.SettingsTranslations)
                     },
                 ),

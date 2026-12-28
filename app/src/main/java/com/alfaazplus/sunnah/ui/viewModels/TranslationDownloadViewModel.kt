@@ -36,7 +36,12 @@ data class TranslationUiModel(
     val hasMissingFonts: Boolean = false,
     val isComingSoon: Boolean = false,
     val requiresAppUpdate: Boolean = false,
-)
+) {
+    val isReadyForSelection: Boolean
+        get() = !isComingSoon &&
+            !requiresAppUpdate &&
+            (isDownloaded || TranslationUtils.isBuiltInTranslation(id))
+}
 
 
 data class TranslationDownloadError(
@@ -53,6 +58,11 @@ data class TranslationDownloadUiState(
     val downloadStates: Map<String, ResourceDownloadStatus> = emptyMap(),
     val downloadError: TranslationDownloadError? = null,
 )
+
+internal object PendingFollowAppLanguageSelection {
+    @Volatile
+    var translationId: String? = null
+}
 
 
 @HiltViewModel
@@ -139,6 +149,14 @@ class TranslationDownloadViewModel @Inject constructor(
 
                     if (status is ResourceDownloadStatus.Completed) {
                         refreshRows()
+                        applyPendingFollowAppLanguage()
+                    } else if (
+                        status is ResourceDownloadStatus.Failed ||
+                        status is ResourceDownloadStatus.Cancelled
+                    ) {
+                        if (PendingFollowAppLanguageSelection.translationId == id) {
+                            PendingFollowAppLanguageSelection.translationId = null
+                        }
                     }
                 }
         }
@@ -182,6 +200,9 @@ class TranslationDownloadViewModel @Inject constructor(
                 rows = items,
             )
         }
+
+        applyPendingFollowAppLanguage()
+        repairFollowAppLanguageIfNeeded()
     }
 
 
@@ -189,9 +210,23 @@ class TranslationDownloadViewModel @Inject constructor(
         ResourceUpdateManager.ensureUpdatesChecked(force = true)
     }
 
+    fun matchingAppLanguageRow(): TranslationUiModel? {
+        val appLang = appPlatformLocale().language.normalizedLanguageCode()
+
+        return _uiState.value.rows.firstOrNull {
+            it.id.normalizedLanguageCode() == appLang && !it.isComingSoon
+        }
+    }
+
+    fun isFollowAppLanguageReady(): Boolean {
+        val matchingRow = matchingAppLanguageRow() ?: return _uiState.value.rows.isNotEmpty()
+
+        return matchingRow.isReadyForSelection
+    }
+
     fun selectLanguage(id: String) {
         val selectedRow = _uiState.value.rows.firstOrNull { it.id == id } ?: return
-        if (selectedRow.isComingSoon || !selectedRow.isDownloaded) return
+        if (!selectedRow.isReadyForSelection) return
 
         viewModelScope.launch {
             ReaderPreferences.setFollowAppLanguage(false)
@@ -200,15 +235,73 @@ class TranslationDownloadViewModel @Inject constructor(
     }
 
     fun selectFollowAppLanguage() {
-        val appLang = appPlatformLocale().language.normalizedLanguageCode()
-        val matchingRow = _uiState.value.rows.firstOrNull {
-            it.id == appLang && it.isDownloaded && !it.isComingSoon
-        }
+        if (!isFollowAppLanguageReady()) return
+
+        val matchingRow = matchingAppLanguageRow()?.takeIf { it.isReadyForSelection }
         val resolved = matchingRow?.id ?: DEFAULT_TRANSLATION.langCode
 
         viewModelScope.launch {
             ReaderPreferences.setFollowAppLanguage(true)
             ReaderPreferences.setHadithTranslation(resolved)
+        }
+    }
+
+    fun useEnglishFallback() {
+        PendingFollowAppLanguageSelection.translationId = null
+
+        viewModelScope.launch {
+            ReaderPreferences.setFollowAppLanguage(false)
+            ReaderPreferences.setHadithTranslation(DEFAULT_TRANSLATION.langCode)
+        }
+    }
+
+    fun downloadAndSelectFollowAppLanguage() {
+        val matchingRow = matchingAppLanguageRow() ?: run {
+            selectFollowAppLanguage()
+            return
+        }
+
+        if (matchingRow.isReadyForSelection && !matchingRow.hasMissingFonts) {
+            selectFollowAppLanguage()
+            return
+        }
+
+        if (matchingRow.isComingSoon || matchingRow.requiresAppUpdate) return
+
+        PendingFollowAppLanguageSelection.translationId = matchingRow.id
+
+        if (!matchingRow.isDownloaded) {
+            startDownload(matchingRow.id)
+        } else if (matchingRow.hasMissingFonts) {
+            retryFonts(matchingRow.id)
+        }
+    }
+
+    private fun applyPendingFollowAppLanguage() {
+        val pendingId = PendingFollowAppLanguageSelection.translationId ?: return
+        val pendingRow = _uiState.value.rows.firstOrNull { it.id == pendingId } ?: return
+
+        if (!pendingRow.isReadyForSelection || pendingRow.hasMissingFonts) return
+
+        PendingFollowAppLanguageSelection.translationId = null
+        selectFollowAppLanguage()
+    }
+
+    private suspend fun repairFollowAppLanguageIfNeeded() {
+        if (_uiState.value.rows.isEmpty()) return
+        if (!ReaderPreferences.isFollowAppLanguage()) return
+        if (isFollowAppLanguageReady()) return
+
+        val matchingId = matchingAppLanguageRow()?.id
+        val pendingId = PendingFollowAppLanguageSelection.translationId
+        if (pendingId != null && pendingId == matchingId) return
+
+        val downloading = matchingId != null && _uiState.value.downloadStates[matchingId] != null
+        if (downloading) return
+
+        ReaderPreferences.setFollowAppLanguage(false)
+        if (!TranslationUtils.isBuiltInTranslation(ReaderPreferences.getHadithTranslation())) {
+            ReaderPreferences.setHadithTranslation(DEFAULT_TRANSLATION.langCode)
         }
     }
 
@@ -233,6 +326,10 @@ class TranslationDownloadViewModel @Inject constructor(
 
     fun cancelDownload(id: String) {
         TranslationDownloadManager.stopDownload(context, id)
+
+        if (PendingFollowAppLanguageSelection.translationId == id) {
+            PendingFollowAppLanguageSelection.translationId = null
+        }
 
         _uiState.update {
             it.copy(downloadStates = it.downloadStates - id)

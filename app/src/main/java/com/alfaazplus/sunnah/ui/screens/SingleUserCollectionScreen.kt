@@ -1,6 +1,5 @@
 package com.alfaazplus.sunnah.ui.screens
 
-import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +27,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,23 +36,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.alfaazplus.sunnah.R
 import com.alfaazplus.sunnah.db.entities.userdata.v2.UserCollection
@@ -70,7 +65,6 @@ import com.alfaazplus.sunnah.ui.components.reader.ActionsProvider
 import com.alfaazplus.sunnah.ui.components.reader.LocalHadithActions
 import com.alfaazplus.sunnah.ui.models.userdata.UserCollectionItemNormalized
 import com.alfaazplus.sunnah.ui.navigation.LocalNavigator
-import com.alfaazplus.sunnah.ui.utils.ThemeUtils
 import com.alfaazplus.sunnah.ui.utils.formatDateTimeShort
 import com.alfaazplus.sunnah.ui.utils.text.textDirectionForLang
 import com.alfaazplus.sunnah.ui.viewModels.UserDataViewModel
@@ -98,95 +92,92 @@ fun SingleUserCollectionScreen(
         .observeUserCollectionById(userCollectionId)
         .collectAsState(null)
 
-    val bgColor = remember(uCollection?.color) {
+    val accentColor = remember(uCollection?.color) {
         uCollection?.color?.let { Color(it.toColorInt()) } ?: Color.DarkGray
     }
 
-    val isDarkHeader = bgColor.luminance() < 0.5f
-    val textColor = if (isDarkHeader) Color.White else Color.Black
-    val isDarkTheme = ThemeUtils.observeDarkTheme()
-
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        DisposableEffect(isDarkTheme, isDarkHeader) {
-            val window = (view.context as Activity).window
-            val controller = WindowCompat.getInsetsController(window, view)
-
-            controller.isAppearanceLightNavigationBars = !isDarkHeader
-            controller.isAppearanceLightStatusBars = !isDarkHeader
-
-            onDispose {
-                controller.isAppearanceLightNavigationBars = isDarkTheme
-                controller.isAppearanceLightStatusBars = isDarkTheme
-            }
-        }
-    }
+    val accentContentColor = if (accentColor.luminance() < 0.5f) Color.White else Color.Black
 
     val userCollection = uCollection ?: return
 
     Scaffold(
         topBar = {
-            AppBar(
-                titleContent = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = painterResource(collectionIcon(userCollection.iconKey)),
-                            contentDescription = null,
-                            tint = textColor,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Text(userCollection.name)
-                    }
-                },
-                containerColor = bgColor,
-                contentColor = textColor,
-                actions = {
-                    IconButton(onClick = { showMoreMenu = true }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_ellipsis_vertical),
-                            contentDescription = stringResource(R.string.more_options),
-                            tint = textColor,
-                        )
-                    }
+            Column {
+                AppBar(
+                    titleContent = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(MaterialTheme.shapes.small)
+                                    .background(accentColor),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(collectionIcon(userCollection.iconKey)),
+                                    contentDescription = null,
+                                    tint = accentContentColor,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
 
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.edit)) },
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.pencil_line), contentDescription = null)
-                            },
-                            onClick = {
-                                showUpdateCollectionSheet = true
-                                showMoreMenu = false
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.delete)) },
-                            leadingIcon = {
-                                Icon(painterResource(R.drawable.ic_delete), contentDescription = null)
-                            },
-                            onClick = {
-                                showDeleteAlert = true
-                                showMoreMenu = false
-                            },
-                        )
-                    }
-                },
-                shadowElevation = 0.dp,
-            )
+                            Text(
+                                text = userCollection.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
+                    containerColor = colorScheme.surface,
+                    contentColor = colorScheme.onSurface,
+                    actions = {
+                        IconButton(onClick = { showMoreMenu = true }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_ellipsis_vertical),
+                                contentDescription = stringResource(R.string.more_options),
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = showMoreMenu,
+                            onDismissRequest = { showMoreMenu = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.edit)) },
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.pencil_line), contentDescription = null)
+                                },
+                                onClick = {
+                                    showUpdateCollectionSheet = true
+                                    showMoreMenu = false
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete)) },
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.ic_delete), contentDescription = null)
+                                },
+                                onClick = {
+                                    showDeleteAlert = true
+                                    showMoreMenu = false
+                                },
+                            )
+                        }
+                    },
+                    shadowElevation = 0.dp,
+                )
+
+                HorizontalDivider(color = colorScheme.outlineVariant)
+            }
         },
     ) { paddingValues ->
         Content(
-            paddingValues,
-            userCollection,
-            bgColor,
-            textColor,
+            paddingValues = paddingValues,
+            userCollection = userCollection,
+            accentColor = accentColor,
         )
     }
 
@@ -234,35 +225,25 @@ fun SingleUserCollectionScreen(
 private fun Content(
     paddingValues: PaddingValues,
     userCollection: UserCollection,
-    bgColor: Color,
-    textColor: Color,
+    accentColor: Color,
     viewModel: UserDataViewModel = hiltViewModel(),
 ) {
-
     LaunchedEffect(userCollection.id) {
         viewModel.loadCollectionItems(userCollection.id)
     }
 
     val collectionItems by viewModel.collectionItems.collectAsState()
 
-    val gradientColors = listOf(
-        bgColor,
-        bgColor,
-        colorScheme.background,
-    )
-
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(colorScheme.background)
             .padding(paddingValues),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(if (collectionItems.isEmpty()) 0.2f else 0.4f)
-                .background(
-                    brush = Brush.verticalGradient(gradientColors),
-                ),
+        CollectionHeader(
+            description = userCollection.description,
+            itemCount = collectionItems.size,
+            updatedAt = userCollection.updatedAt,
         )
 
         if (collectionItems.isEmpty()) {
@@ -274,10 +255,12 @@ private fun Content(
                     containerColor = colorScheme.surface,
                     contentColor = colorScheme.onSurface,
                 ),
+                border = CardDefaults.outlinedCardBorder(),
             ) {
                 Icon(
                     painter = painterResource(collectionIcon(userCollection.iconKey)),
                     contentDescription = null,
+                    tint = accentColor,
                     modifier = Modifier
                         .size(64.dp)
                         .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 8.dp)
@@ -294,48 +277,79 @@ private fun Content(
             }
         } else {
             CollectionItems(
-                header = {
-                    if (!userCollection.description.isNullOrBlank()) {
-                        Text(
-                            text = userCollection.description,
-                            color = textColor,
-                            modifier = Modifier.padding(bottom = 16.dp),
-                        )
-                    }
-
-                    Text(
-                        formatDateTimeShort(userCollection.updatedAt),
-                        color = textColor,
-                        style = typography.labelMedium,
-                        modifier = Modifier.alpha(0.8f),
-                        fontStyle = FontStyle.Italic,
-                    )
-                },
                 collectionItems = collectionItems,
+                accentColor = accentColor,
             )
         }
     }
 }
 
 @Composable
+private fun CollectionHeader(
+    description: String?,
+    itemCount: Int,
+    updatedAt: Date,
+) {
+    val countLabel = pluralStringResource(R.plurals.item_count, itemCount, itemCount)
+    val dateLabel = remember(updatedAt) { formatDateTimeShort(updatedAt) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (!description.isNullOrBlank()) {
+                Text(
+                    text = description,
+                    style = typography.bodyMedium,
+                    color = colorScheme.onSurface,
+                )
+            }
+
+            Text(
+                text = "$countLabel · $dateLabel",
+                style = typography.labelMedium,
+                color = colorScheme.onSurfaceVariant,
+            )
+        }
+
+        HorizontalDivider(color = colorScheme.outlineVariant)
+    }
+}
+
+@Composable
 private fun CollectionItems(
     collectionItems: List<UserCollectionItemNormalized>,
-    header: @Composable () -> Unit,
+    accentColor: Color,
 ) {
     ActionsProvider {
         val hadithActions = LocalHadithActions.current
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(
-                start = 16.dp, top = 16.dp, end = 16.dp, bottom = 128.dp
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = 128.dp,
             ),
         ) {
-            item { header() }
-            items(collectionItems.size) { index ->
-                CollectionItemCard(collectionItems[index]) { item ->
-                    hadithActions.onQuickReferenceRequest(item.item.hadithId)
+            items(
+                count = collectionItems.size,
+                key = { index -> collectionItems[index].item.id },
+            ) { index ->
+                CollectionItemCard(
+                    item = collectionItems[index],
+                    accentColor = accentColor,
+                ) { clicked ->
+                    hadithActions.onQuickReferenceRequest(clicked.item.hadithId)
                 }
             }
         }
@@ -346,6 +360,7 @@ private fun CollectionItems(
 @Composable
 private fun CollectionItemCard(
     item: UserCollectionItemNormalized,
+    accentColor: Color,
     onClick: (UserCollectionItemNormalized) -> Unit,
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
@@ -393,6 +408,35 @@ private fun CollectionItemCard(
                     maxLines = 8,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+
+            if (item.item.remark.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small,
+                    color = colorScheme.surfaceContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.pencil_line),
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(15.dp),
+                        )
+
+                        Text(
+                            text = item.item.remark,
+                            style = typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }

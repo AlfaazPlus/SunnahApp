@@ -70,6 +70,8 @@ object UpdateManager {
 
     fun init(context: Context) {
         appContext = context.applicationContext
+        // Runs for every process start, including onboarding and deep links.
+        ensureAppUpdatesRefreshed()
     }
 
     fun ensureAppUpdatesRefreshed(force: Boolean = false) {
@@ -106,6 +108,7 @@ object UpdateManager {
             val bypassCooldown = force || cachedDecision.showCriticalDialog
 
             if (!bypassCooldown && lastChecked > 0L && elapsed in 0L until AUTO_REFRESH_COOLDOWN_MS) {
+                // Cooldown skips the app-updates request; the manifest check still runs.
                 ResourceUpdateManager.checkAndPerformUpdates(force = false)
                 return@withContext
             }

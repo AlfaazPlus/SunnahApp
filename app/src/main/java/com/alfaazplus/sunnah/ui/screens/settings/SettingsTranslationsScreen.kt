@@ -63,6 +63,7 @@ fun SettingsTranslationsScreen(
 ) {
     val uiState by downloadVm.uiState.collectAsStateWithLifecycle()
     var deleteDialogData by remember { mutableStateOf<TranslationUiModel?>(null) }
+    var offerFollowDownload by remember { mutableStateOf(false) }
     val downloadStates = uiState.downloadStates
 
     val isAnyDownloading = remember(downloadStates) {
@@ -93,6 +94,9 @@ fun SettingsTranslationsScreen(
             .getDisplayLanguage(appLocale)
             .replaceFirstChar { it.uppercase(appLocale) }
     }
+    val followAppLanguageReady = downloadVm.isFollowAppLanguageReady()
+    val followAppLanguageSelected = uiState.followAppLanguage && followAppLanguageReady
+    val followDownloadRow = downloadVm.matchingAppLanguageRow()
 
     Scaffold(
         topBar = {
@@ -139,8 +143,18 @@ fun SettingsTranslationsScreen(
                 SettingsRadioCard(
                     title = stringResource(R.string.same_as_app_language),
                     subtitle = appLanguageLabel.ifBlank { null },
-                    selected = uiState.followAppLanguage,
-                    onClick = downloadVm::selectFollowAppLanguage,
+                    selected = followAppLanguageSelected,
+                    onClick = {
+                        if (followAppLanguageReady) {
+                            downloadVm.selectFollowAppLanguage()
+                        } else if (
+                            followDownloadRow != null &&
+                            !followDownloadRow.isComingSoon &&
+                            !followDownloadRow.requiresAppUpdate
+                        ) {
+                            offerFollowDownload = true
+                        }
+                    },
                 )
             }
 
@@ -159,7 +173,7 @@ fun SettingsTranslationsScreen(
                             InstalledTranslationRow(
                                 row = row,
                                 downloadStatus = status,
-                                isSelected = !uiState.followAppLanguage && row.id == uiState.selectedTranslation,
+                                isSelected = !followAppLanguageSelected && row.id == uiState.selectedTranslation,
                                 isAnyDownloading = isAnyDownloading,
                                 onSelect = { downloadVm.selectLanguage(row.id) },
                                 onUpdate = { downloadVm.startDownload(row.id) },
@@ -249,6 +263,32 @@ fun SettingsTranslationsScreen(
         ),
     ) {
         Text(deleteDialogData?.title ?: "")
+    }
+
+    if (offerFollowDownload && followDownloadRow != null) {
+        AlertDialog(
+            isOpen = true,
+            onClose = { offerFollowDownload = false },
+            title = stringResource(R.string.download_language_resources_title, followDownloadRow.title),
+            actions = listOf(
+                AlertDialogAction(
+                    text = stringResource(R.string.later),
+                ),
+                AlertDialogAction(
+                    text = stringResource(R.string.download),
+                    style = AlertDialogActionStyle.Primary,
+                    onClick = {
+                        downloadVm.downloadAndSelectFollowAppLanguage()
+                    },
+                ),
+            ),
+        ) {
+            Text(
+                text = stringResource(R.string.download_language_resources_msg, followDownloadRow.title),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurface,
+            )
+        }
     }
 
     val downloadError = uiState.downloadError

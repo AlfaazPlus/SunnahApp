@@ -20,6 +20,7 @@ import com.alfaazplus.sunnah.ui.components.reader.SettingUpOverlay
 import com.alfaazplus.sunnah.ui.forwardTransitionSpec
 import com.alfaazplus.sunnah.ui.navigation.MainTab
 import com.alfaazplus.sunnah.ui.popTransitionSpec
+import com.alfaazplus.sunnah.ui.utils.app.ResourceUpdateManager
 import com.alfaazplus.sunnah.ui.utils.app.UpdateManager
 import com.alfaazplus.sunnah.ui.viewModels.HadithSetupViewModel
 
@@ -73,13 +74,11 @@ fun MainScreen(
     val setupOverlay by setupVm.setupOverlay.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
+        // Process-start fetch already ran in manager init; this is a later re-check.
+        UpdateManager.ensureAppUpdatesRefreshed()
         setupVm.initializeHadiths(context)
-    }
-
-    LaunchedEffect(isSettingUp) {
-        if (!isSettingUp) {
-            UpdateManager.ensureAppUpdatesRefreshed(force = false)
-        }
+        // Setup can change which translations are installed.
+        ResourceUpdateManager.reconcileOutdatedState()
     }
 
     if (isSettingUp) {

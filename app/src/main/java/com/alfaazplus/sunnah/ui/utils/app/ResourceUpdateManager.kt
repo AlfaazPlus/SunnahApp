@@ -86,6 +86,9 @@ object ResourceUpdateManager {
             val localManifest = getLocalManifest()
             fontPackManager.initializeRegistry(localManifest)
         }
+
+        // Runs for every process start, including onboarding and deep links.
+        ensureUpdatesChecked()
     }
 
     fun ensureUpdatesChecked(force: Boolean = false) {

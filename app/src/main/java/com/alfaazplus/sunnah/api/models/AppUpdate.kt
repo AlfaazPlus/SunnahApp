@@ -78,8 +78,12 @@ data class AppUpdate(
         private const val FALLBACK_LANG = "en"
 
         private fun normalizeLang(raw: String): String {
-            val lower = raw.trim().lowercase(Locale.ROOT)
-            val base = lower.substringBefore('-').substringBefore('_')
+            val lower = raw
+                .trim()
+                .lowercase(Locale.ROOT)
+            val base = lower
+                .substringBefore('-')
+                .substringBefore('_')
 
             return when (base) {
                 "in" -> "id"

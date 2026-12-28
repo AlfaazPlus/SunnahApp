@@ -37,7 +37,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import javax.inject.Inject
@@ -99,8 +98,7 @@ class SunnahApp : Application(), Configuration.Provider, SingletonImageLoader.Fa
         // Handler for uncaught exceptions
         Thread.setDefaultUncaughtExceptionHandler(ExceptionHandler(this))
 
-
-        runBlocking {
+        appScope.launch {
             readerPreferencesRepairer.repairIfNeeded()
         }
 
