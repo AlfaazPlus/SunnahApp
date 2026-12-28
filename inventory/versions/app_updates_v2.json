@@ -1,8 +1,10 @@
 [
   {
-    "version": 21,
-    "version_name": "v1.0.0",
+    "version": 24,
+    "version_name": "v1.1.0",
     "update_priority": 3,
-    "update_notes": {}
+    "update_notes": {
+      "en": "- Explore hadiths and explanations by category\n- Related hadiths and side-by-side comparison\n- Filter a book by scholarly grading\n- Hadith of the Day home screen widget\n- Backup and restore, with optional auto backup\n- Search history, tips, and explanation search\n- Hide tashkeel, justify text, keep screen on\n- More languages and translations\n- Translation can follow the app language\n- AMOLED dark theme\n- Faster, smoother reading and clearer downloads"
+    }
   }
 ]
