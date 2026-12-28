@@ -21,6 +21,8 @@ height="80">](https://play.google.com/store/apps/details?id=com.alfaazplus.sunna
 alt='Get it on GitHub'
 height="80">](https://github.com/alfaazplus/sunnahapp/releases/latest)
 
+[More download options](https://sunnah.alfaazplus.com/download/)
+
 **Join the community:**
 
 [![Discord](repo_assets/widgets/discord.svg)](https://discord.com/invite/vtutnwzxRb)
@@ -45,7 +47,7 @@ height="80">](https://github.com/alfaazplus/sunnahapp/releases/latest)
 - [Screenshots](#screenshots)
 - Features
     - [Highlights](#features)
-    - [All features](/FEATURES.md)
+    - [All features](https://sunnah.alfaazplus.com/features/)
 - [Credits](#credits)
 - Contribute
     - [Contributing](#contributing)

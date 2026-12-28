@@ -25,15 +25,7 @@ Thank you for considering contributing to SunnahApp! May Allah reward you for an
 5. Commit your changes with clear, descriptive messages.
 6. Push to your fork and open a pull request explaining what changed and why.
 
-Gradle sync sets `core.hooksPath` to `.githooks` when that path is unset. The pre-commit hook checks `strings.xml` format modifiers and inventory JSON files.
-
-Room SQL migrations for the user database can be checked with:
-
-```bash
-python3 scripts/test_user_db_migration.py
-```
-
-On Linux JVM unit tests, `BundledSQLiteDriver` fails to load, so use that script for migration checks.
+If you change the Room database schema, include and verify the corresponding migration.
 
 ## App Translations
 

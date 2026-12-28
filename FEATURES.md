@@ -4,7 +4,7 @@
 
 A private, offline-ready app for reading and studying the Sunnah.
 
-See the [SunnahApp website](https://sunnah.alfaazplus.com/) for screenshots and common questions.
+🌐 See all features at [sunnah.alfaazplus.com/features](https://sunnah.alfaazplus.com/features/)
 
 ### Privacy
 
